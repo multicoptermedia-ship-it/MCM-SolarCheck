@@ -78,7 +78,7 @@ def test_problem_to_existing_editor_correct_review_save_and_reopen_without_infer
     assert last==key and entry['status']=='outline_ok' and entry['note']=='Synthetic corner correction checked'
     assert regions[key]['entries'][1]==original['entries'][1]
     assert all(p.read_bytes()==data for p,data in originals.items())
-    stored=json.loads((value.folder/pv.STATE).read_text())
+    stored=json.loads((value.folder/pv.STATE).read_text(encoding='utf-8'))
     assert stored['check']==pv.CHECK and all(stored[k] is False for k in comparison.FLAGS)
     assert stored['physical_module_ids_confirmed'] is False
 
@@ -181,10 +181,10 @@ def test_changed_source_blocks_save_and_preserves_last_saved_problem_review(save
 @pytest.mark.parametrize('check',[pv.PREVIOUS_CHECK,pv.OLDER_CHECK,pv.LEGACY_CHECK])
 def test_legacy_drafts_remain_readable_but_new_problem_fields_cannot_be_hidden_under_old_schema(saved,check):
     _,value,key,original,_=saved
-    path=value.folder/pv.STATE;record=json.loads(path.read_text());record['check']=check
-    path.write_text(json.dumps(record))
+    path=value.folder/pv.STATE;record=json.loads(path.read_text(encoding='utf-8'));record['check']=check
+    path.write_text(json.dumps(record),encoding='utf-8')
     regions,_=pv.load_module_review(value);assert regions[key]==original
-    record['regions'][key]['review_areas']=[];path.write_text(json.dumps(record))
+    record['regions'][key]['review_areas']=[];path.write_text(json.dumps(record),encoding='utf-8')
     with pytest.raises(ValueError,match='aktuelle lokale Modulformat'):pv.load_module_review(value)
 
 
