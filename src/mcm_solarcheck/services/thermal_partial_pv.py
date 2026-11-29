@@ -6,6 +6,7 @@ scoped to a native RGB window; they are not confirmed physical module identities
 from copy import deepcopy
 from dataclasses import asdict
 import json
+from hashlib import sha256
 from math import ceil, floor, isfinite
 
 import numpy as np
@@ -24,10 +25,12 @@ from ..vision.module_quality import filter_module_detections, assess_module_dete
 from ..vision.polygon_geometry import convex_polygon_iou
 
 STATE = 'pv-modules.LOCAL.json'
-CHECK = 'solarcheck-incomplete-thermal-pv-drafts-3'
-PREVIOUS_CHECK = 'solarcheck-incomplete-thermal-pv-drafts-2'
+CHECK = 'solarcheck-incomplete-thermal-pv-drafts-4'
+PREVIOUS_CHECK = 'solarcheck-incomplete-thermal-pv-drafts-3'
+OLDER_CHECK = 'solarcheck-incomplete-thermal-pv-drafts-2'
 LEGACY_CHECK = 'solarcheck-incomplete-thermal-pv-drafts-1'
 REVIEWS = ('pending', 'outline_ok', 'rejected')
+_UNSET_FINGERPRINT = object()
 
 
 def _ready(comparison):
@@ -167,7 +170,10 @@ def parse_region(comparison, data):
     if tuple(manual_ids) != expected or len({e['module_id'] for e in canonical}) != len(entries):
         raise ValueError('Ungueltige oder doppelte manuelle Entwurfs-ID.')
     result = OrthophotoPVWindowResult(tuple(proposals), window, data['detector'])
-    return result, dict(window=list(window), detector=data['detector'], entries=canonical)
+    region = dict(window=list(window), detector=data['detector'], entries=canonical)
+    from .thermal_partial_exceptions import validate_extras
+    region.update(validate_extras(region, data))
+    return result, region
 
 
 def set_module_deleted(comparison, region, module_id, *, deleted=True):
@@ -244,11 +250,13 @@ def load_module_review(comparison):
         return {}, None
     with _local(path).open(encoding='utf-8') as stream:
         data = json.load(stream)
-    if (not isinstance(data, dict) or data.get('check') not in (CHECK, PREVIOUS_CHECK, LEGACY_CHECK) or data.get('fingerprints') != comparison.fingerprints
+    if (not isinstance(data, dict) or data.get('check') not in (CHECK, PREVIOUS_CHECK, OLDER_CHECK, LEGACY_CHECK) or data.get('fingerprints') != comparison.fingerprints
             or data.get('label') != comparison.label or not isinstance(data.get('regions'), dict)
             or len(data['regions']) > 20 or any(data.get(k) is not False for k in FLAGS)
             or data.get('physical_module_ids_confirmed') is not False):
         raise ValueError('Ungueltige gespeicherte lokale Modulpruefung.')
+    if data['check'] != CHECK and any('review_areas' in r or 'region_review' in r for r in data['regions'].values()):
+        raise ValueError('Problemstellen benötigen das aktuelle lokale Modulformat.')
     regions = {}
     for key, value in data['regions'].items():
         result, region = parse_region(comparison, value)
@@ -257,10 +265,17 @@ def load_module_review(comparison):
         regions[key] = region
     if sum(len(r['entries']) for r in regions.values()) > 2000 or data['last_region'] not in regions:
         raise ValueError('Ungueltiger gespeicherter Modulbereich.')
+    if sum(len(r.get('review_areas', [])) for r in regions.values()) > 500:
+        raise ValueError('Maximal 500 lokal markierte Problemstellen speichern.')
     return regions, data['last_region']
 
 
-def save_module_review(comparison, regions, last_region):
+def module_review_fingerprint(comparison):
+    path = comparison.folder / STATE
+    return sha256(_local(path).read_bytes()).hexdigest() if path.exists() else None
+
+
+def save_module_review(comparison, regions, last_region, *, expected_sha256=_UNSET_FINGERPRINT):
     _ready(comparison)
     if not regions or len(regions) > 20 or last_region not in regions:
         raise ValueError('Maximal 20 lokale Ausschnitte speichern.')
@@ -272,12 +287,16 @@ def save_module_review(comparison, regions, last_region):
         normalized[key] = region
     if sum(len(r['entries']) for r in normalized.values()) > 2000:
         raise ValueError('Maximal 2000 lokale Modul-Entwuerfe speichern.')
+    if sum(len(r.get('review_areas', [])) for r in normalized.values()) > 500:
+        raise ValueError('Maximal 500 lokal markierte Problemstellen speichern.')
     record = dict(check=CHECK, fingerprints=comparison.fingerprints, label=comparison.label,
         regions=normalized, last_region=last_region, physical_module_ids_confirmed=False,
         **dict.fromkeys(FLAGS, False))
     target, temporary = comparison.folder / STATE, comparison.folder / 'pv-modules.LOCAL.next.json'
     if target.is_symlink() or temporary.is_symlink():
         raise ValueError('Modulbericht darf keine Verknuepfung sein.')
+    if expected_sha256 is not _UNSET_FINGERPRINT and module_review_fingerprint(comparison) != expected_sha256:
+        raise ValueError('Gespeicherte Modulprüfung wurde außerhalb dieses Fensters geändert; erneut öffnen.')
     temporary.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding='utf-8')
     temporary.replace(target)
     return record

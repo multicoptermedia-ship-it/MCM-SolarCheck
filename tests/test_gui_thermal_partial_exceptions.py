@@ -1,0 +1,238 @@
+"""Synthetic local exception-to-editor/save/reopen/cancel path, no model calls."""
+from copy import deepcopy
+import json
+
+import pytest
+import rasterio
+from PySide6.QtWidgets import QPushButton
+
+from mcm_solarcheck.gui.thermal_partial_pv import PartialThermalPVReviewDialog
+from mcm_solarcheck.services import thermal_partial_pv as pv
+from mcm_solarcheck.services import thermal_partial_exceptions as hints
+from mcm_solarcheck.services import thermal_partial_comparison as comparison
+from mcm_solarcheck.services.orthophoto_pv_modules import OrthophotoPVWindowResult
+from test_thermal_partial_pv import module_scene, MANUAL, ADDED
+from test_thermal_partial_comparison import scene
+from test_opensfm_sparse_bridge import sparse_source
+from test_gui_thermal_partial_pv import qapp, dispose_windows, _corners
+
+
+@pytest.fixture
+def saved(module_scene, monkeypatch):
+    source,value=module_scene
+    result=pv.detect_partial_pv_window(value,window=(20,20,760,560))
+    key=pv.region_key(result.rgb_window)
+    region=pv.make_region(value,result)
+    region['entries'][0]['proposal']['confidence']=.1
+    region['entries'][1].update(status='outline_ok',note='Synthetic existing matching outline')
+    pv.save_module_review(value,{key:region},key)
+    regions,_=pv.load_module_review(value)
+    originals={p:p.read_bytes() for p in (value.rgb_path,value.thermal_path,source/'job.json')}
+    monkeypatch.setattr(pv,'_detect_orthophoto_pv_pair',lambda *a,**k:pytest.fail('No repeat detection'))
+    return source,value,key,regions[key],originals
+
+
+def open_queue(value,qapp):
+    parent=PartialThermalPVReviewDialog(value)
+    parent.show()
+    parent.findChild(QPushButton,'partial_pv_exceptions').click()
+    queue=parent._issues_dialog
+    assert queue is not None,parent._status.text()
+    qapp.processEvents()
+    assert value.label in queue.layout().itemAt(0).widget().text()
+    return parent,queue
+
+
+def select(queue,kind,target=None):
+    index=next(i for i,issue in enumerate(queue._rows) if issue.kind==kind and (target is None or issue.target==target))
+    queue.table.selectRow(index)
+    queue._selected()
+    return queue._rows[index]
+
+
+def click(queue,name):
+    queue.findChild(QPushButton,'partial_pv_issue_'+name).click()
+
+
+def test_problem_to_existing_editor_correct_review_save_and_reopen_without_inference(saved,qapp):
+    source,value,key,original,originals=saved
+    parent,queue=open_queue(value,qapp)
+    issue=select(queue,'module');identity=issue.target
+    old_file=(value.folder/pv.STATE).read_bytes()
+    click(queue,'correct');editor=queue._editor_dialog
+    assert editor.module_id==identity and editor.image.previous
+    _corners(editor,MANUAL);editor.apply.click();qapp.processEvents()
+    assert (value.folder/pv.STATE).read_bytes()==old_file
+    changed=next(e for e in queue.regions[key]['entries'] if e['module_id']==identity)
+    assert changed['status']=='pending' and len(changed['history'])==1
+    assert tuple(changed['proposal']['rgb_polygon_px'])==MANUAL
+    select(queue,'module',identity)
+    queue.verdict.setCurrentIndex(queue.verdict.findData('outline_ok'))
+    queue.note.setText('Synthetic corner correction checked')
+    click(queue,'save')
+    assert 'lokal gespeichert' in queue.status.text()
+    queue.reject();parent.close();qapp.processEvents()
+    reopened=comparison.open_partial_comparison(source)
+    regions,last=pv.load_module_review(reopened)
+    entry=next(e for e in regions[key]['entries'] if e['module_id']==identity)
+    assert last==key and entry['status']=='outline_ok' and entry['note']=='Synthetic corner correction checked'
+    assert regions[key]['entries'][1]==original['entries'][1]
+    assert all(p.read_bytes()==data for p,data in originals.items())
+    stored=json.loads((value.folder/pv.STATE).read_text())
+    assert stored['check']==pv.CHECK and all(stored[k] is False for k in comparison.FLAGS)
+    assert stored['physical_module_ids_confirmed'] is False
+
+
+def test_unknown_area_without_candidates_can_be_marked_saved_and_reopened_without_learning(module_scene,qapp,monkeypatch):
+    source,value=module_scene
+    key=pv.region_key((20,20,760,560))
+    region=pv.make_region(value,OrthophotoPVWindowResult((),(20,20,760,560),'manual'))
+    pv.save_module_review(value,{key:region},key)
+    monkeypatch.setattr(pv,'_detect_orthophoto_pv_pair',lambda *a,**k:pytest.fail('No detection for unknown areas'))
+    parent,queue=open_queue(value,qapp)
+    assert len(queue._rows)==1 and queue._rows[0].kind=='region'
+    click(queue,'mark');editor=queue._editor_dialog
+    assert editor.review_area is True and editor.learning_ignore is False
+    _corners(editor,MANUAL);editor.apply.click();qapp.processEvents()
+    select(queue,'area')
+    queue.verdict.setCurrentIndex(queue.verdict.findData('unresolved'))
+    queue.note.setText('Synthetic occlusion remains unknown')
+    select(queue,'region');select(queue,'area')
+    assert queue.verdict.currentData()=='unresolved' and queue.note.text()=='Synthetic occlusion remains unknown'
+    click(queue,'save');queue.reject();parent.close();qapp.processEvents()
+    regions,_=pv.load_module_review(comparison.open_partial_comparison(source))
+    assert regions[key]['entries']==[]
+    area=regions[key]['review_areas'][0]
+    assert area['status']=='unresolved' and area['note']=='Synthetic occlusion remains unknown'
+    assert tuple(area['polygon'])==MANUAL and hints.region_issues(key,regions[key])[0].state=='unresolved'
+    parent,queue=open_queue(value,qapp)
+    assert any(i.kind=='area' and i.state=='unresolved' for i in queue._rows)
+    click(queue,'compare');assert queue._detail_dialog is not None
+    queue.reject();parent.close()
+
+
+def test_close_without_save_discards_new_area_and_preserves_previous_parent_review(saved,qapp):
+    _,value,key,original,_=saved
+    original_file=(value.folder/pv.STATE).read_bytes()
+    parent,queue=open_queue(value,qapp)
+    click(queue,'mark');_corners(queue._editor_dialog,MANUAL);queue._editor_dialog.apply.click();qapp.processEvents()
+    select(queue,'area');queue.note.setText('Synthetic unsaved area')
+    click(queue,'close');qapp.processEvents()
+    assert parent._issues_dialog is None
+    assert (value.folder/pv.STATE).read_bytes()==original_file and parent.regions[key]==original
+    parent.close()
+
+
+def test_add_and_delete_reserve_ids_and_keep_matching_decisions(saved,qapp):
+    _,value,key,original,_=saved
+    parent,queue=open_queue(value,qapp)
+    removed=select(queue,'module').target
+    click(queue,'delete')
+    assert queue.regions[key]['entries'][0]['deleted'] is True
+    click(queue,'add');editor=queue._editor_dialog
+    _corners(editor,ADDED);editor.apply.click();qapp.processEvents()
+    new_id=queue.regions[key]['entries'][-1]['module_id']
+    assert new_id!=removed and new_id.endswith('M-0003')
+    assert queue.regions[key]['entries'][1]==original['entries'][1]
+    click(queue,'save');queue.reject();parent.close();qapp.processEvents()
+    regions,_=pv.load_module_review(value)
+    assert regions[key]['entries'][0]['deleted'] and len(pv.active_entries(regions[key]))==2
+
+
+def test_saved_decision_reopens_after_outline_change_and_untouched_review_keeps_note(saved,qapp):
+    _,value,key,_,_=saved
+    parent,queue=open_queue(value,qapp)
+    select(queue,'region');queue.verdict.setCurrentIndex(queue.verdict.findData('done'))
+    queue.note.setText('Synthetic local region check')
+    click(queue,'save')
+    assert all(i.kind!='region' for i in queue._rows)
+    select(queue,'module');click(queue,'correct')
+    _corners(queue._editor_dialog,MANUAL);queue._editor_dialog.apply.click();qapp.processEvents()
+    region_issue=select(queue,'region')
+    assert region_issue.state=='open' and region_issue.note=='Synthetic local region check'
+    click(queue,'save');queue.reject();parent.close()
+
+
+def test_external_saved_file_change_is_not_overwritten_by_old_problem_window(saved,qapp):
+    _,value,key,original,_=saved
+    parent,queue=open_queue(value,qapp)
+    select(queue,'module');queue.note.setText('This older window must not overwrite')
+    current=deepcopy(original);current['entries'][1]['note']='Synthetic separate saved revision'
+    pv.save_module_review(value,{key:current},key)
+    external=(value.folder/pv.STATE).read_bytes()
+    click(queue,'save')
+    assert 'außerhalb dieses Fensters geändert' in queue.status.text()
+    assert (value.folder/pv.STATE).read_bytes()==external
+    queue.reject();parent.close()
+
+
+def test_changed_source_blocks_save_and_preserves_last_saved_problem_review(saved,qapp):
+    _,value,_,_,_=saved
+    parent,queue=open_queue(value,qapp)
+    select(queue,'module');queue.note.setText('Synthetic staged note')
+    before=(value.folder/pv.STATE).read_bytes()
+    with rasterio.open(value.rgb_path,'r+') as raster:raster.update_tags(SYNTHETIC_ONLY_CHANGE='true')
+    click(queue,'save')
+    assert 'Nicht gespeichert' in queue.status.text()
+    assert (value.folder/pv.STATE).read_bytes()==before
+    queue.reject();parent.close()
+
+
+@pytest.mark.parametrize('check',[pv.PREVIOUS_CHECK,pv.OLDER_CHECK,pv.LEGACY_CHECK])
+def test_legacy_drafts_remain_readable_but_new_problem_fields_cannot_be_hidden_under_old_schema(saved,check):
+    _,value,key,original,_=saved
+    path=value.folder/pv.STATE;record=json.loads(path.read_text());record['check']=check
+    path.write_text(json.dumps(record))
+    regions,_=pv.load_module_review(value);assert regions[key]==original
+    record['regions'][key]['review_areas']=[];path.write_text(json.dumps(record))
+    with pytest.raises(ValueError,match='aktuelle lokale Modulformat'):pv.load_module_review(value)
+
+
+def test_unsaved_modular_decision_has_a_visible_instruction_instead_of_a_disabled_button(saved,qapp):
+    _,value,_,_,_=saved
+    parent=PartialThermalPVReviewDialog(value)
+    parent.table.item(0,3).setText('Synthetic not yet saved')
+    button=parent.findChild(QPushButton,'partial_pv_exceptions')
+    assert button.isEnabled()
+    button.click()
+    assert parent._issues_dialog is None and 'Zuerst aktuelle Modul-Entwürfe' in parent._status.text()
+    parent.close()
+
+
+def test_regular_module_save_preserves_problem_areas_without_turning_them_into_learning_masks(saved,qapp):
+    from mcm_solarcheck.services.thermal_partial_training import learning_selection
+    _,value,key,original,_=saved
+    region=hints.add_area(original,original['entries'][1]['proposal']['rgb_polygon_px'])
+    area=next(i for i in hints.region_issues(key,region) if i.kind=='area')
+    region=hints.review_issue(region,area,'unresolved','Synthetic unknown boundary')
+    pv.save_module_review(value,{key:region},key)
+    before=deepcopy(region['review_areas'])
+    parent=PartialThermalPVReviewDialog(value)
+    parent.table.item(0,3).setText('Synthetic ordinary module note')
+    parent.findChild(QPushButton,'partial_pv_save').click()
+    restored,_=pv.load_module_review(value)
+    assert restored[key]['review_areas']==before
+    selection=learning_selection(value,key)
+    assert selection['ignore_areas']==() and selection['ignored_count']==0
+    parent.close()
+
+
+def test_shared_counts_exclude_identifiers_notes_paths_and_unsaved_decisions(saved,qapp):
+    _,value,_,original,_=saved
+    parent,queue=open_queue(value,qapp)
+    button=queue.findChild(QPushButton,'partial_pv_issue_counts')
+    button.click();before=qapp.clipboard().text();counts=json.loads(before)
+    assert counts['check']=='solarcheck-pv-exception-counts-1'
+    assert str(value.rgb_path) not in before and all(e['module_id'] not in before for e in original['entries'])
+    assert 'Synthetic existing matching outline' not in before
+    select(queue,'module');queue.note.setText('Synthetic private local note')
+    button.click()
+    assert 'Zuerst Problemstellen' in queue.status.text() and qapp.clipboard().text()==before
+    click(queue,'save');button.click();saved_counts=json.loads(qapp.clipboard().text())
+    assert 'Synthetic private local note' not in qapp.clipboard().text()
+    queue.reject();parent.close();qapp.processEvents()
+    parent,queue=open_queue(value,qapp)
+    queue.findChild(QPushButton,'partial_pv_issue_counts').click()
+    assert json.loads(qapp.clipboard().text())==saved_counts
+    assert saved_counts['automatically_accepted'] is saved_counts['coverage_verified'] is False
+    queue.reject();parent.close()

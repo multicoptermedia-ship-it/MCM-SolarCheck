@@ -143,7 +143,7 @@ class ManualModuleOutlineDialog(QDialog):
     outline_changed = Signal(object, object)
     area_selected = Signal(object)
 
-    def __init__(self, comparison, region, module_id=None, parent=None, *, learning_ignore=False, learning_scope=False):
+    def __init__(self, comparison, region, module_id=None, parent=None, *, learning_ignore=False, learning_scope=False, review_area=False):
         super().__init__(parent)
         self.setObjectName('partial_pv_outline_dialog')
         _resizable_dialog(self)
@@ -153,6 +153,9 @@ class ManualModuleOutlineDialog(QDialog):
         self.comparison, self.region, self.module_id = comparison, region, module_id
         self.learning_ignore = learning_ignore or learning_scope
         self.learning_scope = learning_scope
+        self.review_area = review_area
+        if review_area:
+            self.setWindowTitle('Unklare Problemstelle markieren')
         if learning_ignore:
             self.setWindowTitle('Unklaren Bereich vom Lernen ausnehmen')
         if learning_scope:
@@ -176,6 +179,10 @@ class ManualModuleOutlineDialog(QDialog):
                 'Etwas Abstand zu den ganzen Modulumrissen lassen. Innerhalb müssen alle sichtbaren Module korrekt beschriftet '
                 'oder ausdrücklich ausgenommen sein. Außerhalb wird alles vom Lernen ausgenommen, auch unbeschriftete Module. '
                 'Die grüne Linie zeigt die Bereichsgrenze, keinen neuen Modulumriss. '
+                'Zoom: +/− oder Strg+Mausrad; Verschieben: mittlere Maustaste oder Scrollleisten.')
+        if review_area:
+            notice.setText(comparison.label + ' · Vier Ecken um den unklaren Bereich markieren. '
+                'Die Markierung ist kein Modulumriss und keine Lernmaske. Keine unsichtbaren Modulecken erraten. '
                 'Zoom: +/− oder Strg+Mausrad; Verschieben: mittlere Maustaste oder Scrollleisten.')
         notice.setWordWrap(True)
         layout.addWidget(notice)
@@ -212,7 +219,7 @@ class ManualModuleOutlineDialog(QDialog):
         self._initial_focus = QTimer(self)
         self._initial_focus.setSingleShot(True)
         self._initial_focus.timeout.connect(self._show_selected if old else self._fit_region)
-        self.status = QLabel('0 von 4 Bereichsecken markiert.' if self.learning_ignore else '0 von 4 Modulecken markiert.')
+        self.status = QLabel('0 von 4 Bereichsecken markiert.' if self.learning_ignore or review_area else '0 von 4 Modulecken markiert.')
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         buttons = QHBoxLayout()
@@ -225,6 +232,8 @@ class ManualModuleOutlineDialog(QDialog):
             self.apply.setText('Bereich vom Lernen ausnehmen')
         if learning_scope:
             self.apply.setText('Lernbereich übernehmen')
+        if review_area:
+            self.apply.setText('Problemstelle übernehmen')
         self.apply.setObjectName('partial_pv_outline_apply')
         self.apply.setEnabled(False)
         self.apply.clicked.connect(self._apply)
@@ -284,11 +293,18 @@ class ManualModuleOutlineDialog(QDialog):
 
     def _changed(self):
         self.apply.setEnabled(len(self.image.corners) == 4)
-        kind = 'Bereichsecken' if self.learning_ignore else 'Modulecken'
+        kind = 'Bereichsecken' if self.learning_ignore or self.review_area else 'Modulecken'
         self.status.setText(f'{len(self.image.corners)} von 4 {kind} markiert.')
 
     def _apply(self):
         try:
+            if self.review_area:
+                from ..services.thermal_partial_exceptions import area_polygon
+                polygon = area_polygon(self.region, self.image.corners)
+                verify_partial_comparison(self.comparison)
+                self.area_selected.emit(polygon)
+                self.accept()
+                return
             if self.learning_ignore:
                 from ..services.thermal_partial_training import validate_ignore_areas
                 col, row, _, _ = self.region['window']
@@ -313,6 +329,7 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
         self._detail_dialog = None
         self._editor_dialog = None
         self._learning_dialog = None
+        self._issues_dialog = None
         self._model_process = None
         self._model_dialog = None
         self._model_pending = None
@@ -422,6 +439,10 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
         self.learning.clicked.connect(self._open_learning_preparation)
         layout.insertWidget(layout.count()-1, self.learning)
         self.learning.setEnabled(self.current_region is not None)
+        issues = QPushButton('Problemstellen gezielt prüfen')
+        issues.setObjectName('partial_pv_exceptions')
+        issues.clicked.connect(self._open_exceptions)
+        layout.insertWidget(layout.count()-1, issues)
         available = self.screen().availableGeometry()
         self.resize(min(1200, available.width()-40), min(900, available.height()-40))
         self._refresh_regions(last)
@@ -494,6 +515,35 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
             self._learning_dialog.show()
         except (ValueError, TypeError, KeyError, OSError, RuntimeError):
             self._status.setText('Lernvorbereitung nicht geöffnet. Zuerst aktuelle Modul-Entwürfe lokal speichern; Quellen prüfen.')
+
+    def _open_exceptions(self):
+        try:
+            if self._model_process and self._model_process.state() != QProcess.ProcessState.NotRunning:
+                raise ValueError('Zuerst den laufenden KI-Vergleich beenden oder abbrechen.')
+            self._collect()
+            saved, _ = load_module_review(self.comparison)
+            current = {key: parse_region(self.comparison, region)[1] for key, region in self.regions.items()}
+            if not current or current != saved:
+                raise ValueError('Zuerst aktuelle Modul-Entwürfe und Prüfung lokal speichern.')
+            if self._issues_dialog:
+                self._issues_dialog.raise_()
+                return
+            from .thermal_partial_exceptions import PartialPVExceptionsDialog
+            dialog = PartialPVExceptionsDialog(self.comparison, current, self.current_region, self)
+            dialog.reviews_saved.connect(self._exceptions_saved)
+            dialog.finished.connect(self._exceptions_closed)
+            self._issues_dialog = dialog
+            dialog.show()
+        except (ValueError, TypeError, KeyError, OSError, RuntimeError) as error:
+            self._status.setText(f'Problemstellen nicht geöffnet: {error}')
+
+    def _exceptions_saved(self, regions, last):
+        self.regions = regions
+        self._restore_region(last)
+        self._status.setText('Problemstellen und Modulprüfung lokal gespeichert; keine Fachfreigabe.')
+
+    def _exceptions_closed(self):
+        self._issues_dialog = None
 
     def _start_model_comparison(self):
         if self._model_process and self._model_process.state() != QProcess.ProcessState.NotRunning:
@@ -608,6 +658,8 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
             self._status.setText('Kein passender gespeicherter KI-Vergleich; Quellen und gespeicherte Modulprüfung unverändert lassen.')
 
     def closeEvent(self, event):
+        if self._issues_dialog:
+            self._issues_dialog.reject()
         self._cancel_model_comparison()
         if self._model_process and self._model_process.state() != QProcess.ProcessState.NotRunning:
             self._model_process.waitForFinished(1000)

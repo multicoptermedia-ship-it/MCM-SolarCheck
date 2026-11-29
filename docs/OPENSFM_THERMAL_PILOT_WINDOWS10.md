@@ -1,5 +1,7 @@
 # Thermal-Orthofoto mit der vorhandenen OpenSfM-Umgebung
 
+> **28.11.2026 · Gespeicherte Problemstellen lokal prüfen:** Neue Version → gespeicherten RGB-/Thermal-Vergleich und gespeicherte PV-Entwürfe öffnen → „Problemstellen gezielt prüfen“. Bestehenden Zoom-/Korrektur-/Ergänzungs-/Löschweg verwenden, unklare Bereiche auch ohne Kandidaten markieren, Beurteilung/Notiz lokal speichern/wiederöffnen. Kein neuer Engine-/Matching-/Detektionslauf oder Installer. [Schritte, Schema4 und Grenzen](PV_PROBLEMSTELLEN_LOKAL_WINDOWS10.md).
+
 > **Neuer zusätzlicher KI-Pilot17.11.:** Der Nutzer hat die getrennte PV-Hawk-CPU-Einrichtung bestätigt. [Eigene Installation und begrenzter Modellvergleich](PV_HAWK_CPU_PILOT_WINDOWS10.md). Dieser Thermal-Starter bleibt für vorhandene Läufe/Überlagerung; keine neue Bildrekonstruktion nötig.
 
 ## KI-Modellvergleich17.11.2026: technischer Vergleichsweg, PV-Modell noch offen
