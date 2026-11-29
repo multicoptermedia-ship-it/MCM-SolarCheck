@@ -25,6 +25,7 @@ class PartialPVExceptionsDialog(QDialog):
 
     def __init__(self, comparison, regions, last_region, parent=None):
         super().__init__(parent)
+        self._editor_dialog = self._detail_dialog = None
         from .thermal_partial_pv import _resizable_dialog
         verify_partial_comparison(comparison)
         self.comparison = comparison
@@ -33,7 +34,6 @@ class PartialPVExceptionsDialog(QDialog):
             raise ValueError('Gespeicherten lokalen Modulausschnitt wählen.')
         self.last_region = last_region
         self._expected_sha = pv.module_review_fingerprint(comparison)
-        self._editor_dialog = self._detail_dialog = None
         self._loading = False
         self._rows = []
         self.setObjectName('partial_pv_exceptions_dialog')

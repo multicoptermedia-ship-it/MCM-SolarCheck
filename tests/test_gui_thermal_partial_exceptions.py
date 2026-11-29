@@ -4,7 +4,7 @@ import json
 
 import pytest
 import rasterio
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QDialog, QPushButton
 
 from mcm_solarcheck.gui.thermal_partial_pv import PartialThermalPVReviewDialog
 from mcm_solarcheck.services import thermal_partial_pv as pv
@@ -236,3 +236,13 @@ def test_shared_counts_exclude_identifiers_notes_paths_and_unsaved_decisions(sav
     assert json.loads(qapp.clipboard().text())==saved_counts
     assert saved_counts['automatically_accepted'] is saved_counts['coverage_verified'] is False
     queue.reject();parent.close()
+
+
+def test_failed_source_validation_leaves_a_native_child_that_can_close_safely(qapp):
+    from mcm_solarcheck.gui.thermal_partial_exceptions import PartialPVExceptionsDialog
+    parent=QDialog()
+    with pytest.raises(ValueError):
+        PartialPVExceptionsDialog(None,{},None,parent)
+    children=parent.findChildren(PartialPVExceptionsDialog)
+    assert len(children)==1 and children[0].close()
+    parent.close()
