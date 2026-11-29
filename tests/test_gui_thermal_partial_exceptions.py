@@ -246,3 +246,101 @@ def test_failed_source_validation_leaves_a_native_child_that_can_close_safely(qa
     children=parent.findChildren(PartialPVExceptionsDialog)
     assert len(children)==1 and children[0].close()
     parent.close()
+
+
+def test_selection_locates_the_saved_native_polygon_in_place_without_writing_or_opening_another_window(saved,qapp):
+    _,value,key,original,originals=saved
+    before=(value.folder/pv.STATE).read_bytes()
+    parent,queue=open_queue(value,qapp)
+    issue=select(queue,'module')
+    locator=queue.location
+    assert locator.base is not None and locator.window==original['window']
+    assert locator.polygon==issue.polygon and issue.target.split(':')[-1] in queue.location_title.text()
+    assert queue._detail_dialog is None and queue._editor_dialog is None
+    source,detail=locator.image_rects()
+    polygon=tuple(locator.display_point(p) for p in issue.polygon)
+    assert all(detail.contains(p) for p in polygon)
+    rendered=locator.grab().toImage()
+    p=polygon[0]
+    assert rendered.pixelColor(round(p.x()),round(p.y())).getRgb()[:3]==(255,140,0)
+    click(queue,'overview')
+    overview,_=locator.image_rects()
+    assert overview.width()>=source.width() and overview.height()>=source.height()
+    assert overview.width()>source.width() or overview.height()>source.height()
+    click(queue,'locate');assert locator.image_rects()[0]==source
+    locator.resize(353,217)
+    _,resized=locator.image_rects()
+    assert all(resized.contains(locator.display_point(p)) for p in issue.polygon)
+    assert (value.folder/pv.STATE).read_bytes()==before and queue.regions[key]==original
+    assert all(p.read_bytes()==data for p,data in originals.items())
+    queue.reject();parent.close()
+
+
+def test_locator_reuses_one_bounded_rgb_region_while_selection_and_local_geometry_change(saved,qapp,monkeypatch):
+    from mcm_solarcheck.gui import orthophoto_pv_review
+    _,value,key,_,_=saved
+    parent,queue=open_queue(value,qapp)
+    issue=select(queue,'module')
+    cached=queue._location_cache
+    monkeypatch.setattr(orthophoto_pv_review,'_rgb_pixels',lambda *a,**k:pytest.fail('Same region must reuse bounded RGB'))
+    monkeypatch.setattr('mcm_solarcheck.gui.thermal_partial_exceptions.verify_partial_comparison',
+        lambda *a:pytest.fail('Selection must not hash full GeoTIFFs again'))
+    select(queue,'region');select(queue,'module',issue.target)
+    assert queue._location_cache is cached
+    queue._outline_changed(key,pv.manual_module_outline(value,queue.regions[key],MANUAL,module_id=issue.target))
+    select(queue,'module',issue.target)
+    assert queue.location.polygon==MANUAL and queue._location_cache is cached
+    queue.reject();parent.close()
+
+
+def test_locator_switches_to_the_selected_region_and_does_not_confuse_local_module_ids(saved,qapp):
+    _,value,key,original,_=saved
+    result,_=pv.parse_region(value,original)
+    second=pv.make_region(value,OrthophotoPVWindowResult(result.proposals,(0,0,800,600),result.detector_name))
+    second['entries'][0]['proposal']['confidence']=.1
+    second_key=pv.region_key(tuple(second['window']))
+    pv.save_module_review(value,{key:original,second_key:second},key)
+    parent,queue=open_queue(value,qapp)
+    queue.region_filter.setCurrentIndex(queue.region_filter.findData(second_key))
+    second_issue=select(queue,'module')
+    assert queue.location.window==second['window'] and queue.location.polygon==second_issue.polygon
+    assert 'Ausschnitt 2' in queue.location_title.text()
+    assert queue._location_cache[0]==second_key
+    queue.region_filter.setCurrentIndex(queue.region_filter.findData(key))
+    first_issue=select(queue,'module')
+    assert queue.location.window==original['window'] and queue.location.polygon==first_issue.polygon
+    assert 'Ausschnitt 1' in queue.location_title.text() and queue._location_cache[0]==key
+    queue.reject();parent.close()
+
+
+def test_source_change_clears_the_locator_instead_of_showing_a_stale_module(saved,qapp):
+    _,value,_,_,_=saved
+    parent,queue=open_queue(value,qapp)
+    select(queue,'module');assert queue.location.base is not None
+    before=(value.folder/pv.STATE).read_bytes()
+    with rasterio.open(value.rgb_path,'r+') as raster:
+        raster.update_tags(SYNTHETIC_ONLY_LOCATION_CHANGE='true')
+    select(queue,'region')
+    assert queue.location.base is None and queue._location_cache is None
+    assert 'Quelldateien geändert' in queue.location_title.text()
+    assert (value.folder/pv.STATE).read_bytes()==before
+    queue.reject();parent.close()
+
+
+def test_empty_filter_clears_the_selected_picture_and_never_changes_review_decisions(saved,qapp):
+    _,value,key,original,_=saved
+    region=deepcopy(original)
+    for entry in region['entries']:
+        entry['status']='outline_ok'
+    issue=next(i for i in hints.region_issues(key,region) if i.kind=='region')
+    region=hints.review_issue(region,issue,'done','Synthetic region review remains local')
+    pv.save_module_review(value,{key:region},key)
+    before=(value.folder/pv.STATE).read_bytes()
+    parent,queue=open_queue(value,qapp)
+    assert queue.table.rowCount()==0 and queue.location.base is None
+    queue.scope.setCurrentIndex(1)
+    assert queue.location.base is not None
+    queue.scope.setCurrentIndex(0)
+    assert queue.location.base is None and queue.table.rowCount()==0
+    assert (value.folder/pv.STATE).read_bytes()==before
+    queue.reject();parent.close()

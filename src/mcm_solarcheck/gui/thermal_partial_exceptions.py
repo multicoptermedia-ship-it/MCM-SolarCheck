@@ -3,21 +3,93 @@ from copy import deepcopy
 import json
 from math import floor, ceil
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtGui import QColor, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import (
     QApplication, QAbstractItemView, QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,
+    QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from ..services import thermal_partial_pv as pv
 from ..services.thermal_partial_exceptions import add_area, region_issues, review_issue, issue_decision, exception_counts
-from ..services.thermal_partial_comparison import verify_partial_comparison
+from ..services.thermal_partial_comparison import _local, verify_partial_comparison
 from ..services.orthophoto_layer_alignment import aligned_preview_arrays
-from .orthophoto_comparison import OrthophotoComparisonWidget
+from .orthophoto_comparison import OrthophotoComparisonWidget, _pixmap_from_rgb
 
 AREA_STATES = (('open', 'Offen'), ('done', 'Bearbeitet'), ('unresolved', 'Weiter unklar'))
 MODULE_STATES = (('pending', 'Offen'), ('outline_ok', 'Umriss passt'), ('rejected', 'Verwerfen'))
 ERRORS = (ValueError, TypeError, KeyError, StopIteration, OSError, RuntimeError)
+
+
+class ProblemLocationView(QWidget):
+    """Read-only, bounded RGB locator; selection never edits native geometry."""
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName('partial_pv_issue_location_image')
+        self.setMinimumSize(180, 140)
+        self.base = None
+        self.overview = False
+
+    def show_location(self, pixels, window, neighbors, polygon):
+        self.base = _pixmap_from_rgb(pixels)
+        self.window, self.neighbors, self.polygon = window, neighbors, polygon
+        self.overview = False
+        self.update()
+
+    def clear(self):
+        self.base = None
+        self.update()
+
+    def set_overview(self, overview):
+        self.overview = overview
+        self.update()
+
+    def image_rects(self):
+        col, row, width, height = self.window
+        left, top, right, bottom = col, row, col+width, row+height
+        if self.polygon and not self.overview:
+            xs, ys = zip(*self.polygon)
+            margin = max(24, max(max(xs)-min(xs), max(ys)-min(ys))*.65)
+            left, top = max(col, min(xs)-margin), max(row, min(ys)-margin)
+            right, bottom = min(col+width, max(xs)+margin+1), min(row+height, max(ys)+margin+1)
+        sx, sy = self.base.width()/width, self.base.height()/height
+        source = QRectF((left-col)*sx, (top-row)*sy, (right-left)*sx, (bottom-top)*sy)
+        factor = min(self.width()/source.width(), self.height()/source.height())
+        w, h = source.width()*factor, source.height()*factor
+        return source, QRectF((self.width()-w)/2, (self.height()-h)/2, w, h)
+
+    def display_point(self, point):
+        source, target = self.image_rects()
+        col, row, width, height = self.window
+        x = (point[0]-col+.5)*self.base.width()/width
+        y = (point[1]-row+.5)*self.base.height()/height
+        return QPointF(target.left()+(x-source.left())*target.width()/source.width(),
+            target.top()+(y-source.top())*target.height()/source.height())
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        try:
+            painter.fillRect(self.rect(), QColor(30, 30, 30))
+            if self.base is None:
+                painter.setPen(QColor('white'))
+                painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, 'Problemstelle in der Liste auswählen')
+                return
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            source, target = self.image_rects()
+            painter.setClipRect(target)
+            painter.drawPixmap(target, self.base, source)
+            painter.setPen(QPen(QColor(210, 210, 210), 1))
+            for polygon in self.neighbors:
+                painter.drawPolygon(QPolygonF([self.display_point(p) for p in polygon]))
+            if self.polygon:
+                outline = QPolygonF([self.display_point(p) for p in self.polygon])
+                painter.setPen(QPen(QColor('black'), 7))
+                painter.drawPolygon(outline)
+                painter.setPen(QPen(QColor(255, 140, 0), 4))
+                painter.drawPolygon(outline)
+        finally:
+            painter.end()
 
 
 class PartialPVExceptionsDialog(QDialog):
@@ -27,8 +99,10 @@ class PartialPVExceptionsDialog(QDialog):
         super().__init__(parent)
         self._editor_dialog = self._detail_dialog = None
         from .thermal_partial_pv import _resizable_dialog
-        verify_partial_comparison(comparison)
+        self._pair = verify_partial_comparison(comparison)
         self.comparison = comparison
+        self._location_cache = None
+        self._source_stamps = self._location_stamps()
         self.regions = {key: pv.parse_region(comparison, value)[1] for key, value in deepcopy(regions).items()}
         if not self.regions or last_region not in self.regions:
             raise ValueError('Gespeicherten lokalen Modulausschnitt wählen.')
@@ -71,7 +145,28 @@ class PartialPVExceptionsDialog(QDialog):
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.horizontalHeader().setStretchLastSection(True)
-        layout.addWidget(self.table, 1)
+        self.panes = QSplitter(Qt.Orientation.Horizontal)
+        self.panes.setChildrenCollapsible(False)
+        self.panes.addWidget(self.table)
+        location_panel = QWidget()
+        location_layout = QVBoxLayout(location_panel)
+        location_layout.setContentsMargins(0, 0, 0, 0)
+        self.location_title = QLabel()
+        self.location_title.setObjectName('partial_pv_issue_location_title')
+        self.location_title.setWordWrap(True)
+        self.location_title.setTextFormat(Qt.TextFormat.PlainText)
+        location_layout.addWidget(self.location_title)
+        self.location = ProblemLocationView()
+        location_layout.addWidget(self.location, 1)
+        location_controls = QHBoxLayout()
+        self._button(location_controls, 'Problemstelle vergrößern', 'locate', lambda: self.location.set_overview(False))
+        self._button(location_controls, 'Ausschnittübersicht', 'overview', lambda: self.location.set_overview(True))
+        location_layout.addLayout(location_controls)
+        self.panes.addWidget(location_panel)
+        self.panes.setStretchFactor(0, 2)
+        self.panes.setStretchFactor(1, 3)
+        self.panes.setSizes([420, 650])
+        layout.addWidget(self.panes, 1)
         self.reason = QLabel()
         self.reason.setWordWrap(True)
         self.reason.setTextFormat(Qt.TextFormat.PlainText)
@@ -117,7 +212,7 @@ class PartialPVExceptionsDialog(QDialog):
         self.region_filter.currentIndexChanged.connect(self._refresh)
         self._refresh()
         available = self.screen().availableGeometry()
-        self.resize(min(1150, available.width()-40), min(800, available.height()-40))
+        self.resize(min(1300, available.width()-40), min(850, available.height()-40))
 
     def _button(self, layout, text, name, action):
         button = QPushButton(text)
@@ -154,7 +249,7 @@ class PartialPVExceptionsDialog(QDialog):
             self.table.blockSignals(False)
             for column in (0, 1, 3):
                 self.table.resizeColumnToContents(column)
-            self.table.setColumnWidth(2, 400)
+            self.table.setColumnWidth(2, 190)
             self.summary.setText(f'{len(shown)} angezeigte Problemstellen · Offene Modul-Entwürfe insgesamt: {pending}. '
                 'Nicht alle offenen Entwürfe sind auffällig; außerhalb der Liste bleibt ihre Prüfung offen. '
                 '„Bearbeitet“ ist nur eine lokale Bereichsbeurteilung, keine Abdeckungsfreigabe.')
@@ -188,6 +283,48 @@ class PartialPVExceptionsDialog(QDialog):
         self.reason.setText(' · '.join(issue.reasons) if issue else
             'Keine Problemstellen in dieser Ansicht. Das bestätigt keine vollständige Erkennung. '
             'Bei Bedarf Ausschnitt wählen und einen unklaren Bereich markieren.')
+        self._show_location(issue)
+
+    def _location_stamps(self):
+        # Display-only fast check. Editing and saving retain the full SHA checks.
+        return tuple((stat.st_size, stat.st_mtime_ns, stat.st_ino)
+            for path in (self.comparison.rgb_path, self.comparison.thermal_path)
+            for stat in (_local(path).stat(),))
+
+    def _show_location(self, issue):
+        if issue is None:
+            self.location.clear()
+            self.location_title.setText('Keine Problemstelle ausgewählt.')
+            return
+        try:
+            if self._location_stamps() != self._source_stamps:
+                raise ValueError('Quelldateien geändert; Vergleich erneut öffnen.')
+            if self._location_cache is None or self._location_cache[0] != issue.region_key:
+                import rasterio
+                from rasterio.windows import Window
+                from .orthophoto_pv_review import _rgb_pixels
+                window = self.regions[issue.region_key]['window']
+                scale = min(1., 1024/max(window[2:]))
+                shape = tuple(max(1, round(size*scale)) for size in (window[3], window[2]))
+                with rasterio.open(self._pair.rgb_path) as raster:
+                    pixels = _rgb_pixels(raster, self._pair.rgb_bands, window=Window(*window), out_shape=shape)
+                if self._location_stamps() != self._source_stamps:
+                    raise ValueError('Quelldateien beim Lesen geändert; Vergleich erneut öffnen.')
+                self._location_cache = issue.region_key, pixels, window
+            _, pixels, window = self._location_cache
+            region = self.regions[issue.region_key]
+            neighbors = [e['proposal']['rgb_polygon_px'] for e in pv.active_entries(region)
+                if e['status'] != 'rejected']
+            self.location.show_location(pixels, window, neighbors, issue.polygon)
+            target = issue.target.split(':')[-1] if issue.target else 'Gesamter Ausschnitt'
+            number = list(self.regions).index(issue.region_key)+1
+            selected = 'Orange: ausgewählte Problemstelle. ' if issue.polygon else ''
+            self.location_title.setText(f'Ausschnitt {number} · {target} · {selected}'
+                'Grau: übrige Entwürfe. RGB zur Orientierung; keine Qualitätsfreigabe.')
+        except ERRORS as error:
+            self._location_cache = None
+            self.location.clear()
+            self.location_title.setText(f'Bild nicht angezeigt: {error}')
 
     def _stage(self, *_args):
         if self._loading:
