@@ -1,0 +1,14 @@
+{
+  "check": "solarcheck-cvut-grid-research-sources-1",
+  "source_zip": "cvut-grid-research-sources-2026-11-30.zip",
+  "source_zip_sha256": "d9eab718d24a1549b340de7feae0ea99919cb319c25d3bec3aa8fa3cd2c92cef",
+  "source_sha256": {
+    "solarcheck_cvut_grid_crop_review_20261130.py": "0c39842bf6e5939c4c68036a987514dd6c1bd117b865ea6f926783ee8078190f",
+    "solarcheck_cvut_grid_prepare_pilot_20261130.py": "1e620869e6675d577c4b288e9a88e7a26793c9af51263c3f18f9dd2d34c07d34",
+    "solarcheck_cvut_grid_bounded_trial_20261130.py": "c8c01682b8741fc437f45dce8b3fbf4e40c98f57c066dc68b191e5f44acb771b",
+    "solarcheck_cvut_grid_replay_trial_20261130.py": "cfcacf82446b55957ccccb9bf650411a32ed3a36e7d1c7b849c40ff1a8f6aad7"
+  },
+  "training_trials_adopted": false,
+  "customer_images_read": false,
+  "test_pixels_read": false
+}

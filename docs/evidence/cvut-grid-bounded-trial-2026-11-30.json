@@ -1,0 +1,185 @@
+{
+  "check": "solarcheck-cvut-grid-bounded-trial-1",
+  "status": "finished_research_only",
+  "initial_weights_sha256": "d80be7a0629da05e4f315e3a8ead0fb2438649c191a123a33e14403a334cdc27",
+  "experimental_weights_sha256": "135897d5a856ce2bc9226470187e2828c16f6c2560f210862e3abbf40ec0a58a",
+  "pool_manifest_sha256": "416f511294a38d7ed798b1a864630037780fa5276154820fbc7fc68180f9e2b2",
+  "training_sources": "13 explicitly reviewed CVUT contexts, entire source pool one training group; no CVUT validation/test split",
+  "cross_source_label_policies": "CVUT projected-grid training; PVIS projected-whole-module development scoring, not silently relabeled",
+  "independent_station_disjoint_verified": false,
+  "baseline": [
+    {
+      "public_case": 14,
+      "metrics": {
+        "iou050": {
+          "reference_instances": 152,
+          "predictions": 152,
+          "matched_instances": 134,
+          "additional_predictions": 18,
+          "missed_references": 18,
+          "AP": 0.8608277333809164
+        },
+        "iou075": {
+          "reference_instances": 152,
+          "predictions": 152,
+          "matched_instances": 124,
+          "additional_predictions": 28,
+          "missed_references": 28,
+          "AP": 0.7711649016941536
+        }
+      }
+    },
+    {
+      "public_case": 17,
+      "metrics": {
+        "iou050": {
+          "reference_instances": 122,
+          "predictions": 147,
+          "matched_instances": 91,
+          "additional_predictions": 56,
+          "missed_references": 31,
+          "AP": 0.5801260847688524
+        },
+        "iou075": {
+          "reference_instances": 122,
+          "predictions": 147,
+          "matched_instances": 42,
+          "additional_predictions": 105,
+          "missed_references": 80,
+          "AP": 0.14205013315786552
+        }
+      }
+    },
+    {
+      "public_case": 18,
+      "metrics": {
+        "iou050": {
+          "reference_instances": 74,
+          "predictions": 8,
+          "matched_instances": 0,
+          "additional_predictions": 8,
+          "missed_references": 74,
+          "AP": 0.0
+        },
+        "iou075": {
+          "reference_instances": 74,
+          "predictions": 8,
+          "matched_instances": 0,
+          "additional_predictions": 8,
+          "missed_references": 74,
+          "AP": 0.0
+        }
+      }
+    }
+  ],
+  "after": [
+    {
+      "public_case": 14,
+      "metrics": {
+        "iou050": {
+          "reference_instances": 152,
+          "predictions": 201,
+          "matched_instances": 135,
+          "additional_predictions": 66,
+          "missed_references": 17,
+          "AP": 0.7078568893625374
+        },
+        "iou075": {
+          "reference_instances": 152,
+          "predictions": 201,
+          "matched_instances": 114,
+          "additional_predictions": 87,
+          "missed_references": 38,
+          "AP": 0.5105188955921673
+        }
+      }
+    },
+    {
+      "public_case": 17,
+      "metrics": {
+        "iou050": {
+          "reference_instances": 122,
+          "predictions": 227,
+          "matched_instances": 109,
+          "additional_predictions": 118,
+          "missed_references": 13,
+          "AP": 0.6921227083783166
+        },
+        "iou075": {
+          "reference_instances": 122,
+          "predictions": 227,
+          "matched_instances": 37,
+          "additional_predictions": 190,
+          "missed_references": 85,
+          "AP": 0.11590805910798915
+        }
+      }
+    },
+    {
+      "public_case": 18,
+      "metrics": {
+        "iou050": {
+          "reference_instances": 74,
+          "predictions": 45,
+          "matched_instances": 0,
+          "additional_predictions": 45,
+          "missed_references": 74,
+          "AP": 0.0
+        },
+        "iou075": {
+          "reference_instances": 74,
+          "predictions": 45,
+          "matched_instances": 0,
+          "additional_predictions": 45,
+          "missed_references": 74,
+          "AP": 0.0
+        }
+      }
+    }
+  ],
+  "history": [
+    {
+      "epoch": 1,
+      "training_loss": 7.130681221301739
+    },
+    {
+      "epoch": 2,
+      "training_loss": 5.761501807432908
+    },
+    {
+      "epoch": 3,
+      "training_loss": 4.969291778711172
+    }
+  ],
+  "parameters": {
+    "epochs": 3,
+    "steps": 39,
+    "learning_rate": 1e-05,
+    "optimizer": "AdamW",
+    "seed": 6400,
+    "input": 256,
+    "batchnorm_frozen": true,
+    "whole_ambiguous_instances_ignored": true
+  },
+  "ignore_gradient_verified": true,
+  "frozen_batchnorm_dfl_verified": true,
+  "reload_verified": true,
+  "development_filter_passed": false,
+  "original_weights_unchanged": true,
+  "model_updated": false,
+  "public_training_started": true,
+  "customer_images_read": false,
+  "customer_training_started": false,
+  "test_pixels_read": false,
+  "production_approved": false,
+  "automatically_accepted": false,
+  "accuracy_verified": false,
+  "temperature_verified": false,
+  "coverage_verified": false,
+  "georeferencing_verified": false,
+  "pair_registered": false,
+  "physical_module_ids_confirmed": false,
+  "seconds": 35.188,
+  "notice": "Bounded public research only. No new customer model or independent quality approval. Old candidate preserved regardless of these developmental numbers.",
+  "report_sha256": "6d30980962a61c974d732ba171cb808373df2692897a45aca6270bfa003b8923"
+}

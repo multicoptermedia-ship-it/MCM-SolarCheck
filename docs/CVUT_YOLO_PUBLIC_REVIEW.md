@@ -2,7 +2,21 @@
 
 Das bereitgestellte Paket enthält vortrainierte RGB-Modellgewichte. Der Zugriff ist gelöst. Die öffentliche Prüfung belegt einen Fortschritt bei den PV-Flächen, aber noch keine brauchbare automatische Modulzählung. Dafür ist **kein neuer Installations- oder unveränderter Wiederholungslauf beim Nutzer** erforderlich.
 
-## Aktueller Fortsetzungspunkt: PV-INSTANCE-DIAG-01
+## Fortsetzung: ursprüngliche Grid-Referenzen und begrenzte Lernversuche
+
+Der [neue geprüfte Referenzimport](CVUT_GRIDREFERENZEN.md) übernimmt Originalpolygone statt der fehlerhaften YOLO-Texte. Öffentliche Qualifikation:2831geometrisch verwendbare Flächen,589ausgenommene Rand-/beschnittene Flächen und11Flächen eines vollständig zurückgestellten Bildes. Kein Pixel-/Trainingsstart durch den Import und keine rekonstruierte Anbieteraufteilung. Speicherung/Wiederöffnung und Quellenbindung sind geprüft.
+
+13gesondert gesichtete öffentliche Kontexte mit354Modulbeobachtungen wurden für zwei begrenzte Forschungsversuche verwendet. Sie dekodieren ausdrücklich nur öffentliche RGB-Bilder. Alte Gewichte/Berichte und die unzugewiesene globale Referenz bleiben erhalten. Beide Versuche verschlechtern die strengen ganzen Grenzen und werden **nicht übernommen**:
+
+| Dieselben drei033-Entwicklungsbilder, strenge Masken-IoU75 | Treffer | Zusätzliche Vorschläge | Fehlend |
+| --- | ---: | ---: | ---: |
+| Erhaltener d80-Kandidat | 166 | 141 | 182 |
+| 39Updates auf13geprüften CVUT-Kontexten | 151 | 322 | 197 |
+| 104Updates nur Kopf, alte009-Kontexte und affine Verkürzung | 156 | 158 | 192 |
+
+Das74erSchrägbild bleibt bei0Treffern. Sinkender Lernfehler und mehr Rohvorschläge sind keine Verbesserung der Modulzählung. Keine Fortsetzung dieser zwei Kandidaten; als nächstes passende verkürzte ganze Modulansichten anhand der **Trainingsmetadaten009/018/029** auswählen und deren native Beschriftung prüfen.033nicht zur Auswahl von Trainingsbildern,024weiter unberührt. Quellgruppen und Projektionspolitiken bleiben ausdrücklich benannt; die mehrfach verwendete033-Auswertung ist keine unabhängige Qualitätsmessung.
+
+## Vorheriger Fortsetzungspunkt: PV-INSTANCE-DIAG-01
 
 Die lokale Zoom-/Modulsuche ist nach Nutzerbestätigung vom30.11. begrenzt bestanden. Der aktuelle Auftrag betrifft wieder die **Erkennung ganzer Module**. Eine neue Variante wurde heute nicht in die Anwendung übernommen: Die öffentlichen Gegenproben zeigen keine allgemeine Verbesserung.
 
