@@ -267,7 +267,7 @@ def test_selection_locates_the_saved_native_polygon_in_place_without_writing_or_
     overview,_=locator.image_rects()
     assert overview.width()>=source.width() and overview.height()>=source.height()
     assert overview.width()>source.width() or overview.height()>source.height()
-    click(queue,'locate');assert locator.image_rects()[0]==source
+    click(queue,'locate');assert locator.image_rects()[0].width()<overview.width()
     locator.resize(353,217)
     _,resized=locator.image_rects()
     assert all(resized.contains(locator.display_point(p)) for p in issue.polygon)
@@ -343,4 +343,91 @@ def test_empty_filter_clears_the_selected_picture_and_never_changes_review_decis
     queue.scope.setCurrentIndex(0)
     assert queue.location.base is None and queue.table.rowCount()==0
     assert (value.folder/pv.STATE).read_bytes()==before
+    queue.reject();parent.close()
+
+
+@pytest.mark.parametrize('whole_area',[False,True])
+def test_whole_region_and_full_size_area_really_zoom_and_reset_without_any_module_polygon_or_new_reads(saved,qapp,monkeypatch,whole_area):
+    from mcm_solarcheck.gui import orthophoto_pv_review
+    _,value,key,original,originals=saved
+    region=deepcopy(original)
+    for entry in region['entries']:
+        entry['status']='outline_ok'
+    if whole_area:
+        col,row,width,height=region['window']
+        region=hints.add_area(region,((col,row),(col+width-1,row),(col+width-1,row+height-1),(col,row+height-1)))
+    pv.save_module_review(value,{key:region},key)
+    before=(value.folder/pv.STATE).read_bytes()
+    parent,queue=open_queue(value,qapp)
+    select(queue,'area' if whole_area else 'region')
+    locator=queue.location
+    overview,_=locator.image_rects()
+    image=locator.grab().toImage()
+    cache=queue._location_cache
+    assert locator.zoom_factor()==pytest.approx(1)
+    assert not queue.overview_button.isEnabled() and not queue.zoom_out.isEnabled()
+    assert 'Gesamter Ausschnitt sichtbar' in queue.location_hint.text()
+    monkeypatch.setattr(orthophoto_pv_review,'_rgb_pixels',lambda *a,**k:pytest.fail('Zoom uses cached bounded RGB only'))
+    click(queue,'locate');qapp.processEvents()
+    enlarged,_=locator.image_rects()
+    assert enlarged.width()<overview.width() and enlarged.height()<overview.height()
+    assert locator.grab().toImage()!=image
+    assert queue.overview_button.isEnabled() and queue.zoom_out.isEnabled()
+    click(queue,'locate')
+    assert locator.image_rects()[0].width()<enlarged.width()
+    click(queue,'overview');qapp.processEvents()
+    assert locator.image_rects()[0]==overview and locator.grab().toImage()==image
+    assert not queue.overview_button.isEnabled() and not queue.zoom_out.isEnabled()
+    assert queue._location_cache is cache and (value.folder/pv.STATE).read_bytes()==before
+    assert all(p.read_bytes()==data for p,data in originals.items())
+    queue.reject();parent.close()
+
+
+def test_dragging_zoomed_rgb_only_moves_the_view_and_zoom_limits_have_visible_button_states(saved,qapp):
+    from PySide6.QtCore import QPoint,Qt
+    from PySide6.QtTest import QTest
+    _,value,key,original,_=saved
+    before=(value.folder/pv.STATE).read_bytes()
+    parent,queue=open_queue(value,qapp)
+    select(queue,'region');click(queue,'locate')
+    locator=queue.location
+    source,target=locator.image_rects()
+    start=target.center().toPoint()
+    QTest.mousePress(locator,Qt.MouseButton.LeftButton,pos=start)
+    QTest.mouseMove(locator,start+QPoint(30,15))
+    QTest.mouseRelease(locator,Qt.MouseButton.LeftButton,pos=start+QPoint(30,15))
+    moved,_=locator.image_rects()
+    assert moved.left()<source.left() and moved.top()<source.top()
+    assert moved.size()==source.size() and locator._pan_origin is None
+    for _ in range(20):click(queue,'locate')
+    assert locator.zoom_factor()==pytest.approx(32)
+    assert not queue.locate.isEnabled() and queue.zoom_out.isEnabled()
+    click(queue,'zoom_out')
+    assert locator.zoom_factor()<32 and queue.locate.isEnabled()
+    click(queue,'overview')
+    assert locator.zoom_factor()==pytest.approx(1)
+    assert queue.regions[key]==original and (value.folder/pv.STATE).read_bytes()==before
+    queue.reject();parent.close()
+
+
+def test_control_wheel_keeps_the_native_point_under_the_mouse_while_zooming(saved,qapp):
+    from PySide6.QtCore import QPoint,QPointF,Qt
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import QApplication
+    _,value,_,_,_=saved
+    parent,queue=open_queue(value,qapp)
+    select(queue,'region');click(queue,'locate')
+    locator=queue.location
+    source,target=locator.image_rects()
+    anchor=target.center()+QPointF(20,10)
+    col,row,width,height=locator.window
+    x=source.left()+(anchor.x()-target.left())/target.width()*source.width()
+    y=source.top()+(anchor.y()-target.top())/target.height()*source.height()
+    native=col+x*width/locator.base.width()-.5,row+y*height/locator.base.height()-.5
+    event=QWheelEvent(anchor,QPointF(locator.mapToGlobal(anchor.toPoint())),QPoint(),QPoint(0,120),
+        Qt.MouseButton.NoButton,Qt.KeyboardModifier.ControlModifier,Qt.ScrollPhase.NoScrollPhase,False)
+    QApplication.sendEvent(locator,event)
+    assert locator.image_rects()[0].width()<source.width()
+    actual=locator.display_point(native)
+    assert actual.x()==pytest.approx(anchor.x()) and actual.y()==pytest.approx(anchor.y())
     queue.reject();parent.close()

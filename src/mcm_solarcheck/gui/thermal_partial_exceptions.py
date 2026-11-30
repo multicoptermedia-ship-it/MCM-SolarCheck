@@ -23,6 +23,7 @@ ERRORS = (ValueError, TypeError, KeyError, StopIteration, OSError, RuntimeError)
 
 class ProblemLocationView(QWidget):
     """Read-only, bounded RGB locator; selection never edits native geometry."""
+    view_changed = Signal()
 
     def __init__(self):
         super().__init__()
@@ -30,20 +31,100 @@ class ProblemLocationView(QWidget):
         self.setMinimumSize(180, 140)
         self.base = None
         self.overview = False
+        self._view = self._pan_origin = None
+        self.setToolTip('Vergrößern/Verkleinern mit den Knöpfen oder Strg+Mausrad. '
+            'Zum Verschieben im vergrößerten Bild die linke Maustaste gedrückt halten.')
 
     def show_location(self, pixels, window, neighbors, polygon):
         self.base = _pixmap_from_rgb(pixels)
         self.window, self.neighbors, self.polygon = window, neighbors, polygon
         self.overview = False
+        self._view = self._pan_origin = None
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
         self.update()
+        self.view_changed.emit()
 
     def clear(self):
         self.base = None
+        self._view = self._pan_origin = None
+        self.setCursor(Qt.CursorShape.ArrowCursor)
         self.update()
+        self.view_changed.emit()
 
     def set_overview(self, overview):
         self.overview = overview
+        self._view = self._pan_origin = None
         self.update()
+        self.view_changed.emit()
+
+    def _bounded_source(self, source):
+        width = max(self.base.width()/32, min(self.base.width(), source.width()))
+        height = max(self.base.height()/32, min(self.base.height(), source.height()))
+        return QRectF(max(0., min(self.base.width()-width, source.left())),
+            max(0., min(self.base.height()-height, source.top())), width, height)
+
+    def zoom_factor(self):
+        if self.base is None:
+            return 1.
+        source, _ = self.image_rects()
+        return max(self.base.width()/source.width(), self.base.height()/source.height())
+
+    def zoom_by(self, factor, anchor=None):
+        if self.base is None:
+            return
+        source, target = self.image_rects()
+        center = source.center()
+        rx = ry = .5
+        if anchor is not None and target.contains(anchor):
+            rx, ry = (anchor.x()-target.left())/target.width(), (anchor.y()-target.top())/target.height()
+            center = QPointF(source.left()+rx*source.width(), source.top()+ry*source.height())
+        elif self.zoom_factor() <= 1.000001 and self.polygon and factor > 1:
+            col, row, width, height = self.window
+            x = sum(p[0] for p in self.polygon)/len(self.polygon)
+            y = sum(p[1] for p in self.polygon)/len(self.polygon)
+            center = QPointF((x-col+.5)*self.base.width()/width, (y-row+.5)*self.base.height()/height)
+        if factor > 1:
+            factor = min(factor, 32/self.zoom_factor())
+        width, height = source.width()/factor, source.height()/factor
+        self._view = self._bounded_source(QRectF(center.x()-rx*width, center.y()-ry*height, width, height))
+        self.update()
+        self.view_changed.emit()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self.base is not None and self.zoom_factor() > 1.000001:
+            self._pan_origin = event.position()
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
+            event.accept()
+        else:
+            super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if self._pan_origin is not None:
+            source, target = self.image_rects()
+            delta = event.position()-self._pan_origin
+            self._pan_origin = event.position()
+            self._view = self._bounded_source(source.translated(
+                -delta.x()*source.width()/target.width(), -delta.y()*source.height()/target.height()))
+            self.update()
+            self.view_changed.emit()
+            event.accept()
+        else:
+            super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton and self._pan_origin is not None:
+            self._pan_origin = None
+            self.setCursor(Qt.CursorShape.OpenHandCursor)
+            event.accept()
+        else:
+            super().mouseReleaseEvent(event)
+
+    def wheelEvent(self, event):
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier and event.angleDelta().y():
+            self.zoom_by(1.5 if event.angleDelta().y() > 0 else 1/1.5, event.position())
+            event.accept()
+        else:
+            super().wheelEvent(event)
 
     def image_rects(self):
         col, row, width, height = self.window
@@ -55,6 +136,7 @@ class ProblemLocationView(QWidget):
             right, bottom = min(col+width, max(xs)+margin+1), min(row+height, max(ys)+margin+1)
         sx, sy = self.base.width()/width, self.base.height()/height
         source = QRectF((left-col)*sx, (top-row)*sy, (right-left)*sx, (bottom-top)*sy)
+        source = self._bounded_source(self._view if self._view is not None else source)
         factor = min(self.width()/source.width(), self.height()/source.height())
         w, h = source.width()*factor, source.height()*factor
         return source, QRectF((self.width()-w)/2, (self.height()-h)/2, w, h)
@@ -159,9 +241,15 @@ class PartialPVExceptionsDialog(QDialog):
         self.location = ProblemLocationView()
         location_layout.addWidget(self.location, 1)
         location_controls = QHBoxLayout()
-        self._button(location_controls, 'Problemstelle vergrößern', 'locate', lambda: self.location.set_overview(False))
-        self._button(location_controls, 'Ausschnittübersicht', 'overview', lambda: self.location.set_overview(True))
+        self.locate = self._button(location_controls, 'Vergrößern (+)', 'locate', lambda: self.location.zoom_by(1.5))
+        self.zoom_out = self._button(location_controls, 'Verkleinern (−)', 'zoom_out', lambda: self.location.zoom_by(1/1.5))
+        self.overview_button = self._button(location_controls, 'Ausschnittübersicht', 'overview', lambda: self.location.set_overview(True))
         location_layout.addLayout(location_controls)
+        self.location_hint = QLabel()
+        self.location_hint.setObjectName('partial_pv_issue_location_hint')
+        self.location_hint.setWordWrap(True)
+        location_layout.addWidget(self.location_hint)
+        self.location.view_changed.connect(self._location_controls)
         self.panes.addWidget(location_panel)
         self.panes.setStretchFactor(0, 2)
         self.panes.setStretchFactor(1, 3)
@@ -290,6 +378,19 @@ class PartialPVExceptionsDialog(QDialog):
         return tuple((stat.st_size, stat.st_mtime_ns, stat.st_ino)
             for path in (self.comparison.rgb_path, self.comparison.thermal_path)
             for stat in (_local(path).stat(),))
+
+    def _location_controls(self):
+        ready = self.location.base is not None
+        zoom = self.location.zoom_factor()
+        self.locate.setEnabled(ready and zoom < 31.999999)
+        self.zoom_out.setEnabled(ready and zoom > 1.000001)
+        self.overview_button.setEnabled(ready and zoom > 1.000001)
+        if self.location._pan_origin is None:
+            self.location.setCursor(Qt.CursorShape.OpenHandCursor if ready and zoom > 1.000001
+                else Qt.CursorShape.ArrowCursor)
+        hint = ('Zum Verschieben im Bild ziehen; Strg+Mausrad: Zoom.' if zoom > 1.000001
+            else 'Gesamter Ausschnitt sichtbar; mit + vergrößern.')
+        self.location_hint.setText(f'Zoom {zoom*100:.0f} % · {hint}' if ready else 'Keine Bildansicht verfügbar.')
 
     def _show_location(self, issue):
         if issue is None:
