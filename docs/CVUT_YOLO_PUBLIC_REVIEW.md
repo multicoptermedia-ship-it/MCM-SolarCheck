@@ -1,8 +1,39 @@
-# CVUT-YOLO: öffentlicher Erkennungsbefund vom 27.11.2026
+# CVUT-YOLO: öffentlicher Erkennungsbefund, Stand 30.11.2026
 
 Das bereitgestellte Paket enthält vortrainierte RGB-Modellgewichte. Der Zugriff ist gelöst. Die öffentliche Prüfung belegt einen Fortschritt bei den PV-Flächen, aber noch keine brauchbare automatische Modulzählung. Dafür ist **kein neuer Installations- oder unveränderter Wiederholungslauf beim Nutzer** erforderlich.
 
-## Aktueller Fortsetzungspunkt: CVUT-YOLO-NATIVE-01
+## Aktueller Fortsetzungspunkt: PV-INSTANCE-DIAG-01
+
+Die lokale Zoom-/Modulsuche ist nach Nutzerbestätigung vom30.11. begrenzt bestanden. Der aktuelle Auftrag betrifft wieder die **Erkennung ganzer Module**. Eine neue Variante wurde heute nicht in die Anwendung übernommen: Die öffentlichen Gegenproben zeigen keine allgemeine Verbesserung.
+
+Die unveränderten experimentellen `d80be7a0…cdc27`-Gewichte wurden auf denselben drei vollen033-Bildern14/17/18 mit152/122/74Referenzbeobachtungen geprüft. Allein das1024erRaster liefert zusammen225Treffer/82zusätzliche/123fehlend bei Masken-IoU50 und166/141/182 bei strengerIoU75. Diese Baseline wurde exakt reproduziert. Die mehrfach benutzte Entwicklungsvalidierung ist kein unabhängiger Qualitätstest;024bleibt ungelesen. Quelle/Referenzpolitik/COCO-Bewertung und alte Berichte bleiben unverändert.
+
+| Methode, feste Entwicklungsbilder | IoU75: Treffer / zusätzlich / fehlend, Bild14 | Bild17 | Bild18 |
+| --- | ---: | ---: | ---: |
+| Baseline, native1024→256 | 124 / 28 / 28 | 42 / 105 / 80 | 0 / 8 / 74 |
+| Vereinigung vier Vierteldrehungen | 133 / 60 / 19 | 28 / 221 / 94 | 0 / 35 / 74 |
+| Konsens mindestens zweier Drehungen, geometrischer Medoid | 130 / 21 / 22 | 16 / 138 / 106 | 0 / 7 / 74 |
+| Baselineumriss nur mit Unterstützung einer weiteren Drehung | 123 / 21 / 29 | 39 / 80 / 83 | 0 / 3 / 74 |
+
+Mehrere Ansichten beheben einzelne Auslassungen, verschlechtern aber andere Bilder oder liefern zusätzliche falsche Umrisse. Der Unterstützungsfilter reduziert zusätzliche Vorschläge und verliert zugleich passende Module; er ist kein Vollständigkeitsnachweis. Keine Auswahl der besten Drehung je Bild anhand seiner Referenz und keine pauschale Aktivierung dieser Heuristiken.
+
+Für das schwierigeBild18 liefern native256-Kacheln0Treffer/61zusätzliche/74fehlend, mit Vierteldrehung0/105/74. Rechteckige512×128-Fenster ergeben bei1220Fenstern0/84/74. Die Eigenvorlagenprobe ergänzt auf allen drei Bildern keinen Vorschlag. Die Methoden sind getrennte Forschungsprofile; unveränderte Originalbilder/Koordinaten und alte Gewichte bleiben erhalten.
+
+Eine **gezielt anhand der Referenz lokalisierte Diagnose** zeigt, dass die vorhandene Instanzvorhersage auf dem Schrägbild kleine Blöcke innerhalb stark verkürzter ganzer Module abgrenzt. Die Referenzpolygone stimmen dort visuell mit den ganzen Modulstreifen überein. Gamma/CLAHE erhöhen stellenweise Werte und Vorschlagszahlen, belegen aber keine korrekten ganzen Module; die affine Sichtprobe liefert ebenfalls keine Lösung. Diese Fenster wurden mithilfe der Referenz gefunden und sind ausdrücklich **keine unabhängigen Qualitätsmessungen**. Sie fließen nicht als verbesserte Vollbildtreffer in die Tabelle ein. Unterschiedliche Instanzen nicht blind morphologisch zusammenfügen: Das kann benachbarte Module verschmelzen.
+
+### Öffentliche CVUT-RGB-Referenzen: Beschriftungsfehler vor Training klären
+
+Das bereits bereitgestellte ursprüngliche Paket `PV_module_segmentation_dataset.zip` wurde erneut nur über begrenzte Archivbereiche gelesen: Verzeichnis und RGB-Annotationsbytes, **keine Bilddekodierung, kein Modell-/Trainingsstart**, keine Vollarchivkopie. Die [offizielle CVUT-Seite](https://imr.ciirc.cvut.cz/Datasets/PVsegmentation) bleibt die fachliche Quelle; der persönliche Übertragungslink gehört nicht in Git.
+
+Im RGB-YOLO-Datenbereich liegen53Bilddateien,53Grid-JSONs und53YOLO-Texte. Die Grid-Dateien enthalten3431Flächen, die YOLO-Texte7768Zeilen. Davon sind4284Zeilen exakte numerische Wiederholungen innerhalb derselben Datei;69Zeilen haben keine gültige Vier-Ecken-Feldzahl(68mit18Tokens, eine mit10 statt9).1269Zeilen enthalten Koordinaten außerhalb0..1. Diese Zähler **überlappen** und dürfen nicht addiert werden. Die Quellroutine schreibt im Anhängemodus und garantiert beim erneuten Durchlauf keinen Zeilenumbruch zwischen altem und neuem Inhalt. Das erklärt ein mögliches Entstehungsmuster, beweist aber nicht, mit welchen Dateien veröffentlichte Gewichte trainiert wurden. Fremdcode wurde nur als Text gelesen und nicht ausgeführt.
+
+Die YAML nennt `images/train`, `images/val`, `images/test`, die entsprechenden Bild-/Labelordner enthalten jedoch keine Dateien. Die veröffentlichte Aufteilung und unabhängige Anlagenzuordnung lassen sich aus diesem Paket daher nicht wiederherstellen. Eine zufällige Bildaufteilung wäre kein Ersatz für getrennte Anlagen/zusammengehörige Ansichten. Alle Grid-Zellen haben `truncated=false`; dennoch liegen teilweise Ecken außerhalb des Bildes. Das Flag bestätigt somit keine sichtbaren ganzen Module. Auch nach bloßer Dublettenentfernung sind die Texte keine geprüfte Trainingsreferenz.
+
+Nächster konkreter Teil ist ein **eigener geprüfter Bezug auf die Grid-Polygone mit sauberer Bild-/Anlagengruppierung und expliziter Rand-/Ignore-Politik**. Keine unsichtbaren Ecken ergänzen, keine ungeprüften Zeilen stillschweigend abschneiden, keine Vermischung mit privaten sichtbaren Eckenumrissen. Der MIT-Text gehört zum Annotationstool und ist keine Lizenzfreigabe aller Bilder oder Gewichte. Daten-/Code-/Gewichtsrechte bleiben getrennt unreviewed. CRC und Mitglied-SHA sind lokal beobachtet; eine vollständige Anbieter-SHA des699176611Byte-Archivs ist nicht geprüft.
+
+[Gesicherte Zahlen und Mitglied-SHA](evidence/cvut-yolo-instance-diagnostics-2026-11-30.json) sowie [elf historische Quellproben](evidence/cvut-yolo-instance-diagnostics-2026-11-30-sources.zip) enthalten keine Bilder, Gewichte oder persönlichen Transferlinks. Bericht-SHA `e44790897c98ce22bc42bb0210fa87616e3f41a530e16aeb5bd844da8024e170`. Der Bereichsabruf im gesicherten Inventarskript verwendet statt des persönlichen Links eine Umgebungsvariable; sein gespeicherter Quell-SHA bezeichnet diese ausdrücklich redigierte Fassung. Die Proben haben feste temporäre Cloudpfade und sind kein neuer Windows-Start oder produktiver Trainer. **Kein neuer unveränderter Nutzerlauf und keine Installation nötig.** Automatische Modulzählung, Feldqualität und Produktintegration sind weiter offen.
+
+## Vorheriger Fortsetzungspunkt: CVUT-YOLO-NATIVE-01
 
 Die nachgelagerte Umrissprüfung enthielt eine unpassende Annahme: Das Seitenverhältnis eines Moduls wurde im Bild auf 1,25 bis 2,8 begrenzt. Bei projizierten, schräg gesehenen Flächen ist dieses Verhältnis kein festes physisches Modulmaß. Schon **60 von 117 Referenzumrissen** fallen außerhalb dieser Grenze. Außerdem kann ein ganzes Modul einen engen gewählten Ausschnitt großteils ausfüllen.
 
@@ -42,7 +73,7 @@ Die folgenden Eingangsdaten und Versuche dokumentieren den unveränderten Vorlau
 
 ## Eingang und kontrolliertes Laden
 
-Die Datei heißt tatsächlich `PV_module_segmentation_dataset.zip` und ist 699176611 Bytes groß. Aus dem ZIP wurden nur Verzeichnis, zwei RGB-Gewichtsdateien und die jeweiligen Trainingsparameter gelesen. Die 820 enthaltenen Bilddateien wurden nicht gelesen oder dekodiert. Der persönliche Übertragungslink gehört nicht ins Repository.
+Die Datei heißt tatsächlich `PV_module_segmentation_dataset.zip` und ist 699176611 Bytes groß. Aus dem ZIP wurden nur Verzeichnis, zwei RGB-Gewichtsdateien und die jeweiligen Trainingsparameter gelesen. Die820enthaltenen Bilddateien wurden damals nicht gelesen oder dekodiert. Auch die Referenzinventur vom30.11.liest nur Annotationen, keine Bildinhalte. Der persönliche Übertragungslink gehört nicht ins Repository.
 
 | Ausgewähltes RGB-Mitglied | Größe | Beobachtete SHA256 |
 | --- | ---: | --- |
