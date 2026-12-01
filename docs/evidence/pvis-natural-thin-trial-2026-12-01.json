@@ -1,0 +1,184 @@
+{
+  "check": "solarcheck-pvis-natural-thin-trial-1",
+  "protocol": {
+    "check": "solarcheck-pvis-natural-thin-protocol-1",
+    "source_station": "009",
+    "native256_contexts": 20,
+    "replay_contexts": 20,
+    "epochs": 4,
+    "steps": 160,
+    "first_trainable_block": 22,
+    "learning_rate": 3e-05,
+    "seed": 6400,
+    "initial_weights_sha256": "d80be7a0629da05e4f315e3a8ead0fb2438649c191a123a33e14403a334cdc27",
+    "inference": "original d80 native1024 plus separate native256 thin proposals from trial; raw confidence>=0.7, area/longest_edge^2<=0.25, edge32..240; old candidates retain priority, IoS0.5 suppresses additions overlapping old",
+    "development_gate": "strict total IoU75 matches increase, extra predictions do not increase; no existing candidate changed",
+    "test024_allowed": false
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "training_loss": 4.846392998099327
+    },
+    {
+      "epoch": 2,
+      "training_loss": 3.7403074979782103
+    },
+    {
+      "epoch": 3,
+      "training_loss": 3.3207270234823225
+    },
+    {
+      "epoch": 4,
+      "training_loss": 3.0348775565624235
+    }
+  ],
+  "rows": [
+    {
+      "public_case": 14,
+      "baseline": {
+        "iou050": {
+          "reference_instances": 152,
+          "predictions": 152,
+          "matched_instances": 134,
+          "additional_predictions": 18,
+          "missed_references": 18,
+          "AP": 0.8608277333809164
+        },
+        "iou075": {
+          "reference_instances": 152,
+          "predictions": 152,
+          "matched_instances": 124,
+          "additional_predictions": 28,
+          "missed_references": 28,
+          "AP": 0.7711649016941536
+        }
+      },
+      "native_proposals": 1,
+      "additional": 0,
+      "combined": {
+        "iou050": {
+          "reference_instances": 152,
+          "predictions": 152,
+          "matched_instances": 134,
+          "additional_predictions": 18,
+          "missed_references": 18,
+          "AP": 0.8608277333809164
+        },
+        "iou075": {
+          "reference_instances": 152,
+          "predictions": 152,
+          "matched_instances": 124,
+          "additional_predictions": 28,
+          "missed_references": 28,
+          "AP": 0.7711649016941536
+        }
+      }
+    },
+    {
+      "public_case": 17,
+      "baseline": {
+        "iou050": {
+          "reference_instances": 122,
+          "predictions": 147,
+          "matched_instances": 91,
+          "additional_predictions": 56,
+          "missed_references": 31,
+          "AP": 0.5801260847688524
+        },
+        "iou075": {
+          "reference_instances": 122,
+          "predictions": 147,
+          "matched_instances": 42,
+          "additional_predictions": 105,
+          "missed_references": 80,
+          "AP": 0.14205013315786552
+        }
+      },
+      "native_proposals": 2,
+      "additional": 0,
+      "combined": {
+        "iou050": {
+          "reference_instances": 122,
+          "predictions": 147,
+          "matched_instances": 91,
+          "additional_predictions": 56,
+          "missed_references": 31,
+          "AP": 0.5801260847688524
+        },
+        "iou075": {
+          "reference_instances": 122,
+          "predictions": 147,
+          "matched_instances": 42,
+          "additional_predictions": 105,
+          "missed_references": 80,
+          "AP": 0.14205013315786552
+        }
+      }
+    },
+    {
+      "public_case": 18,
+      "baseline": {
+        "iou050": {
+          "reference_instances": 74,
+          "predictions": 8,
+          "matched_instances": 0,
+          "additional_predictions": 8,
+          "missed_references": 74,
+          "AP": 0.0
+        },
+        "iou075": {
+          "reference_instances": 74,
+          "predictions": 8,
+          "matched_instances": 0,
+          "additional_predictions": 8,
+          "missed_references": 74,
+          "AP": 0.0
+        }
+      },
+      "native_proposals": 1,
+      "additional": 1,
+      "combined": {
+        "iou050": {
+          "reference_instances": 74,
+          "predictions": 9,
+          "matched_instances": 0,
+          "additional_predictions": 9,
+          "missed_references": 74,
+          "AP": 0.0
+        },
+        "iou075": {
+          "reference_instances": 74,
+          "predictions": 9,
+          "matched_instances": 0,
+          "additional_predictions": 9,
+          "missed_references": 74,
+          "AP": 0.0
+        }
+      }
+    }
+  ],
+  "initial_weights_sha256": "d80be7a0629da05e4f315e3a8ead0fb2438649c191a123a33e14403a334cdc27",
+  "experimental_weights_sha256": "0bde7d7d7d616ad76c88e3f2f969447bb45b066c62681eb17b2393ef9448c34a",
+  "pool_manifest_sha256": "d514b397fafa093c7e6ecee8b6805eb55fcdcb41cb3ab68aa07d33fcb84dcdcb",
+  "frozen_backbone_bn_dfl_verified": true,
+  "ignore_gradient_verified": true,
+  "reload_verified": true,
+  "old_candidates_preserved": true,
+  "model_updated": false,
+  "public_training_started": true,
+  "customer_images_read": false,
+  "customer_training_started": false,
+  "test_pixels_read": false,
+  "production_approved": false,
+  "accuracy_verified": false,
+  "automatically_accepted": false,
+  "coverage_verified": false,
+  "georeferencing_verified": false,
+  "temperature_verified": false,
+  "pair_registered": false,
+  "physical_module_ids_confirmed": false,
+  "seconds": 134.42,
+  "development_gate_passed": false,
+  "report_sha256": "1c48723007971c18aac6afb826baba76c0241bc762d775669905f2bf881989d5"
+}
