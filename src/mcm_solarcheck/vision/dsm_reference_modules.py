@@ -6,6 +6,7 @@ All inputs are bounded, already aligned copies; all outputs remain proposals.
 from __future__ import annotations
 
 import math
+from ..services.dsm_reference_failure import SearchFailure
 import cv2
 import numpy as np
 
@@ -24,7 +25,7 @@ def _quad(value, shape):
     if (p.shape != (4, 2) or not np.isfinite(p).all()
             or not is_valid_module_polygon(p)
             or np.any(p < 1) or np.any(p[:, 0] > w-2) or np.any(p[:, 1] > h-2)):
-        raise ValueError('Vier vollstaendige konvexe Ecken innerhalb des Ausschnitts erforderlich.')
+        raise SearchFailure('REFERENCE_CORNERS')
     return p
 
 
@@ -36,14 +37,14 @@ def surface_size(polygon, elevation, valid, transform):
     """
     p = _quad(polygon, elevation.shape)
     if not _supported(tuple(map(tuple, p)), valid):
-        raise ValueError('DSM oder RGB im ganzen Modul unvollstaendig.')
+        raise SearchFailure('REFERENCE_NODATA')
     left, top = np.floor(p.min(0)).astype(int)
     right, bottom = np.ceil(p.max(0)).astype(int)+1
     inside = _polygon_mask(p, width=right-left, height=bottom-top, left=left, top=top)
     inside = cv2.erode(inside.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
     rows, cols = np.nonzero(inside)
     if len(rows) < 16:
-        raise ValueError('Zu wenig DSM-Stuetzung im Modulinneren.')
+        raise SearchFailure('DSM_SUPPORT')
     # Deterministic bounded fitting, with centred coordinates for large GIS eastings.
     indices = np.linspace(0, len(rows)-1, min(1024, len(rows)), dtype=int)
     rows, cols = rows[indices]+top, cols[indices]+left
@@ -53,12 +54,12 @@ def surface_size(polygon, elevation, valid, transform):
     x, y = a*dx+b*dy, d*dx+e*dy
     z = elevation[rows, cols].astype(np.float64)
     if not np.isfinite(z).all():
-        raise ValueError('Ungueltige DSM-Hoehen.')
+        raise SearchFailure('DSM_NONFINITE')
     design = np.column_stack((x, y, np.ones(len(x))))
     plane, _, rank, _ = np.linalg.lstsq(design, z-z.mean(), rcond=None)
     residual = float(np.sqrt(np.mean((design@plane-(z-z.mean()))**2)))
     if rank != 3 or math.hypot(*plane[:2]) > math.tan(math.radians(65)):
-        raise ValueError('DSM-Neigung nicht ausreichend lokal gestuetzt.')
+        raise SearchFailure('DSM_SLOPE')
     edge = np.roll(p, -1, axis=0)-p
     horizontal = np.column_stack((a*edge[:, 0]+b*edge[:, 1], d*edge[:, 0]+e*edge[:, 1]))
     vectors = np.column_stack((horizontal, horizontal@plane[:2]))
@@ -67,7 +68,7 @@ def surface_size(polygon, elevation, valid, transform):
     if (min(size) <= 0 or residual > max(.04, min(size)*.08)
             or np.max(np.abs(lengths/np.array([*size, *size])-1)) > .15
             or abs(float(np.dot(vectors[0], vectors[1])/(lengths[0]*lengths[1]))) > .3):
-        raise ValueError('DSM ist hier zu unruhig oder kein ganzes rechteckiges Modul gestuetzt.')
+        raise SearchFailure('DSM_SURFACE')
     return tuple(map(float, size)), residual
 
 
@@ -98,7 +99,7 @@ def _templates(gray, polygon):
     lo = np.floor(p.min(0)).astype(int)
     hi = np.ceil(p.max(0)).astype(int)+1
     if np.max(hi-lo) > 768 or np.min(np.linalg.norm(np.roll(p, -1, axis=0)-p, axis=1)) < 16:
-        raise ValueError('Referenzmodul mit mindestens16Pixeln Kantenlaenge und hoechstens768Pixeln Ausdehnung waehlen.')
+        raise SearchFailure('REFERENCE_PIXELS')
     crop = gray[lo[1]:hi[1], lo[0]:hi[0]]
     mask = _polygon_mask(p, width=crop.shape[1], height=crop.shape[0], left=lo[0], top=lo[1]).astype(np.uint8)*255
     center = p.mean(0)
@@ -132,7 +133,7 @@ def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
             or valid_pixels.shape != rgb.shape[:2] or len(transform) != 6
             or not np.isfinite(transform).all() or abs(transform[0]*transform[4]-transform[1]*transform[3]) < 1e-12
             or not .5 <= minimum_similarity <= .95):
-        raise ValueError('Begrenzte RGB-/DSM-Kopien mit metrischer Rastertransformation erforderlich.')
+        raise SearchFailure('INPUT_ARRAYS')
     if should_cancel():
         raise KeyboardInterrupt
     ref = _quad(reference, rgb.shape[:2])
@@ -140,7 +141,7 @@ def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
     size, residual = surface_size(ref, elevation, valid_pixels, transform)
     if not _rails(gray, ref):
-        raise ValueError('Referenz braucht vier deutlich sichtbare Modulrahmen; andere Referenz waehlen.')
+        raise SearchFailure('REFERENCE_FRAME')
     candidates = []
     rejected = dict(nodata=0, frame=0, surface=0, reference=0, duplicates=0)
     peaks = 0
@@ -150,7 +151,7 @@ def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
         if image.shape[0] > gray.shape[0] or image.shape[1] > gray.shape[1]:
             continue
         if np.std(image[mask > 0]) < 8:
-            raise ValueError('Referenzbild hat zu wenig erkennbare Struktur.')
+            raise SearchFailure('REFERENCE_TEXTURE')
         similarity = cv2.matchTemplate(gray, image, cv2.TM_CCOEFF_NORMED, mask=mask)
         similarity[~np.isfinite(similarity)] = -1
         similarity[(similarity < -1)|(similarity > 1.0001)] = -1
@@ -159,7 +160,7 @@ def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
         yy, xx = np.nonzero((similarity >= minimum_similarity)&(similarity == maxima))
         peaks += len(xx)
         if peaks > 2000:
-            raise ValueError('Zu viele aehnliche Stellen; kleineren Ausschnitt waehlen.')
+            raise SearchFailure('SEARCH_BUDGET')
         for x, y in zip(xx, yy):
             if should_cancel():
                 raise KeyboardInterrupt
@@ -174,7 +175,7 @@ def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
                     continue
                 measured, _ = surface_size(p, elevation, valid_pixels, transform)
                 if max(abs(a/b-1) for a, b in zip(measured, size)) > .15:
-                    raise ValueError('Abweichende Moduloberflaeche.')
+                    raise SearchFailure('SURFACE_SIZE')
             except ValueError:
                 rejected['surface'] += 1
                 continue

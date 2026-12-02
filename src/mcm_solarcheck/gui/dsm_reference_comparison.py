@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QFileDialog,
     QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout)
 
 from .thermal_partial_exceptions import ProblemLocationView
+from ..services.dsm_reference_failure import parse_failure, MESSAGES
 from ..services import dsm_reference_comparison as service
 from ..services.orthophoto_layer_alignment import _rgb_band_indices
 from ..services.orthophoto_pv_modules import _rgb_valid_pixels
@@ -25,6 +26,7 @@ class DSMReferenceDialog(QDialog):
         self.comparison, self.key, self.reference_id = comparison, key, module_id
         self.process = None
         self.report = None
+        self.failure = None
         self.pending = None
         self.cancelled = False
         self.setWindowTitle('Mit Referenzmodul und vorhandenem DSM suchen')
@@ -36,6 +38,7 @@ class DSMReferenceDialog(QDialog):
         for text in (comparison.label,
                 'Ein passendes ganzes Beispielmodul gibt Größe und Richtung vor. '
                 'Nur vorhandenes DSM verwenden; keine Neuberechnung. Neue Flächen bleiben Vorschläge.',
+                'Zoom vergrößert nur die Ansicht; die Suche verwendet Originalpixel. '
                 'Orange: ausgewählte Fläche · Grau: übrige Vorschläge. '
                 'Nur ähnliche Module derselben Ausrichtung suchen; keine Freigabe von Abdeckung, Geometrie oder Celsius.'):
             label = QLabel(text)
@@ -120,8 +123,8 @@ class DSMReferenceDialog(QDialog):
         token = uuid4().hex
         self.pending = self.comparison.folder/f'dsm-reference-{token}.LOCAL.json'
         self.cancelled = False
+        self.failure = None
         self.process = QProcess(self)
-        self.process.setStandardOutputFile(QProcess.nullDevice())
         self.process.setStandardErrorFile(QProcess.nullDevice())
         self.process.finished.connect(self._done)
         self.process.errorOccurred.connect(self._error)
@@ -152,9 +155,12 @@ class DSMReferenceDialog(QDialog):
             if self.cancelled:
                 raise ValueError('Suche abgebrochen; vorheriger Bericht bleibt erhalten.')
             if code != 0 or status != QProcess.ExitStatus.NormalExit or self.pending is None:
-                raise ValueError('Kein Ergebnis erstellt. DSM muss im selben Meter-CRS liegen, '
-                    'fein genug sein und das ganze Beispielmodul mit vier sichtbaren Rahmen abdecken. '
-                    'Ein kleinerer Ausschnitt kann helfen. Keine Neuberechnung erfolgt.')
+                data = bytes(process.readAllStandardOutput()) if process is not None else b''
+                self.failure = parse_failure(data)
+                self.copy.setEnabled(True)
+                reason = MESSAGES[self.failure['error_code']]
+                raise ValueError(f"{self.failure['error_code']}: {reason} "
+                    'Diagnose über Kennzahlen kopieren mitteilen. Keine Neuberechnung erfolgt.')
             self._load(self.pending)
         except ERRORS as error:
             self.status.setText(str(error))
@@ -177,6 +183,7 @@ class DSMReferenceDialog(QDialog):
         if record['region_key'] != self.key:
             raise ValueError('DSM-Bericht gehört zu einem anderen Ausschnitt.')
         self.report = record
+        self.failure = None
         self.reference_id = record['reference_id']
         self.dsm.setText(record['dsm_path'])
         self.units.setCurrentIndex(1)
@@ -198,7 +205,7 @@ class DSMReferenceDialog(QDialog):
         self.copy.setEnabled(True)
 
     def _copy(self):
-        QApplication.clipboard().setText(json.dumps(service.shareable_counts(self.report),
+        QApplication.clipboard().setText(json.dumps(self.failure if self.failure is not None else service.shareable_counts(self.report),
             ensure_ascii=False, indent=2))
 
     def done(self, result):

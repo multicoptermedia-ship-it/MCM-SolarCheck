@@ -8,6 +8,7 @@ from __future__ import annotations
 from hashlib import sha256
 import json
 import math
+from .dsm_reference_failure import SearchFailure
 import os
 from pathlib import Path
 import re
@@ -45,17 +46,17 @@ def _reference(comparison, key, module_id):
     regions, _ = pv.load_module_review(comparison)
     region = regions.get(key)
     if region is None:
-        raise ValueError('Gespeicherten RGB-Ausschnitt waehlen.')
+        raise SearchFailure('SAVED_REGION')
     seed = next((e for e in pv.active_entries(region) if e['module_id'] == module_id), None)
     if seed is None or seed['status'] != 'outline_ok' or len(seed['proposal']['rgb_polygon_px']) != 4:
-        raise ValueError('Ein ganzes Modul als Umriss passt beurteilen und lokal speichern.')
+        raise SearchFailure('SAVED_REFERENCE')
     return region, seed
 
 
 def _read_inputs(rgb_path, dsm_path, window, seed, height_unit):
     """Use GDAL resampling of an existing height raster, not photogrammetry."""
     if height_unit != 'm':
-        raise ValueError('Die DSM-Hoeheneinheit muss bewusst als Meter angegeben sein.')
+        raise SearchFailure('HEIGHT_UNIT')
     col, row, width, height = window
     native = Window(*window)
     with rasterio.open(rgb_path) as rgb, rasterio.open(dsm_path) as dsm:
@@ -66,12 +67,12 @@ def _read_inputs(rgb_path, dsm_path, window, seed, height_unit):
                 or dsm.units[0] and dsm.units[0].lower() not in ('m', 'metre', 'meter', 'metres', 'meters')
                 or dsm.tags().get('SOLARCHECK_INCOMPLETE', '').lower() == 'true'
                 or np.dtype(dsm.dtypes[0]).kind not in 'fiu'):
-            raise ValueError('Einband-DSM und RGB im selben projizierten Meter-CRS erforderlich.')
+            raise SearchFailure('DSM_FORMAT_CRS_UNIT')
         if not (0 <= col < col+width <= rgb.width and 0 <= row < row+height <= rgb.height):
-            raise ValueError('RGB-Ausschnitt ausserhalb der Quelle.')
+            raise SearchFailure('RGB_WINDOW')
         bands = _rgb_band_indices(rgb)
         if any(rgb.dtypes[b-1] != 'uint8' for b in bands):
-            raise ValueError('Unveraenderte RGB-8Bit-Darstellung erforderlich.')
+            raise SearchFailure('RGB_FORMAT')
         transform = rgb.window_transform(native)
         channels, valid = _rgb_valid_pixels(rgb, bands, native)
         # Native center-index reference, relative to this unchanged RGB window.
@@ -82,7 +83,7 @@ def _read_inputs(rgb_path, dsm_path, window, seed, height_unit):
         max_dsm_pixel = max(math.hypot(dsm.transform.a, dsm.transform.d),
                             math.hypot(dsm.transform.b, dsm.transform.e))
         if not 0 < max_dsm_pixel <= np.linalg.norm(projected, axis=1).min()/3:
-            raise ValueError('DSM zu grob: mindestens drei Hoehenrasterzellen ueber die kurze Modulkante erforderlich.')
+            raise SearchFailure('DSM_RESOLUTION')
         inverse = ~dsm.transform
         points = [inverse*(transform*p) for p in ((0, 0), (width, 0), (width, height), (0, height))]
         xy = np.asarray(points)
@@ -90,7 +91,7 @@ def _read_inputs(rgb_path, dsm_path, window, seed, height_unit):
         high = np.minimum([dsm.width, dsm.height], np.ceil(xy.max(0)).astype(int)+2)
         extent = high-low
         if np.any(extent <= 0) or np.any(extent > 4096) or np.prod(extent) > 8_000_000:
-            raise ValueError('Kein begrenztes ueberlappendes DSM-Fenster vorhanden.')
+            raise SearchFailure('DSM_WINDOW')
         dsm_window = Window(*low, *extent)
         values = dsm.read(1, window=dsm_window).astype(np.float32)
         support = (dsm.read_masks(1, window=dsm_window) > 0)&(dsm.dataset_mask(window=dsm_window) > 0)
@@ -98,7 +99,7 @@ def _read_inputs(rgb_path, dsm_path, window, seed, height_unit):
             support &= values != dsm.nodata
         scale, offset = dsm.scales[0], dsm.offsets[0]
         if not math.isfinite(scale) or not math.isfinite(offset) or scale <= 0:
-            raise ValueError('Ungueltige DSM-Skalierung.')
+            raise SearchFailure('DSM_SCALE')
         values = values*scale+offset
         support &= np.isfinite(values)
         values[~support] = np.nan
@@ -118,17 +119,20 @@ def compare_saved_region(source, dsm_path, key, module_id, *, height_unit, run_t
                          should_cancel=lambda: False):
     """Publish a separate completed experiment only; preserve all saved decisions."""
     if not isinstance(run_token, str) or not re.fullmatch('[a-f0-9]{32}', run_token):
-        raise ValueError('Eigenstaendige lokale Versuchskennung erforderlich.')
+        raise SearchFailure('RUN_TOKEN')
     _cancel(should_cancel)
     comparison = open_partial_comparison(source)
     pv._ready(comparison)
     region, seed = _reference(comparison, key, module_id)
     review_hash = pv.module_review_fingerprint(comparison)
-    dsm_path = _local(dsm_path)
+    try:
+        dsm_path = _local(dsm_path)
+    except ValueError:
+        raise SearchFailure('DSM_PATH') from None
     if dsm_path.suffix.lower() not in ('.tif', '.tiff') or any(dsm_path.samefile(p)
             for p in (comparison.rgb_path, comparison.thermal_path)) or any(
             (parent/'partial-preview.json').is_file() for parent in dsm_path.parents):
-        raise ValueError('Separates vorhandenes DSM des RGB-Laufs waehlen, keine Thermal-Teilvorschau.')
+        raise SearchFailure('THERMAL_DSM')
     dsm_hash, _ = _digest(dsm_path, should_cancel)
     _cancel(should_cancel)
     rgb, heights, valid, transform, polygon = _read_inputs(comparison.rgb_path, dsm_path,
@@ -145,7 +149,7 @@ def compare_saved_region(source, dsm_path, key, module_id, *, height_unit, run_t
     verify_partial_comparison(comparison)
     if (pv.module_review_fingerprint(comparison) != review_hash
             or _digest(_local(dsm_path), should_cancel)[0] != dsm_hash):
-        raise ValueError('Quellen oder Modulpruefung beim Versuch veraendert; nichts gespeichert.')
+        raise SearchFailure('SOURCE_CHANGED')
     code = Path(__file__).resolve()
     record = dict(check=CHECK, profile=PROFILE, run_id=run_token, label=comparison.label,
         source_sha256={name: sha256(path.read_bytes()).hexdigest() for name, path in (

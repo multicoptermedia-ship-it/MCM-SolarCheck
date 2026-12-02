@@ -1,5 +1,6 @@
 """Explicit local RGB/reference/DSM worker; no installation or reconstruction."""
 from pathlib import Path
+import json
 import argparse
 import os
 import sys
@@ -19,15 +20,22 @@ def main(argv=None):
     parser.add_argument('--height-unit', choices=('m',), required=True)
     parser.add_argument('--run-token', required=True)
     args = parser.parse_args(argv)
+    from mcm_solarcheck.services.dsm_reference_failure import SearchFailure, failure_record
+    stage = 'DEPENDENCIES'
     try:
         import cv2
         cv2.setNumThreads(2)
         from mcm_solarcheck.services.dsm_reference_comparison import compare_saved_region
+        stage = 'SEARCH'
         compare_saved_region(args.source, args.dsm, args.region, args.reference,
             height_unit=args.height_unit, run_token=args.run_token)
         return 0
-    except Exception:
-        # Paths, references and source metadata stay in the local report only.
+    except Exception as error:
+        code = (error.code if isinstance(error, SearchFailure) else
+                'DEPENDENCIES' if stage == 'DEPENDENCIES' else
+                'LOCAL_IO' if isinstance(error, OSError) else
+                'SOURCE_OR_REVIEW' if isinstance(error, ValueError) else 'SEARCH_RUNTIME')
+        print(json.dumps(failure_record(code)))
         return 2
 
 

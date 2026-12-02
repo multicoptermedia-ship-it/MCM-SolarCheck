@@ -170,3 +170,35 @@ def test_shareable_diagnostics_reject_free_text_even_in_a_resealed_local_record(
     output.write_text(json.dumps(record), encoding='utf-8')
     with pytest.raises(ValueError, match='Zaehler'):
         service.read_result(value, output)
+
+
+@pytest.mark.parametrize('bad,expected', [('unit','DSM_FORMAT_CRS_UNIT'), ('missing','DSM_PATH')])
+def test_worker_returns_only_fixed_diagnosis_without_private_exception_text(saved_reference, bad, expected):
+    source, value, dsm, key, identity = saved_reference
+    if bad == 'unit':
+        with rasterio.open(dsm, 'r+') as dst:
+            dst.set_band_unit(1, 'ft')
+    else:
+        dsm = dsm.parent/'PRIVATE_CUSTOMER_NAME.tif'
+    result = subprocess.run([sys.executable, str(Path(__file__).parents[1]/'scripts/MCM_SolarCheck_DSM_REFERENZ.py'),
+        '--source', str(source), '--dsm', str(dsm), '--region', key, '--reference', identity,
+        '--height-unit', 'm', '--run-token', 'd'*32], capture_output=True, text=True, timeout=30)
+    assert result.returncode == 2
+    record = json.loads(result.stdout)
+    assert record['error_code'] == expected and record['result_created'] is False
+    assert str(dsm) not in result.stdout and 'PRIVATE_CUSTOMER' not in result.stdout
+    assert not list(value.folder.glob('dsm-reference-*.LOCAL.json'))
+
+
+@pytest.mark.parametrize('data', [b'private failure C:/customer/image.tif', b'{}',
+    b'{"error_code":"C:/customer/image.tif"}', b'x'*5000])
+def test_invalid_worker_diagnosis_never_reaches_display_or_clipboard(data):
+    from mcm_solarcheck.services.dsm_reference_failure import parse_failure, failure_record
+    assert parse_failure(data) == failure_record('WORKER_FAILURE')
+
+
+def test_failure_protocol_rejects_extra_free_text():
+    from mcm_solarcheck.services.dsm_reference_failure import parse_failure, failure_record
+    record = failure_record('DSM_RESOLUTION')
+    record['message'] = 'PRIVATE PATH'
+    assert parse_failure(json.dumps(record)) == failure_record('WORKER_FAILURE')

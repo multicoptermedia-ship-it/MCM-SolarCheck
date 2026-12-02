@@ -134,3 +134,29 @@ def test_escape_stops_the_real_owned_worker_and_preserves_a_previous_report(save
     assert dialog.process is None or dialog.process.state() == QProcess.ProcessState.NotRunning
     assert not dialog.isVisible() and output.read_bytes() == before
     assert (value.folder/pv.STATE).read_bytes() == review_before
+
+
+def test_real_worker_failure_has_specific_reason_and_copyable_redacted_diagnosis(saved_reference, qapp):
+    import rasterio
+    _, value, dsm, key, identity = saved_reference
+    before = (value.folder/pv.STATE).read_bytes()
+    with rasterio.open(dsm, 'r+') as dst:
+        dst.set_band_unit(1, 'ft')
+    dialog = DSMReferenceDialog(value, key, identity)
+    dialog.show()
+    dialog.dsm.setText(str(dsm))
+    dialog.units.setCurrentIndex(1)
+    dialog.run.click()
+    deadline = time.monotonic()+30
+    while dialog.process is not None and time.monotonic() < deadline:
+        QTest.qWait(20)
+        qapp.processEvents()
+    assert dialog.process is None and dialog.report is None
+    assert 'DSM_FORMAT_CRS_UNIT' in dialog.status.text()
+    assert dialog.copy.isEnabled()
+    dialog.copy.click()
+    text = qapp.clipboard().text()
+    assert json.loads(text)['error_code'] == 'DSM_FORMAT_CRS_UNIT'
+    assert str(dsm) not in text and identity not in text
+    assert (value.folder/pv.STATE).read_bytes() == before
+    dialog.close()
