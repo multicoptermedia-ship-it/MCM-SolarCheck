@@ -18,11 +18,11 @@ Der Dateidialog startet neben dem bereits ausgewählten RGB-Orthofoto und schlä
 
 ## Lokal ausprobieren
 
-Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`2b722dc5173052a5c197436545ee5a08e62fe0bb`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/2b722dc5173052a5c197436545ee5a08e62fe0bb) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
+Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`26a73d26cb25fa5b0e7f5902a570f0fa254ae465`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/26a73d26cb25fa5b0e7f5902a570f0fa254ae465) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
 
-- ZIP: **3738926Bytes**.
-- SHA256: `a58e560088b80332e9fc84e0c05f9af4e81d8bb29c1c3144423f3492bc591163`.
-- Alle1757versionierten Dateien einschließlich726Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
+- ZIP: **3742237Bytes**.
+- SHA256: `7048a346b17b9f7248962abe07b65bdf70b2c9096deee0b11e5f0269048f0c46`.
+- Alle1758versionierten Dateien einschließlich726Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
 - Diagnosekorrektur:58gezielte Tests einschließlich8neuer Fehlerfälle grün; vorher38neue/133gezielte Tests. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
 
 Falls die bisher geöffnete Ansicht noch aus einem älteren Quellordner stammt, mit PowerShell die neue entpackte Quelle öffnen:
