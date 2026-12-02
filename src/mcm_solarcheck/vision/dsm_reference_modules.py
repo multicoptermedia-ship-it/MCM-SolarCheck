@@ -1,0 +1,200 @@
+"""Reference-assisted RGB proposals constrained by an existing DSM's surface size.
+
+No surface reconstruction, orthophoto generation, inferred CRS or grid filling.
+All inputs are bounded, already aligned copies; all outputs remain proposals.
+"""
+from __future__ import annotations
+
+import math
+import cv2
+import numpy as np
+
+from .detection import ModuleDetection
+from .module_tiles import _supported
+from .polygon_geometry import convex_polygon_iou, is_valid_module_polygon
+from ..services.orthophoto_pv_modules import _polygon_mask
+
+PROFILE = 'rgb-example-dsm-surface-size-1'
+SCALES = (.8, 1., 1.2)
+
+
+def _quad(value, shape):
+    p = np.asarray(value, dtype=np.float64)
+    h, w = shape
+    if (p.shape != (4, 2) or not np.isfinite(p).all()
+            or not is_valid_module_polygon(p)
+            or np.any(p < 1) or np.any(p[:, 0] > w-2) or np.any(p[:, 1] > h-2)):
+        raise ValueError('Vier vollstaendige konvexe Ecken innerhalb des Ausschnitts erforderlich.')
+    return p
+
+
+def surface_size(polygon, elevation, valid, transform):
+    """Estimate two surface edge lengths from a bounded local least-squares plane.
+
+    Horizontal coordinates and height must already be in metres. A local plane
+    estimates slope only, never creates a DSM or georeferences an image.
+    """
+    p = _quad(polygon, elevation.shape)
+    if not _supported(tuple(map(tuple, p)), valid):
+        raise ValueError('DSM oder RGB im ganzen Modul unvollstaendig.')
+    left, top = np.floor(p.min(0)).astype(int)
+    right, bottom = np.ceil(p.max(0)).astype(int)+1
+    inside = _polygon_mask(p, width=right-left, height=bottom-top, left=left, top=top)
+    inside = cv2.erode(inside.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    rows, cols = np.nonzero(inside)
+    if len(rows) < 16:
+        raise ValueError('Zu wenig DSM-Stuetzung im Modulinneren.')
+    # Deterministic bounded fitting, with centred coordinates for large GIS eastings.
+    indices = np.linspace(0, len(rows)-1, min(1024, len(rows)), dtype=int)
+    rows, cols = rows[indices]+top, cols[indices]+left
+    a, b, _, d, e, _ = transform
+    center = p.mean(0)
+    dx, dy = cols-center[0], rows-center[1]
+    x, y = a*dx+b*dy, d*dx+e*dy
+    z = elevation[rows, cols].astype(np.float64)
+    if not np.isfinite(z).all():
+        raise ValueError('Ungueltige DSM-Hoehen.')
+    design = np.column_stack((x, y, np.ones(len(x))))
+    plane, _, rank, _ = np.linalg.lstsq(design, z-z.mean(), rcond=None)
+    residual = float(np.sqrt(np.mean((design@plane-(z-z.mean()))**2)))
+    if rank != 3 or math.hypot(*plane[:2]) > math.tan(math.radians(65)):
+        raise ValueError('DSM-Neigung nicht ausreichend lokal gestuetzt.')
+    edge = np.roll(p, -1, axis=0)-p
+    horizontal = np.column_stack((a*edge[:, 0]+b*edge[:, 1], d*edge[:, 0]+e*edge[:, 1]))
+    vectors = np.column_stack((horizontal, horizontal@plane[:2]))
+    lengths = np.linalg.norm(vectors, axis=1)
+    size = ((lengths[0]+lengths[2])/2, (lengths[1]+lengths[3])/2)
+    if (min(size) <= 0 or residual > max(.04, min(size)*.08)
+            or np.max(np.abs(lengths/np.array([*size, *size])-1)) > .15
+            or abs(float(np.dot(vectors[0], vectors[1])/(lengths[0]*lengths[1]))) > .3):
+        raise ValueError('DSM ist hier zu unruhig oder kein ganzes rechteckiges Modul gestuetzt.')
+    return tuple(map(float, size)), residual
+
+
+def _rails(gray, polygon):
+    """Require bright whole-frame evidence on all four sides, not size alone."""
+    p = np.asarray(polygon, dtype=np.float32)
+    good = 0
+    for a, b in zip(p, np.roll(p, -1, axis=0)):
+        v = b-a
+        length = float(np.linalg.norm(v))
+        if length < 10:
+            return False
+        n = np.array([-v[1], v[0]])/length
+        pts = a+np.linspace(.08, .92, 48)[:, None]*v
+        def values(offset):
+            q = pts+offset*n
+            return cv2.remap(gray, q[:, 0].astype(np.float32)[None],
+                q[:, 1].astype(np.float32)[None], cv2.INTER_LINEAR,
+                borderMode=cv2.BORDER_REPLICATE)[0].astype(float)
+        rail = (values(-1)+values(0)+values(1))/3
+        adjacent = (values(-5)+values(5))/2
+        good += bool(np.mean(rail-adjacent) > 10 and np.mean(rail > adjacent+8) >= .55)
+    return good == 4
+
+
+def _templates(gray, polygon):
+    p = np.asarray(polygon, dtype=np.float64)
+    lo = np.floor(p.min(0)).astype(int)
+    hi = np.ceil(p.max(0)).astype(int)+1
+    if np.max(hi-lo) > 768 or np.min(np.linalg.norm(np.roll(p, -1, axis=0)-p, axis=1)) < 16:
+        raise ValueError('Referenzmodul mit mindestens16Pixeln Kantenlaenge und hoechstens768Pixeln Ausdehnung waehlen.')
+    crop = gray[lo[1]:hi[1], lo[0]:hi[0]]
+    mask = _polygon_mask(p, width=crop.shape[1], height=crop.shape[0], left=lo[0], top=lo[1]).astype(np.uint8)*255
+    center = p.mean(0)
+    basis = np.column_stack((p[1]-p[0], p[3]-p[0]))
+    for sx in SCALES:
+        for sy in SCALES:
+            scale = basis@np.diag([sx, sy])@np.linalg.inv(basis)
+            poly = (p-center)@scale.T
+            lower = np.floor(poly.min(0))
+            poly -= lower
+            size = tuple((np.ceil(poly.max(0)).astype(int)+1).tolist())
+            matrix = np.column_stack((scale, scale@(lo-center)-lower))
+            image = cv2.warpAffine(crop, matrix, size, flags=cv2.INTER_LINEAR)
+            support = cv2.warpAffine(mask, matrix, size, flags=cv2.INTER_NEAREST)
+            yield image, support, tuple(map(tuple, poly))
+
+
+def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
+                          *, should_cancel=lambda: False, minimum_similarity=.65):
+    """Search nine reference sizes, then require RGB rails and DSM size agreement.
+
+    This is reference-assisted, not zero-shot AI. Correlation is not probability;
+    the reference is excluded from returned discoveries. Orientation is local to
+    the example group. Cancellation/budget exhaustion publish no partial result.
+    """
+    if (not isinstance(rgb, np.ndarray) or rgb.dtype != np.uint8 or rgb.ndim != 3
+            or rgb.shape[2] != 3 or max(rgb.shape[:2]) > 2048
+            or not isinstance(elevation, np.ndarray) or elevation.shape != rgb.shape[:2]
+            or not np.issubdtype(elevation.dtype, np.floating)
+            or not isinstance(valid_pixels, np.ndarray) or valid_pixels.dtype != bool
+            or valid_pixels.shape != rgb.shape[:2] or len(transform) != 6
+            or not np.isfinite(transform).all() or abs(transform[0]*transform[4]-transform[1]*transform[3]) < 1e-12
+            or not .5 <= minimum_similarity <= .95):
+        raise ValueError('Begrenzte RGB-/DSM-Kopien mit metrischer Rastertransformation erforderlich.')
+    if should_cancel():
+        raise KeyboardInterrupt
+    ref = _quad(reference, rgb.shape[:2])
+    valid_pixels = valid_pixels & np.isfinite(elevation)
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    size, residual = surface_size(ref, elevation, valid_pixels, transform)
+    if not _rails(gray, ref):
+        raise ValueError('Referenz braucht vier deutlich sichtbare Modulrahmen; andere Referenz waehlen.')
+    candidates = []
+    rejected = dict(nodata=0, frame=0, surface=0, reference=0, duplicates=0)
+    peaks = 0
+    for image, mask, polygon in _templates(gray, ref):
+        if should_cancel():
+            raise KeyboardInterrupt
+        if image.shape[0] > gray.shape[0] or image.shape[1] > gray.shape[1]:
+            continue
+        if np.std(image[mask > 0]) < 8:
+            raise ValueError('Referenzbild hat zu wenig erkennbare Struktur.')
+        similarity = cv2.matchTemplate(gray, image, cv2.TM_CCOEFF_NORMED, mask=mask)
+        similarity[~np.isfinite(similarity)] = -1
+        similarity[(similarity < -1)|(similarity > 1.0001)] = -1
+        kernel = max(3, min(81, int(min(image.shape)*.35))) | 1
+        maxima = cv2.dilate(similarity, np.ones((kernel, kernel), np.uint8))
+        yy, xx = np.nonzero((similarity >= minimum_similarity)&(similarity == maxima))
+        peaks += len(xx)
+        if peaks > 2000:
+            raise ValueError('Zu viele aehnliche Stellen; kleineren Ausschnitt waehlen.')
+        for x, y in zip(xx, yy):
+            if should_cancel():
+                raise KeyboardInterrupt
+            p = tuple((float(px+x), float(py+y)) for px, py in polygon)
+            if convex_polygon_iou(p, ref) > .5:
+                rejected['reference'] += 1
+                continue
+            try:
+                p = tuple(map(tuple, _quad(p, rgb.shape[:2])))
+                if not _supported(p, valid_pixels):
+                    rejected['nodata'] += 1
+                    continue
+                measured, _ = surface_size(p, elevation, valid_pixels, transform)
+                if max(abs(a/b-1) for a, b in zip(measured, size)) > .15:
+                    raise ValueError('Abweichende Moduloberflaeche.')
+            except ValueError:
+                rejected['surface'] += 1
+                continue
+            if not _rails(gray, p):
+                rejected['frame'] += 1
+                continue
+            candidates.append(ModuleDetection(p, float(np.clip(similarity[y, x], 0, 1))))
+    kept = []
+    for item in sorted(candidates, key=lambda d: (-d.confidence, d.polygon_px)):
+        if should_cancel():
+            raise KeyboardInterrupt
+        if any(convex_polygon_iou(item.polygon_px, other.polygon_px) > .4 for other in kept):
+            rejected['duplicates'] += 1
+        else:
+            kept.append(item)
+    if should_cancel():
+        raise KeyboardInterrupt
+    return tuple(kept), dict(profile=PROFILE, reference_surface_edges_m=list(size),
+        reference_dsm_fit_rmse_m=residual, template_variants=9, image_peaks=peaks,
+        candidate_outlines=len(kept), rejected=rejected, similarity_kind='template_correlation_not_probability',
+        accuracy_verified=False, coverage_verified=False, georeferencing_verified=False,
+        temperature_verified=False, automatically_accepted=False, physical_module_ids_confirmed=False,
+        source_pixels_modified=False, model_updated=False)

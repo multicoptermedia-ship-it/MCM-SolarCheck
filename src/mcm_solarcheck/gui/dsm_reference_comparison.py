@@ -1,0 +1,210 @@
+"""Local reference/DSM experiment; keeps accepted drafts and IDs untouched."""
+import json
+from pathlib import Path
+import sys
+from uuid import uuid4
+
+import numpy as np
+import rasterio
+from rasterio.windows import Window
+from PySide6.QtCore import QProcess, QTimer, Qt
+from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QFileDialog,
+    QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout)
+
+from .thermal_partial_exceptions import ProblemLocationView
+from ..services import dsm_reference_comparison as service
+from ..services.orthophoto_layer_alignment import _rgb_band_indices
+from ..services.orthophoto_pv_modules import _rgb_valid_pixels
+
+ERRORS = (ValueError, KeyError, TypeError, OSError, RuntimeError)
+
+
+class DSMReferenceDialog(QDialog):
+    def __init__(self, comparison, key, module_id, parent=None):
+        super().__init__(parent)
+        self.comparison, self.key, self.reference_id = comparison, key, module_id
+        self.process = None
+        self.report = None
+        self.pending = None
+        self.cancelled = False
+        self.setWindowTitle('Mit Referenzmodul und vorhandenem DSM suchen')
+        self.setWindowFlags(self.windowFlags() | Qt.WindowType.WindowMaximizeButtonHint)
+        self.setSizeGripEnabled(True)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
+        self.setObjectName('dsm_reference_dialog')
+        layout = QVBoxLayout(self)
+        for text in (comparison.label,
+                'Ein passendes ganzes Beispielmodul gibt Größe und Richtung vor. '
+                'Nur vorhandenes DSM verwenden; keine Neuberechnung. Neue Flächen bleiben Vorschläge.',
+                'Orange: ausgewählte Fläche · Grau: übrige Vorschläge. '
+                'Nur ähnliche Module derselben Ausrichtung suchen; keine Freigabe von Abdeckung, Geometrie oder Celsius.'):
+            label = QLabel(text)
+            label.setWordWrap(True)
+            layout.addWidget(label)
+        row = QHBoxLayout()
+        self.dsm = QLineEdit()
+        self.dsm.setReadOnly(True)
+        self.dsm.setPlaceholderText('Vorhandenes DSM-GeoTIFF auswählen')
+        browse = QPushButton('DSM auswählen')
+        browse.clicked.connect(self._browse)
+        self.units = QComboBox()
+        self.units.addItem('Höheneinheit wählen', None)
+        self.units.addItem('DSM-Höhen in Metern', 'm')
+        row.addWidget(self.dsm, 1)
+        row.addWidget(browse)
+        row.addWidget(self.units)
+        layout.addLayout(row)
+        row = QHBoxLayout()
+        self.run = QPushButton('Ähnliche Module suchen')
+        self.run.clicked.connect(self._run)
+        self.open = QPushButton('Gespeicherten DSM-Versuch öffnen')
+        self.open.clicked.connect(self._open)
+        row.addWidget(self.run)
+        row.addWidget(self.open)
+        layout.addLayout(row)
+        self.selection = QComboBox()
+        self.selection.currentIndexChanged.connect(self._locate)
+        layout.addWidget(self.selection)
+        self.view = ProblemLocationView()
+        layout.addWidget(self.view, 1)
+        row = QHBoxLayout()
+        for text, action in (('−', lambda: self.view.zoom_by(1/1.5)),
+                             ('+', lambda: self.view.zoom_by(1.5)),
+                             ('Ausschnittsübersicht', lambda: self.view.set_overview(True))):
+            button = QPushButton(text)
+            button.clicked.connect(action)
+            row.addWidget(button)
+        self.copy = QPushButton('Kennzahlen kopieren (ohne Bilder und Pfade)')
+        self.copy.setEnabled(False)
+        self.copy.clicked.connect(self._copy)
+        row.addWidget(self.copy)
+        layout.addLayout(row)
+        self.status = QLabel('Beispielmodul gewählt. DSM und dessen Höheneinheit auswählen.')
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        close = QPushButton('Schließen')
+        close.clicked.connect(self.close)
+        layout.addWidget(close)
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self._cancel)
+        self.region, self.seed = service._reference(comparison, key, module_id)
+        with rasterio.open(comparison.rgb_path) as source:
+            pixels, valid = _rgb_valid_pixels(source, _rgb_band_indices(source), Window(*self.region['window']))
+        self.pixels = np.ascontiguousarray(np.moveaxis(pixels, 0, -1))
+        self.pixels[~valid] = 220
+        self.selection.addItem('Beispielmodul', self.seed['proposal']['rgb_polygon_px'])
+        available = self.screen().availableGeometry()
+        self.resize(min(1200, available.width()-40), min(850, available.height()-40))
+
+    def _browse(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'Vorhandenes DSM des RGB-Laufs auswählen',
+            str(self.comparison.rgb_path.parent/'dsm.tif'), 'DSM-GeoTIFF (*.tif *.tiff)')
+        if path:
+            self.dsm.setText(path)
+
+    def _locate(self):
+        polygon = self.selection.currentData()
+        if polygon is not None:
+            others = [self.selection.itemData(i) for i in range(self.selection.count())
+                      if i != self.selection.currentIndex()]
+            self.view.show_location(self.pixels, self.region['window'], others, polygon)
+
+    def _run(self):
+        if self.process is not None:
+            self._cancel()
+            return
+        if not self.dsm.text() or self.units.currentData() != 'm':
+            self.status.setText('Vorhandenes DSM auswählen und dessen Höheneinheit bewusst als Meter angeben.')
+            return
+        token = uuid4().hex
+        self.pending = self.comparison.folder/f'dsm-reference-{token}.LOCAL.json'
+        self.cancelled = False
+        self.process = QProcess(self)
+        self.process.setStandardOutputFile(QProcess.nullDevice())
+        self.process.setStandardErrorFile(QProcess.nullDevice())
+        self.process.finished.connect(self._done)
+        self.process.errorOccurred.connect(self._error)
+        script = Path(__file__).resolve().parents[3]/'scripts/MCM_SolarCheck_DSM_REFERENZ.py'
+        self.process.start(sys.executable, [str(script), '--source', str(self.comparison.source_path),
+            '--dsm', self.dsm.text(), '--region', self.key, '--reference', self.reference_id,
+            '--height-unit', 'm', '--run-token', token])
+        self.run.setText('Suche abbrechen')
+        self.open.setEnabled(False)
+        self.timer.start(5*60*1000)
+        self.status.setText('Lokale RGB-/DSM-Suche läuft. Bestehende Modulprüfung bleibt erhalten.')
+
+    def _cancel(self):
+        self.cancelled = True
+        if self.process is not None:
+            self.process.kill()
+
+    def _error(self, error):
+        if error == QProcess.ProcessError.FailedToStart:
+            self._done(2, QProcess.ExitStatus.CrashExit)
+
+    def _done(self, code, status):
+        self.timer.stop()
+        process, self.process = self.process, None
+        self.run.setText('Ähnliche Module suchen')
+        self.open.setEnabled(True)
+        try:
+            if self.cancelled:
+                raise ValueError('Suche abgebrochen; vorheriger Bericht bleibt erhalten.')
+            if code != 0 or status != QProcess.ExitStatus.NormalExit or self.pending is None:
+                raise ValueError('Kein Ergebnis erstellt. DSM muss im selben Meter-CRS liegen, '
+                    'fein genug sein und das ganze Beispielmodul mit vier sichtbaren Rahmen abdecken. '
+                    'Ein kleinerer Ausschnitt kann helfen. Keine Neuberechnung erfolgt.')
+            self._load(self.pending)
+        except ERRORS as error:
+            self.status.setText(str(error))
+        finally:
+            if process is not None:
+                process.deleteLater()
+            self.pending = None
+
+    def _open(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'Gespeicherten DSM-Versuch öffnen',
+            str(self.comparison.folder), 'Lokaler DSM-Versuch (dsm-reference-*.LOCAL.json)')
+        if path:
+            try:
+                self._load(path)
+            except ERRORS:
+                self.status.setText('Kein passender DSM-Bericht. Quellen und gespeicherte Referenz müssen unverändert sein.')
+
+    def _load(self, path):
+        record = service.read_result(self.comparison, path)
+        if record['region_key'] != self.key:
+            raise ValueError('DSM-Bericht gehört zu einem anderen Ausschnitt.')
+        self.report = record
+        self.reference_id = record['reference_id']
+        self.dsm.setText(record['dsm_path'])
+        self.units.setCurrentIndex(1)
+        self.selection.blockSignals(True)
+        self.selection.clear()
+        self.selection.addItem('Beispielmodul', record['reference_polygon_px'])
+        for index, p in enumerate(record['proposals'], 1):
+            self.selection.addItem(f'Vorschlag {index} · Ähnlichkeit {p["similarity"]:.2f}', p['polygon_px'])
+        self.selection.blockSignals(False)
+        self._locate()
+        self.view.set_overview(True)
+        counts = record['counts']
+        a, b = record['diagnostics']['reference_surface_edges_m']
+        self.status.setText(f'{counts["candidate_outlines"]} Vorschläge ohne Beispielmodul; '
+            f'{counts["additional_vs_saved"]} zusätzlich zu gespeicherten Umrissen. '
+            f'Aus Referenz und DSM geschätzt: {a:.2f} × {b:.2f} m. '
+            'Keine bestätigten Maße oder vollständige Modulzahl. Versuch separat lokal gespeichert; '
+            'keine automatische Übernahme in die Modulprüfung.')
+        self.copy.setEnabled(True)
+
+    def _copy(self):
+        QApplication.clipboard().setText(json.dumps(service.shareable_counts(self.report),
+            ensure_ascii=False, indent=2))
+
+    def done(self, result):
+        # Escape/reject and window close must stop the same owned worker.
+        self.timer.stop()
+        self._cancel()
+        if self.process is not None:
+            self.process.waitForFinished(1000)
+        super().done(result)

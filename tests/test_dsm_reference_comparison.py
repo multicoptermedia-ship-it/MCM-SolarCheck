@@ -1,0 +1,172 @@
+"""Synthetic saved-review/DSM path, atomic completion and source preservation."""
+import json
+import shutil
+from pathlib import Path
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+import rasterio
+from rasterio.transform import from_origin
+
+from mcm_solarcheck.services import dsm_reference_comparison as service
+from mcm_solarcheck.services import thermal_partial_comparison as comparison
+from mcm_solarcheck.services import thermal_partial_pv as pv
+from mcm_solarcheck.services.orthophoto_pv_modules import OrthophotoPVWindowResult
+from test_dsm_reference_modules import generated_scene
+from test_thermal_partial_pv import module_scene
+from test_thermal_partial_comparison import scene
+from test_opensfm_sparse_bridge import sparse_source
+
+
+@pytest.fixture
+def saved_reference(module_scene, tmp_path):
+    source, old = module_scene
+    rgb, heights, valid, polygons = generated_scene()
+    transform = from_origin(350020, 5650000, .02, .02)
+    with rasterio.open(old.rgb_path, 'w', driver='GTiff', width=rgb.shape[1], height=rgb.shape[0],
+        count=3, dtype='uint8', crs='EPSG:25832', transform=transform) as dst:
+        dst.write(np.moveaxis(rgb, -1, 0))
+    value = comparison.open_partial_comparison(source, old.rgb_path)
+    comparison.save_partial_comparison(value, opacity=50, zoom=1, verdict='looks_aligned', note='Generated only')
+    window = (0, 0, rgb.shape[1], rgb.shape[0])
+    region = pv.make_region(value, OrthophotoPVWindowResult((), window, 'synthetic-only'))
+    region = pv.manual_module_outline(value, region, polygons[0])
+    region['entries'][0]['status'] = 'outline_ok'
+    key = pv.region_key(window)
+    pv.save_module_review(value, {key: region}, key)
+    dsm = tmp_path/'generated-dsm.tif'
+    with rasterio.open(dsm, 'w', driver='GTiff', width=rgb.shape[1], height=rgb.shape[0],
+        count=1, dtype='float32', crs='EPSG:25832', transform=transform, nodata=np.nan) as dst:
+        dst.write(heights, 1)
+        dst.set_band_unit(1, 'm')
+    return source, value, dsm, key, region['entries'][0]['module_id']
+
+
+def run(value, token='a'*32, **kwargs):
+    source, comparison, dsm, key, identity = value
+    return service.compare_saved_region(source, dsm, key, identity,
+        height_unit='m', run_token=token, **kwargs)
+
+
+def test_complete_local_path_reopens_without_detection_and_never_changes_sources_or_decisions(saved_reference, monkeypatch):
+    source, value, dsm, key, identity = saved_reference
+    paths = (value.rgb_path, value.thermal_path, dsm, source/'job.json', value.folder/pv.STATE)
+    before = {p: p.read_bytes() for p in paths}
+    output, record = run(saved_reference)
+    assert record['counts'] == dict(candidate_outlines=11, additional_vs_saved=11, reference_excluded=True)
+    monkeypatch.setattr(service, 'detect_from_reference', lambda *a, **k: pytest.fail('No inference on reopen'))
+    assert service.read_result(value, output) == record
+    assert {p: p.read_bytes() for p in paths} == before
+    counts = json.dumps(service.shareable_counts(record))
+    assert str(dsm) not in counts and identity not in counts
+    assert 'reference_surface_edges_m' not in counts and 'polygon_px' not in counts
+    assert all(record[f] is False for f in service.FLAGS)
+    assert record['label'] == value.label and record['label'].startswith('unvollständig:')
+
+
+def test_abort_then_fresh_continuation_then_reopen_preserve_completed_experiments(saved_reference):
+    _, value, _, _, _ = saved_reference
+    first, _ = run(saved_reference)
+    original = first.read_bytes()
+    calls = []
+    def cancel():
+        calls.append(1)
+        return len(calls) > 20
+    with pytest.raises((RuntimeError, KeyboardInterrupt)):
+        run(saved_reference, 'b'*32, should_cancel=cancel)
+    assert not (value.folder/f'dsm-reference-{"b"*32}.LOCAL.json').exists()
+    second, record = run(saved_reference, 'c'*32)
+    assert service.read_result(value, second)['counts'] == record['counts']
+    assert first.read_bytes() == original
+    with pytest.raises(FileExistsError):
+        run(saved_reference)
+    assert first.read_bytes() == original
+
+
+@pytest.mark.parametrize('bad', ['review', 'dsm', 'rgb', 'seal', 'approval'])
+def test_stale_or_altered_experiment_cannot_be_reopened(saved_reference, bad):
+    source, value, dsm, key, identity = saved_reference
+    output, record = run(saved_reference)
+    if bad == 'review':
+        data, last = pv.load_module_review(value)
+        data[key]['entries'][0]['note'] = 'Changed locally'
+        pv.save_module_review(value, data, last)
+    elif bad in ('dsm', 'rgb'):
+        path = dsm if bad == 'dsm' else value.rgb_path
+        with rasterio.open(path, 'r+') as dst:
+            a = dst.read(1);a[5, 5] += 1;dst.write(a, 1)
+    else:
+        record['counts']['candidate_outlines'] += 1
+        if bad == 'approval':
+            record['accuracy_verified'] = True
+            record['report_sha256'] = service._seal(record)
+        output.write_text(json.dumps(record), encoding='utf-8')
+    with pytest.raises(ValueError):
+        service.read_result(value, output)
+
+
+@pytest.mark.parametrize('bad', ['unit', 'crs', 'coarse', 'nodata', 'reference'])
+def test_ambiguous_units_coarse_or_missing_dsm_and_unreviewed_seed_are_rejected(saved_reference, bad):
+    source, value, dsm, key, identity = saved_reference
+    if bad == 'reference':
+        data, last = pv.load_module_review(value)
+        data[key]['entries'][0]['status'] = 'pending'
+        pv.save_module_review(value, data, last)
+    else:
+        with rasterio.open(dsm, 'r+') as dst:
+            if bad == 'unit':dst.set_band_unit(1, 'ft')
+            if bad == 'crs':dst.crs = 'EPSG:4326'
+            if bad == 'coarse':dst.transform = from_origin(350020, 5650000, 1, 1)
+            if bad == 'nodata':
+                a = dst.read(1);a[30, 30] = np.nan;dst.write(a, 1)
+    with pytest.raises(ValueError):
+        run(saved_reference)
+    assert not list(value.folder.glob('dsm-reference-*.LOCAL.json'))
+
+
+def test_different_dsm_resolution_and_offset_scale_are_resampled_using_declared_grid(saved_reference):
+    source, value, dsm, key, identity = saved_reference
+    with rasterio.open(dsm, 'w', driver='GTiff', width=210, height=120, count=1,
+        dtype='float32', crs='EPSG:25832', transform=from_origin(350020, 5650000, .04, .04), nodata=np.nan) as dst:
+        dst.write(np.full((120, 210), 150, np.float32), 1)
+        dst.scales = (.5,);dst.offsets = (25.,);dst.set_band_unit(1, 'm')
+    rgb, heights, valid, transform, polygon = service._read_inputs(value.rgb_path, dsm,
+        (0, 0, 420, 240), service._reference(value, key, identity)[1], 'm')
+    assert np.allclose(heights[valid], 100.)
+    output, record = run(saved_reference)
+    assert record['counts']['candidate_outlines'] == 11
+
+
+def test_real_worker_script_uses_existing_python_and_writes_only_separate_local_result(saved_reference):
+    source, value, dsm, key, identity = saved_reference
+    script = Path(__file__).resolve().parents[1]/'scripts/MCM_SolarCheck_DSM_REFERENZ.py'
+    result = subprocess.run([sys.executable, str(script), '--source', str(source), '--dsm', str(dsm),
+        '--region', key, '--reference', identity, '--height-unit', 'm', '--run-token', 'd'*32],
+        capture_output=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert not result.stdout and not result.stderr
+    report = service.read_result(value, value.folder/f'dsm-reference-{"d"*32}.LOCAL.json')
+    assert report['counts']['additional_vs_saved'] == 11
+
+
+def test_thermal_partial_dsm_cannot_be_substituted_for_the_rgb_surface(saved_reference):
+    source, value, dsm, key, identity = saved_reference
+    partial_dsm = value.folder/'dsm.tif'
+    shutil.copyfile(dsm, partial_dsm)
+    with pytest.raises(ValueError, match='Thermal'):
+        service.compare_saved_region(source, partial_dsm, key, identity,
+            height_unit='m', run_token='f'*32)
+    assert not list(value.folder.glob('dsm-reference-*.LOCAL.json'))
+
+
+def test_shareable_diagnostics_reject_free_text_even_in_a_resealed_local_record(saved_reference):
+    _, value, dsm, _, _ = saved_reference
+    output, record = run(saved_reference)
+    record['diagnostics']['rejected']['private_text'] = str(dsm)
+    assert str(dsm) not in json.dumps(service.shareable_counts(record))
+    record['report_sha256'] = service._seal(record)
+    output.write_text(json.dumps(record), encoding='utf-8')
+    with pytest.raises(ValueError, match='Zaehler'):
+        service.read_result(value, output)

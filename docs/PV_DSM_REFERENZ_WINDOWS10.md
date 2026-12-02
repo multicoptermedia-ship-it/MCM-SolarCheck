@@ -1,0 +1,61 @@
+# Module mit Beispielumriss und vorhandenem RGB-DSM suchen
+
+**02.12.2026 · PV-DSM-REFERENCE-01 · technisch implementierter Versuch, reale Abnahme offen.**
+
+Ein als passend gespeichertes ganzes Modul gibt Größe und Richtung vor. Das bereits vorhandene DSM liefert die örtliche Oberflächenneigung. SolarCheck sucht dazu passende RGB-Flächen und verlangt sichtbare Rahmen sowie passende geschätzte Oberflächenmaße. Dies ergänzt die bisherigen Erkennungsversuche ohne neues Training oder neue Photogrammetrie. [Aktueller Entwicklungsstand](AKTUELLER_ENTWICKLUNGSSTAND.md).
+
+## Welche Datei verwenden?
+
+Das **DSM des bereits fertigen RGB-Laufs** verwenden. Im verwendeten [OpenSfM-Quellstand8b6b77ef](https://github.com/OpenSfM/OpenSfM/blob/8b6b77efddebf4429044d3206c7dc21c4e767e08/opensfm/dataset.py) definiert `dsm_file()` die Datei `dsm.tif` im selben Depthmap-Ordner wie `ortho.tif`; [DSM-/Orthofoto-Zusammenführung](https://github.com/OpenSfM/OpenSfM/blob/8b6b77efddebf4429044d3206c7dc21c4e767e08/opensfm/dense/merge.py).
+
+Üblicher Ort im vorhandenen RGB-Lauf:
+
+```text
+<RGB-Laufordner>\undistorted\depthmaps\dsm.tif
+```
+
+Der Dateidialog startet neben dem bereits ausgewählten RGB-Orthofoto und schlägt dort `dsm.tif` vor. Wurde nur das Orthofoto an eine andere Stelle kopiert, das DSM bewusst im ursprünglichen RGB-Lauf auswählen. Hier wurde keine private Datei geöffnet und ihr tatsächlicher lokaler Bestand nicht bestätigt. Bei fehlender Datei keine neue Rekonstruktion oder Berechnung starten; zunächst den vorhandenen RGB-Ausgabeordner prüfen. Die getrennte Thermal-Teilvorschau bleibt **unvollständig: 280 von 287 Bildern**.
+
+## Lokal ausprobieren
+
+Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Die genaue feste Quell-ZIP-Fassung samt Prüfsumme wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt.
+
+Falls die bisher geöffnete Ansicht noch aus einem älteren Quellordner stammt, mit PowerShell die neue entpackte Quelle öffnen:
+
+```powershell
+$solarCheckRoot = (Read-Host 'Vollständiger Pfad zum entpackten neuen Quellordner').Trim().Trim('"')
+$solarCheckCompare = Join-Path $solarCheckRoot 'scripts\MCM_SolarCheck_THERMAL_RGB_VERGLEICH.py'
+if (-not (Test-Path -LiteralPath $solarCheckCompare -PathType Leaf)) { throw 'Entpackten Quellordner prüfen.' }
+& 'F:\MCM-SolarCheck\.venv\Scripts\python.exe' $solarCheckCompare --source 'F:\Auswertung1\20261113_185837_OpenSfM_THERMAL_Humintech-gesamt_oh9ptgy5'
+```
+
+Dieser Start öffnet den vorhandenen lokalen Vergleich, ohne RGB oder Thermal neu zu berechnen. Bei verschobenen Quelldateien den vorhandenen RGB-Auswahlweg verwenden und die Quellen nicht überschreiben. Der Ausgangslaufpfad muss weiterhin zum gespeicherten Vergleich passen.
+
+1. Gespeicherten RGB-/Thermal-Vergleich und **PV-Modulgrenzen** öffnen.
+2. Einen bestehenden kleinen RGB-Ausschnitt wählen. Ein ganzes, scharf umrandetes Modul in der Tabelle auswählen, auf **„Umriss passt“** setzen und **„Modul-Entwürfe und Prüfung lokal speichern“** drücken. Das Beispiel braucht vier sichtbare Rahmen und vollständige Ecken. Keine verdeckten Ecken ergänzen.
+3. Das Beispielmodul in der Tabelle ausgewählt lassen und **„Mit ausgewähltem Referenzmodul und DSM suchen“** anklicken.
+4. **„DSM auswählen“** → vorhandenes `dsm.tif` des RGB-Laufs. Die tatsächliche Höheneinheit als **„DSM-Höhen in Metern“** angeben. Eine anders deklarierte Einheit wird gesperrt.
+5. **„Ähnliche Module suchen“** starten. Der bestehende App-Python läuft separat auf der CPU, mit Abbruchknopf und höchstens fünf Minuten. Keine Modelle, Compiler, SDKs oder GPU-Werkzeuge werden installiert.
+6. Im Ergebnis zunächst die Ausschnittsübersicht ansehen. Die Auswahlzeile oberhalb des Bilds enthält das Beispiel und jeden Vorschlag. Auswahl zentriert die Fläche; Plus/Minus, Strg+Mausrad und Ziehen vergrößern/verschieben. Orange ist die ausgewählte Fläche, grau sind die übrigen Vorschläge. Der Größenwert in Metern ist eine **Schätzung aus Referenz und DSM**, keine geprüfte Vermessung.
+7. Ein fertig berechneter Versuch wird automatisch separat lokal gespeichert. **„Gespeicherten DSM-Versuch öffnen“** lädt ihn ohne erneute Suche. Zum Vergleich der Beobachtungen **„Kennzahlen kopieren (ohne Bilder und Pfade)“** verwenden und ausschließlich diesen Text mitteilen; keine Bilder, DSMs oder privaten Pfade hochladen.
+
+Neue Vorschläge werden in diesem Versuch **nicht automatisch in die vorhandenen Modul-Entwürfe übernommen**. Alte IDs, Umrisse, Beurteilungen, Notizen und Lernvorbereitungen bleiben erhalten. Die Zahl der Vorschläge ist keine bestätigte Anlagen-Modulzahl. Nach Abbruch kann mit einem neuen Versuch von vorn begonnen werden; es gibt keine Fortsetzung mitten in einem Korrelationsergebnis und kein Überschreiben des vorherigen abgeschlossenen Berichts.
+
+## Verfahren und Grenzen
+
+- Bestehende native RGB-Fenster bis2048×2048Pixel verwenden; ganze Anlage nicht unkontrolliert in den RAM lesen. DSM-Fenster begrenzt auf4096proAchse/8MillionenZellen, danach vorhandene GDAL-Rasterresampling-Funktionen im Speicher. Quellraster, CRS und Geotags werden nicht geschrieben.
+- Das DSM muss ein bestehendes Einband-GeoTIFF im **gleichen projizierten Meter-CRS** wie RGB sein. Skala/Offset, gültige Datenmaske und endliche Höhen werden berücksichtigt. Mindestens drei originale DSM-Zellen über der kurzen Referenzkante; Hochskalieren erfindet keine zusätzlichen Höheninformationen. Thermal-Teilvorschau-DSM ist gesperrt.
+- Standard-Numpy-Ausgleich einer örtlichen Ebene schätzt die Neigung im Modulinneren, aus der zwei Oberflächenkantenlängen abgeleitet werden. Absolute Höhe ist kein Modulmaß. NoData, unruhige Oberfläche, starke Nicht-Rechteckigkeit oder unzureichende Stützung sperren die betreffende Fläche. Ein geglättetes Dach-DSM muss nicht die tatsächliche Montageebene jedes aufgeständerten Moduls abbilden; die Größen bleiben ungeprüft.
+- Standard-OpenCV-Templatekorrelation sucht neun Größenkombinationen80/100/120Prozent entlang der Referenzrichtungen. Anschließend: vier sichtbare helle Rahmen, vollständige gültige Pixel, DSM-Kantenlängen innerhalb15Prozent des Beispiels, räumliche Polygon-Dublettenprüfung. Keine blinde Vervielfältigung eines Rasters. Referenzüberlappungen werden nicht als neue Funde gezählt.
+- Gleiche Bauart und annähernd gleiche Richtung vorausgesetzt. Unterschiedliche Typen/Ausrichtungen benötigen eigene Beispiele. Dieser begrenzte Versuch unterstützt keine beliebigen Perspektiven oder großräumig wechselnden Neigungen und liefert keine unabhängige Gesamtparkquote. Dunkle/fehlende Rahmen, Glanz oder stark andere Zellmuster können gültige Module zurückhalten. Unbekannte Stellen bleiben unbekannt.
+- Korrelation ist ein Ähnlichkeitswert, keine Wahrscheinlichkeit und keine Modellfreigabe. Kein neues KI-Training, keine Gewichtsänderung, kein SfM-/Bildpaarabgleich, keine DSM-Erzeugung oder Orthorektifizierungs-Engine.
+
+## Speicherung und Prüfung
+
+Im bestehenden privaten Teilvorschauordner entsteht ein eigener `dsm-reference-<Kennung>.LOCAL.json`-Bericht mit RGB-/Thermal-/DSM-Prüfsummen, Referenz, Ausschnitt, lokalen Vorschlägen, Codehashs und Laufzeitversionen. Quelle/gespeicherte Modulprüfung vor und nach dem Versuch prüfen; parallele Änderungen verhindern die Veröffentlichung. Temporär schreiben und exklusiv atomar veröffentlichen; vorhandene Versuche nicht ersetzen, auch unter Windows auf Datenträgern ohne Hardlinks.
+
+Wiederöffnung prüft Siegel, Datenformat, Quelle, Referenz und gespeicherten Reviewstand; keine Detektion oder Modellladung. Geänderte Quelle/Notiz/Beurteilung/Referenz macht den alten Versuch für diese Ansicht ungültig. Die Datei enthält private Pfade und Geometrie und bleibt lokal. Die Kopierfunktion gibt nur feste Zähler und ausschließlich false-Freigaben aus.
+
+**Synthetischer Befund:** Ein Beispiel aus zwölf vollständig erzeugten Modulen findet elf weitere. Rotierte Module, andere DSM-Neigung mit gleicher Oberflächengröße, abweichende Größe, Belichtungsversatz, leere Position, NoData, fehlende Rahmen, grobes/raues DSM, Höheneinheit, CRS, Abbruch→Neustart→Speicherung→Wiederöffnung, veränderte Quellen und manipulierte Berichte geprüft. Echter CLI- und Qt-Unterprozess mit vorhandener Python-Laufzeit.38neue Fälle und133gezielte Regressionen bestanden, einschließlich Escape-/Fensterabbruch; Windows-/exakte HEAD-CI in PR9 belegen. Qt-Sichtprobe1200×780und900×650 mit erreichbaren Knöpfen geprüft. [Numerische synthetische Belege](evidence/pv-dsm-reference-synthetic-2026-12-02.json) für sechs Fälle, Beispiel von Trefferzählung ausgeschlossen; keine Kundenbilder hier verarbeitet und keine reale Erkennungsquote behauptet.
+
+Die vorhandene Thermal-Kennzeichnung **„unvollständig: 280 von 287 Bildern“**, Quellen und gespeicherte eigene Thermal-Kameralösung bleiben erhalten. Regulärer Paarimport bleibt gesperrt. Keine bestätigte vollständige Abdeckung, geometrische Qualität, Celsiusmatrix oder physische Modul-ID.

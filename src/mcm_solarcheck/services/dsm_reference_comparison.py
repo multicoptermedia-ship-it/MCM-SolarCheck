@@ -1,0 +1,248 @@
+"""Explicit local DSM/reference experiment on one saved RGB window.
+
+Reuses partial-preview/source/review gates. No pair registration, draft changes,
+DSM generation, reconstruction, training or automatic module acceptance.
+"""
+from __future__ import annotations
+
+from hashlib import sha256
+import json
+import math
+import os
+from pathlib import Path
+import re
+import tempfile
+
+import cv2
+import numpy as np
+import rasterio
+from pyproj import CRS
+from rasterio.windows import Window
+from rasterio.warp import reproject, Resampling
+
+from .thermal_partial_comparison import _local, open_partial_comparison, verify_partial_comparison
+from . import thermal_partial_pv as pv
+from .opensfm_dense_continuation import _digest
+from .orthophoto_layer_alignment import _rgb_band_indices
+from .orthophoto_pv_modules import _rgb_valid_pixels, _cancel
+from ..vision.dsm_reference_modules import detect_from_reference, PROFILE
+from ..vision.polygon_geometry import convex_polygon_iou
+
+CHECK = 'solarcheck-dsm-reference-comparison-1'
+REJECTIONS = ('nodata', 'frame', 'surface', 'reference', 'duplicates')
+FLAGS = ('accuracy_verified', 'coverage_verified', 'georeferencing_verified',
+         'temperature_verified', 'pair_registered', 'automatically_accepted',
+         'physical_module_ids_confirmed', 'model_updated', 'training_started', 'production_approved')
+
+
+def _seal(record):
+    value = {k: v for k, v in record.items() if k != 'report_sha256'}
+    return sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
+        ensure_ascii=False, allow_nan=False).encode()).hexdigest()
+
+
+def _reference(comparison, key, module_id):
+    regions, _ = pv.load_module_review(comparison)
+    region = regions.get(key)
+    if region is None:
+        raise ValueError('Gespeicherten RGB-Ausschnitt waehlen.')
+    seed = next((e for e in pv.active_entries(region) if e['module_id'] == module_id), None)
+    if seed is None or seed['status'] != 'outline_ok' or len(seed['proposal']['rgb_polygon_px']) != 4:
+        raise ValueError('Ein ganzes Modul als Umriss passt beurteilen und lokal speichern.')
+    return region, seed
+
+
+def _read_inputs(rgb_path, dsm_path, window, seed, height_unit):
+    """Use GDAL resampling of an existing height raster, not photogrammetry."""
+    if height_unit != 'm':
+        raise ValueError('Die DSM-Hoeheneinheit muss bewusst als Meter angegeben sein.')
+    col, row, width, height = window
+    native = Window(*window)
+    with rasterio.open(rgb_path) as rgb, rasterio.open(dsm_path) as dsm:
+        crs = CRS.from_user_input(rgb.crs)
+        if (dsm.driver != 'GTiff' or dsm.count != 1 or dsm.crs != rgb.crs
+                or not crs.is_projected or len(crs.axis_info) < 2
+                or any(abs(a.unit_conversion_factor-1) > 1e-10 for a in crs.axis_info[:2])
+                or dsm.units[0] and dsm.units[0].lower() not in ('m', 'metre', 'meter', 'metres', 'meters')
+                or dsm.tags().get('SOLARCHECK_INCOMPLETE', '').lower() == 'true'
+                or np.dtype(dsm.dtypes[0]).kind not in 'fiu'):
+            raise ValueError('Einband-DSM und RGB im selben projizierten Meter-CRS erforderlich.')
+        if not (0 <= col < col+width <= rgb.width and 0 <= row < row+height <= rgb.height):
+            raise ValueError('RGB-Ausschnitt ausserhalb der Quelle.')
+        bands = _rgb_band_indices(rgb)
+        if any(rgb.dtypes[b-1] != 'uint8' for b in bands):
+            raise ValueError('Unveraenderte RGB-8Bit-Darstellung erforderlich.')
+        transform = rgb.window_transform(native)
+        channels, valid = _rgb_valid_pixels(rgb, bands, native)
+        # Native center-index reference, relative to this unchanged RGB window.
+        polygon = np.asarray(seed['proposal']['rgb_polygon_px'])-[col, row]
+        edges = np.roll(polygon, -1, axis=0)-polygon
+        projected = np.column_stack((transform.a*edges[:, 0]+transform.b*edges[:, 1],
+                                     transform.d*edges[:, 0]+transform.e*edges[:, 1]))
+        max_dsm_pixel = max(math.hypot(dsm.transform.a, dsm.transform.d),
+                            math.hypot(dsm.transform.b, dsm.transform.e))
+        if not 0 < max_dsm_pixel <= np.linalg.norm(projected, axis=1).min()/3:
+            raise ValueError('DSM zu grob: mindestens drei Hoehenrasterzellen ueber die kurze Modulkante erforderlich.')
+        inverse = ~dsm.transform
+        points = [inverse*(transform*p) for p in ((0, 0), (width, 0), (width, height), (0, height))]
+        xy = np.asarray(points)
+        low = np.maximum(0, np.floor(xy.min(0)).astype(int)-2)
+        high = np.minimum([dsm.width, dsm.height], np.ceil(xy.max(0)).astype(int)+2)
+        extent = high-low
+        if np.any(extent <= 0) or np.any(extent > 4096) or np.prod(extent) > 8_000_000:
+            raise ValueError('Kein begrenztes ueberlappendes DSM-Fenster vorhanden.')
+        dsm_window = Window(*low, *extent)
+        values = dsm.read(1, window=dsm_window).astype(np.float32)
+        support = (dsm.read_masks(1, window=dsm_window) > 0)&(dsm.dataset_mask(window=dsm_window) > 0)
+        if dsm.nodata is not None:
+            support &= values != dsm.nodata
+        scale, offset = dsm.scales[0], dsm.offsets[0]
+        if not math.isfinite(scale) or not math.isfinite(offset) or scale <= 0:
+            raise ValueError('Ungueltige DSM-Skalierung.')
+        values = values*scale+offset
+        support &= np.isfinite(values)
+        values[~support] = np.nan
+        heights = np.full((height, width), np.nan, np.float32)
+        target_mask = np.zeros((height, width), np.uint8)
+        options = dict(src_transform=dsm.window_transform(dsm_window), src_crs=dsm.crs,
+                       dst_transform=transform, dst_crs=rgb.crs, num_threads=1)
+        reproject(values, heights, src_nodata=np.nan, dst_nodata=np.nan,
+                  resampling=Resampling.bilinear, **options)
+        reproject(support.astype(np.uint8), target_mask, src_nodata=0, dst_nodata=0,
+                  resampling=Resampling.nearest, **options)
+        valid &= (target_mask > 0)&np.isfinite(heights)
+        return np.ascontiguousarray(np.moveaxis(channels, 0, -1)), heights, valid, tuple(transform)[:6], polygon
+
+
+def compare_saved_region(source, dsm_path, key, module_id, *, height_unit, run_token,
+                         should_cancel=lambda: False):
+    """Publish a separate completed experiment only; preserve all saved decisions."""
+    if not isinstance(run_token, str) or not re.fullmatch('[a-f0-9]{32}', run_token):
+        raise ValueError('Eigenstaendige lokale Versuchskennung erforderlich.')
+    _cancel(should_cancel)
+    comparison = open_partial_comparison(source)
+    pv._ready(comparison)
+    region, seed = _reference(comparison, key, module_id)
+    review_hash = pv.module_review_fingerprint(comparison)
+    dsm_path = _local(dsm_path)
+    if dsm_path.suffix.lower() not in ('.tif', '.tiff') or any(dsm_path.samefile(p)
+            for p in (comparison.rgb_path, comparison.thermal_path)) or any(
+            (parent/'partial-preview.json').is_file() for parent in dsm_path.parents):
+        raise ValueError('Separates vorhandenes DSM des RGB-Laufs waehlen, keine Thermal-Teilvorschau.')
+    dsm_hash, _ = _digest(dsm_path, should_cancel)
+    _cancel(should_cancel)
+    rgb, heights, valid, transform, polygon = _read_inputs(comparison.rgb_path, dsm_path,
+        tuple(region['window']), seed, height_unit)
+    discoveries, diagnostics = detect_from_reference(rgb, heights, valid, transform, polygon,
+        should_cancel=should_cancel)
+    col, row, _, _ = region['window']
+    proposals = [dict(polygon_px=[[x+col, y+row] for x, y in d.polygon_px],
+                      similarity=d.confidence) for d in discoveries]
+    existing = [e['proposal']['rgb_polygon_px'] for e in pv.active_entries(region)]
+    additional = sum(not any(convex_polygon_iou(p['polygon_px'], old) > .5
+                             for old in existing) for p in proposals)
+    _cancel(should_cancel)
+    verify_partial_comparison(comparison)
+    if (pv.module_review_fingerprint(comparison) != review_hash
+            or _digest(_local(dsm_path), should_cancel)[0] != dsm_hash):
+        raise ValueError('Quellen oder Modulpruefung beim Versuch veraendert; nichts gespeichert.')
+    code = Path(__file__).resolve()
+    record = dict(check=CHECK, profile=PROFILE, run_id=run_token, label=comparison.label,
+        source_sha256={name: sha256(path.read_bytes()).hexdigest() for name, path in (
+            ('adapter', code), ('detector', code.parents[1]/'vision/dsm_reference_modules.py'))},
+        runtime=dict(numpy=np.__version__, opencv=cv2.__version__, rasterio=rasterio.__version__),
+        fingerprints=comparison.fingerprints, review_sha256=review_hash,
+        dsm_path=str(dsm_path), dsm_sha256=dsm_hash, height_unit='m', region_key=key,
+        window=region['window'], reference_id=module_id,
+        reference_polygon_px=[list(p) for p in seed['proposal']['rgb_polygon_px']], proposals=proposals,
+        diagnostics=diagnostics, counts=dict(candidate_outlines=len(proposals),
+            additional_vs_saved=additional, reference_excluded=True), **{f: False for f in FLAGS})
+    record['report_sha256'] = _seal(record)
+    _cancel(should_cancel)
+    target = comparison.folder/f'dsm-reference-{run_token}.LOCAL.json'
+    fd, name = tempfile.mkstemp(prefix='.dsm-reference-', suffix='.tmp', dir=comparison.folder)
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+            json.dump(record, stream, ensure_ascii=False, allow_nan=False)
+        _cancel(should_cancel)
+        # Windows rename is exclusive and atomic, also on volumes without hard
+        # links (e.g. exFAT). POSIX rename could overwrite an existing report.
+        if os.name == 'nt':
+            temporary.rename(target)
+        else:
+            os.link(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target, record
+
+
+def read_result(comparison, path):
+    """Reopen without detection; source/reference edits invalidate old experiments."""
+    path = _local(path)
+    if path.parent != comparison.folder or path.stat().st_size > 2_000_000:
+        raise ValueError('Begrenzten lokalen DSM-Bericht dieses Vergleichs waehlen.')
+    record = json.loads(path.read_text(encoding='utf-8'))
+    if (not isinstance(record, dict) or record.get('check') != CHECK or record.get('profile') != PROFILE
+            or record.get('report_sha256') != _seal(record) or record.get('label') != comparison.label
+            or record.get('fingerprints') != comparison.fingerprints
+            or any(record.get(f) is not False for f in FLAGS)
+            or record.get('height_unit') != 'm'):
+        raise ValueError('DSM-Bericht passt nicht zur unvollstaendigen Vorschau.')
+    code_hashes = record.get('source_sha256')
+    if (not isinstance(record.get('run_id'), str) or not re.fullmatch('[a-f0-9]{32}', record['run_id'])
+            or not isinstance(code_hashes, dict) or set(code_hashes) != {'adapter', 'detector'}
+            or any(not isinstance(v, str) or not re.fullmatch('[a-f0-9]{64}', v) for v in code_hashes.values())
+            or not isinstance(record.get('runtime'), dict)
+            or set(record['runtime']) != {'numpy', 'opencv', 'rasterio'}
+            or any(not isinstance(v, str) or not 1 <= len(v) <= 64 for v in record['runtime'].values())):
+        raise ValueError('DSM-Bericht ohne gueltige Quell-/Laufzuordnung.')
+    pv._ready(comparison)
+    region, seed = _reference(comparison, record['region_key'], record['reference_id'])
+    if (record.get('review_sha256') != pv.module_review_fingerprint(comparison)
+            or record.get('window') != region['window']
+            or not np.array_equal(record.get('reference_polygon_px'), seed['proposal']['rgb_polygon_px'])
+            or _digest(_local(record['dsm_path']), lambda: False)[0] != record.get('dsm_sha256')):
+        raise ValueError('DSM, RGB oder gespeicherte Modulpruefung seit dem Versuch veraendert.')
+    proposals = record.get('proposals')
+    if not isinstance(proposals, list) or len(proposals) > 2000:
+        raise ValueError('Ungueltige begrenzte DSM-Vorschlaege.')
+    from ..vision.dsm_reference_modules import _quad
+    col, row, width, height = region['window']
+    for item in proposals:
+        _quad(np.asarray(item['polygon_px'])-[col, row], (height, width))
+        score = item['similarity']
+        if (type(score) not in (int, float) or not math.isfinite(score) or not 0 <= score <= 1
+                or convex_polygon_iou(item['polygon_px'], record['reference_polygon_px']) > .5):
+            raise ValueError('Ungueltige DSM-Vorschlagszuordnung.')
+    existing = [e['proposal']['rgb_polygon_px'] for e in pv.active_entries(region)]
+    expected = dict(candidate_outlines=len(proposals), additional_vs_saved=sum(not any(
+        convex_polygon_iou(p['polygon_px'], old) > .5 for old in existing) for p in proposals),
+        reference_excluded=True)
+    diagnostic = record.get('diagnostics', {})
+    if not isinstance(diagnostic, dict):
+        raise ValueError('Ungueltige DSM-Diagnose.')
+    rejections = diagnostic.get('rejected')
+    if (type(diagnostic.get('image_peaks')) is not int or not 0 <= diagnostic['image_peaks'] <= 2000
+            or diagnostic.get('template_variants') != 9 or not isinstance(rejections, dict)
+            or set(rejections) != set(REJECTIONS)
+            or any(type(rejections[k]) is not int or not 0 <= rejections[k] <= 2000 for k in REJECTIONS)):
+        raise ValueError('Ungueltige feste DSM-Zaehler.')
+    dimensions = diagnostic.get('reference_surface_edges_m')
+    if (record.get('counts') != expected or diagnostic.get('profile') != PROFILE
+            or diagnostic.get('candidate_outlines') != len(proposals)
+            or not isinstance(dimensions, list) or len(dimensions) != 2
+            or any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0 for v in dimensions)
+            or any(diagnostic.get(f) is not False for f in ('accuracy_verified', 'coverage_verified',
+                'georeferencing_verified', 'temperature_verified', 'automatically_accepted',
+                'physical_module_ids_confirmed', 'source_pixels_modified', 'model_updated'))):
+        raise ValueError('Ungueltige DSM-Kennzahlen oder Freigaben.')
+    return record
+
+
+def shareable_counts(record):
+    """Fixed counters only: omit paths, coordinates, heights, dimensions and IDs."""
+    return dict(check='solarcheck-dsm-reference-counts-1', profile=PROFILE,
+        counts=record['counts'], image_peaks=record['diagnostics']['image_peaks'],
+        rejected={k: int(record['diagnostics']['rejected'][k]) for k in REJECTIONS},
+        similarity_kind='template_correlation_not_probability', **{f: False for f in FLAGS})

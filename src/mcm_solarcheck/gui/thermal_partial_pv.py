@@ -332,6 +332,7 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
         self._issues_dialog = None
         self._model_process = None
         self._model_dialog = None
+        self._dsm_dialog = None
         self._model_pending = None
         self._model_cancelled = False
         super().__init__(comparison.rgb_path, comparison.thermal_path, parent)
@@ -399,6 +400,12 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
         self.model_open.clicked.connect(self._open_model_comparison)
         model_buttons.addWidget(self.model_open)
         layout.insertLayout(layout.count()-1, model_buttons)
+        self.dsm_reference = QPushButton('Mit ausgewähltem Referenzmodul und DSM suchen')
+        self.dsm_reference.setObjectName('partial_pv_dsm_reference')
+        self.dsm_reference.setToolTip('Ganzes Beispielmodul als Umriss passt beurteilen und speichern. '
+            'Vorhandenes DSM auswählen; keine neue Rekonstruktion oder automatische Übernahme.')
+        self.dsm_reference.clicked.connect(self._open_dsm_reference)
+        layout.insertWidget(layout.count()-1, self.dsm_reference)
         self._model_timer = QTimer(self)
         self._model_timer.setSingleShot(True)
         self._model_timer.timeout.connect(self._cancel_model_comparison)
@@ -497,8 +504,33 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
         self.add.setEnabled(self._window is not None and all(1 <= v <= 2048 for v in self._window[2:]))
         running = self._model_process is not None and self._model_process.state() != QProcess.ProcessState.NotRunning
         self.model_start.setEnabled(running or self.current_region is not None)
+        self.dsm_reference.setEnabled(not running and self.current_region is not None and self.table.currentRow() >= 0)
         if hasattr(self, 'learning'):
             self.learning.setEnabled(not running and self.current_region is not None)
+
+    def _open_dsm_reference(self):
+        try:
+            self._collect()
+            if not self.current_region or self.table.currentRow() < 0 or self.comparison.source_path is None:
+                raise ValueError('Ein gespeichertes Beispielmodul in der Tabelle auswählen.')
+            saved, _ = load_module_review(self.comparison)
+            _, current = parse_region(self.comparison, self.regions[self.current_region])
+            if saved.get(self.current_region) != current:
+                raise ValueError('Beispiel als Umriss passt beurteilen und Modulprüfung lokal speichern.')
+            entry = active_entries(current)[self.table.currentRow()]
+            if entry['status'] != 'outline_ok':
+                raise ValueError('Ein ganzes Modul mit Umriss passt als Referenz wählen.')
+            if self._dsm_dialog:
+                self._dsm_dialog.raise_()
+                return
+            from .dsm_reference_comparison import DSMReferenceDialog
+            self._dsm_dialog = DSMReferenceDialog(self.comparison, self.current_region, entry['module_id'], self)
+            self._dsm_dialog.finished.connect(lambda *_: setattr(self, '_dsm_dialog', None))
+            self._dsm_dialog.show()
+            self._dsm_dialog.raise_()
+            self._dsm_dialog.activateWindow()
+        except (ValueError, KeyError, TypeError, OSError, RuntimeError) as error:
+            self._status.setText(str(error))
 
     def _open_learning_preparation(self):
         try:
@@ -658,6 +690,8 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
             self._status.setText('Kein passender gespeicherter KI-Vergleich; Quellen und gespeicherte Modulprüfung unverändert lassen.')
 
     def closeEvent(self, event):
+        if self._dsm_dialog:
+            self._dsm_dialog.close()
         if self._issues_dialog:
             self._issues_dialog.reject()
         self._cancel_model_comparison()

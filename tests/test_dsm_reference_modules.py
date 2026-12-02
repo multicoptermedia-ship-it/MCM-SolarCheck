@@ -1,0 +1,159 @@
+"""Synthetic whole modules, independent DSM slopes and explicit unknown pixels."""
+import cv2
+import numpy as np
+import pytest
+
+from mcm_solarcheck.vision import dsm_reference_modules as detection
+from mcm_solarcheck.vision.polygon_geometry import convex_polygon_iou
+
+
+def generated_scene():
+    rgb = np.full((240, 420, 3), 110, np.uint8)
+    polygons = []
+    for y in (20, 90, 160):
+        for x in (20, 120, 220, 320):
+            rgb[y:y+41, x:x+81] = (35, 60, 95)
+            for dx in range(10, 80, 10):
+                cv2.line(rgb, (x+dx, y+1), (x+dx, y+39), (120, 130, 140), 1)
+            cv2.line(rgb, (x+1, y+20), (x+79, y+20), (120, 130, 140), 1)
+            polygon = ((x, y), (x+80, y), (x+80, y+40), (x, y+40))
+            cv2.polylines(rgb, [np.array(polygon, np.int32)], True, (235, 235, 235), 3)
+            polygons.append(polygon)
+    heights = np.full(rgb.shape[:2], 100., np.float32)
+    valid = np.ones(heights.shape, bool)
+    return rgb, heights, valid, polygons
+
+
+TRANSFORM = (.02, 0., 350020., 0., -.02, 5650000.)
+
+
+def test_one_example_finds_eleven_other_complete_modules_and_preserves_every_source():
+    rgb, heights, valid, targets = generated_scene()
+    before = [a.copy() for a in (rgb, heights, valid)]
+    results, diagnostic = detection.detect_from_reference(rgb, heights, valid, TRANSFORM, targets[0])
+    assert len(results) == 11
+    assert all(max(convex_polygon_iou(d.polygon_px, p) for d in results) > .95 for p in targets[1:])
+    assert all(convex_polygon_iou(d.polygon_px, targets[0]) < .1 for d in results)
+    assert diagnostic['reference_surface_edges_m'] == pytest.approx((1.6, .8))
+    assert all(np.array_equal(a, b) for a, b in zip(before, (rgb, heights, valid)))
+    for flag in ('accuracy_verified', 'coverage_verified', 'georeferencing_verified', 'temperature_verified',
+                 'automatically_accepted', 'physical_module_ids_confirmed', 'model_updated'):
+        assert diagnostic[flag] is False
+
+
+def test_dsm_changes_size_gate_even_when_rgb_and_projected_outline_are_identical():
+    rgb, heights, valid, targets = generated_scene()
+    # Same visible size, different surface length on this separate tilted face.
+    y, x = np.indices(heights.shape)
+    heights[85:140, 115:210] = 100+1.5*(x[85:140, 115:210]-120)*.02
+    results, diagnostic = detection.detect_from_reference(rgb, heights, valid, TRANSFORM, targets[0])
+    assert len(results) == 10
+    assert all(convex_polygon_iou(d.polygon_px, targets[5]) < .1 for d in results)
+    assert diagnostic['rejected']['surface'] > 0
+
+
+def test_plane_slope_estimates_surface_size_without_using_absolute_height_as_size():
+    rgb, heights, valid, targets = generated_scene()
+    y, x = np.indices(heights.shape)
+    heights[:] = 700+.5*x*.02
+    size, residual = detection.surface_size(targets[0], heights, valid, TRANSFORM)
+    assert size == pytest.approx((1.6*np.sqrt(1.25), .8), rel=1e-4)
+    assert residual < .001
+
+
+def test_same_surface_size_is_found_on_a_more_tilted_and_shorter_projected_module():
+    rgb, heights, valid, targets = generated_scene()
+    patch = rgb[20:61, 20:101].copy()
+    rgb[85:140, 115:210] = 110
+    rgb[90:131, 120:185] = cv2.resize(patch, (65, 41), interpolation=cv2.INTER_LINEAR)
+    y, x = np.indices(heights.shape)
+    heights[85:140, 115:210] = 100+.75*(x[85:140, 115:210]-120)*.02
+    results, _ = detection.detect_from_reference(rgb, heights, valid, TRANSFORM, targets[0])
+    compressed = ((120, 90), (184, 90), (184, 130), (120, 130))
+    assert max(convex_polygon_iou(d.polygon_px, compressed) for d in results) > .9
+    assert len(results) == 11
+
+
+def test_constant_exposure_offset_does_not_change_the_synthetic_module_inventory():
+    rgb, heights, valid, targets = generated_scene()
+    rgb[85:140, 115:210] = np.minimum(rgb[85:140, 115:210].astype(np.uint16)+15, 255).astype(np.uint8)
+    results, _ = detection.detect_from_reference(rgb, heights, valid, TRANSFORM, targets[0])
+    assert len(results) == 11
+
+
+def test_excessive_correspondence_budget_rejects_instead_of_silently_truncating(monkeypatch):
+    rgb, heights, valid, targets = generated_scene()
+    monkeypatch.setattr(cv2, 'matchTemplate', lambda *a, **k: np.ones((100, 100), np.float32))
+    with pytest.raises(ValueError, match='Zu viele'):
+        detection.detect_from_reference(rgb, heights, valid, TRANSFORM, targets[0])
+
+
+def test_empty_grid_location_is_never_filled_from_example_size_alone():
+    rgb, heights, valid, targets = generated_scene()
+    rgb[85:140, 115:210] = 110
+    results, _ = detection.detect_from_reference(rgb, heights, valid, TRANSFORM, targets[0])
+    assert len(results) == 10
+    assert all(convex_polygon_iou(d.polygon_px, targets[5]) < .1 for d in results)
+
+
+def test_unknown_dsm_or_rgb_hole_blocks_a_candidate():
+    rgb, heights, valid, targets = generated_scene()
+    valid[105, 150] = False
+    heights[105, 150] = np.nan
+    results, _ = detection.detect_from_reference(rgb, heights, valid, TRANSFORM, targets[0])
+    assert len(results) == 10
+    assert all(convex_polygon_iou(d.polygon_px, targets[5]) < .1 for d in results)
+
+
+@pytest.mark.parametrize('bad', ['nodata', 'rough', 'missing_rail', 'out_of_image', 'small', 'crossed'])
+def test_unclear_example_cannot_be_used_as_a_size_template(bad):
+    rgb, heights, valid, targets = generated_scene()
+    polygon = targets[0]
+    if bad == 'nodata':
+        valid[30, 30] = False
+    elif bad == 'rough':
+        y, x = np.indices(heights.shape)
+        heights[21:60, 21:100] += ((x+y)%2)[21:60, 21:100]*2
+    elif bad == 'missing_rail':
+        rgb[18:23, 18:103] = (35, 60, 95)
+    elif bad == 'out_of_image':
+        polygon = ((-1, 20), (100, 20), (100, 60), (-1, 60))
+    elif bad == 'small':
+        polygon = ((20, 20), (25, 20), (25, 25), (20, 25))
+    else:
+        polygon = (polygon[0], polygon[2], polygon[1], polygon[3])
+    with pytest.raises(ValueError):
+        detection.detect_from_reference(rgb, heights, valid, TRANSFORM, polygon)
+
+
+def test_abort_mid_search_never_returns_partial_proposals_or_alters_rgb():
+    rgb, heights, valid, targets = generated_scene()
+    before = rgb.copy()
+    calls = []
+    def cancelled():
+        calls.append(1)
+        return len(calls) > 5
+    with pytest.raises(KeyboardInterrupt):
+        detection.detect_from_reference(rgb, heights, valid, TRANSFORM, targets[0], should_cancel=cancelled)
+    assert np.array_equal(before, rgb)
+
+
+def test_rotated_metric_grid_gives_same_surface_dimensions():
+    rgb, heights, valid, targets = generated_scene()
+    angle = .4
+    t = (.02*np.cos(angle), .02*np.sin(angle), 1e6,
+         .02*np.sin(angle), -.02*np.cos(angle), 6e6)
+    size, _ = detection.surface_size(targets[0], heights, valid, t)
+    assert size == pytest.approx((1.6, .8))
+
+
+def test_rotated_modules_are_searched_in_the_reference_orientation():
+    rgb, heights, valid, targets = generated_scene()
+    matrix = cv2.getRotationMatrix2D((210, 120), 24, 1)
+    matrix[:, 2] += [90, 180]
+    rotated = cv2.warpAffine(rgb, matrix, (600, 600), borderValue=(110, 110, 110))
+    polygons = [np.column_stack((p, np.ones(4)))@matrix.T for p in targets]
+    heights = np.full((600, 600), 100., np.float32)
+    results, _ = detection.detect_from_reference(rotated, heights, np.ones((600, 600), bool), TRANSFORM, polygons[0])
+    assert len(results) == 11
+    assert all(max(convex_polygon_iou(d.polygon_px, p) for d in results) > .9 for p in polygons[1:])

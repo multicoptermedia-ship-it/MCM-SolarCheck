@@ -26,6 +26,10 @@
 
 **REQ-ORTHO-10 · Projektsteuerung:** Codex zuerst `AGENTS.md`, diesen Anforderungen-Text und den aktuellen Checkpoint lesen; bestehende Funktionen zuerst prüfen, kleine Änderungen und passende Tests statt neue Architektur, schriftliche Übergabe und exakte HEAD-CI. **Kein Merge nach `main` ohne ausdrückliche Zustimmung**; PR #9 Draft, 3D-Eigenentwicklungszweig eingefroren.
 
+## Referenzmodul und vorhandenes DSM – Nutzerauftrag01./02.12.2026
+
+**REQ-PV-DSM-01:** Ein richtig umrandetes, als passend gespeichertes ganzes RGB-Modul als Größen-/Richtungsbeispiel verwenden. Vorhandenes OpenSfM-DSM des fertigen RGB-Laufs darf zur örtlichen Neigungs-/Oberflächenmaßschätzung gelesen werden. Keine neue DSM-/SfM-/3D-/Orthofoto-Engine oder Neuberechnung. Neue Flächen brauchen sichtbare RGB-Stützung und bleiben Vorschläge; bestehende Korrekturen/IDs/Beurteilungen erhalten, Kennzahlen/Speicherung/Wiederöffnung lokal. Die tatsächliche Eignung des DSM und die Modulerkennung separat prüfen; keine verifizierten Maße, Abdeckung, geometrische Qualität oder Celsiuswerte daraus ableiten. [Begrenzter technischer Versuch](PV_DSM_REFERENZ_WINDOWS10.md).
+
 ## Vorhandene Thermal-Nachweise – Klarstellung13.11.2026
 
 **THERMAL-BASE-01:** Vor der nächsten Thermal-Implementierung [Bestandsprüfung](THERMAL_PRUEFSTAND_2026-11-13.md) lesen. Radiometrisches640×512-16-Bit-Raster, Parser, Rohstatistik/Anomalievorschläge und bestehende Tests sind vorhanden; keine erneute Grundentwicklung oder Original-/EXIF-/ZIP-Inventur. Mittigen Temperaturmesspunkt als bereits untersuchte Kontrollreferenz erhalten. Dessen Erwähnung ist keine abgeschlossene Vollmatrix-°C-Validierung: aktueller Temperaturprovider noch Stub, kein solcher fertiger Testnachweis im Branch gefunden. Nutzerweg zuerst Thermal-Orthofoto/Geometrie auf vorhandener Basis, RGB-Überlagerung und KI-Vorschläge mit Review; Einheiten-/Werteerhalt und tatsächliche Celsius-Umrechnung gesondert belegen, ohne erfundene Skalen oder neue proprietäre SDK-Integration. Dach-/Anlagenartqualifikation danach; beide Orthofotos bleiben Ziel.
