@@ -232,6 +232,13 @@ def read_result(comparison, path):
             or set(rejections) != set(REJECTIONS)
             or any(type(rejections[k]) is not int or not 0 <= rejections[k] <= 2000 for k in REJECTIONS)):
         raise ValueError('Ungueltige feste DSM-Zaehler.')
+    searches = diagnostic.get('search_counts')
+    if searches is not None and (type(diagnostic.get('frame_search_supported')) is not bool
+            or not isinstance(searches, dict)
+            or set(searches) != {'appearance_peaks', 'frame_peaks'}
+            or any(type(v) is not int or not 0 <= v <= 2000 for v in searches.values())
+            or sum(searches.values()) != diagnostic['image_peaks']):
+        raise ValueError('Ungueltige feste DSM-Suchzaehler.')
     dimensions = diagnostic.get('reference_surface_edges_m')
     if (record.get('counts') != expected or diagnostic.get('profile') != PROFILE
             or diagnostic.get('candidate_outlines') != len(proposals)
@@ -246,7 +253,12 @@ def read_result(comparison, path):
 
 def shareable_counts(record):
     """Fixed counters only: omit paths, coordinates, heights, dimensions and IDs."""
-    return dict(check='solarcheck-dsm-reference-counts-1', profile=PROFILE,
+    result = dict(check='solarcheck-dsm-reference-counts-1', profile=PROFILE,
         counts=record['counts'], image_peaks=record['diagnostics']['image_peaks'],
         rejected={k: int(record['diagnostics']['rejected'][k]) for k in REJECTIONS},
         similarity_kind='template_correlation_not_probability', **{f: False for f in FLAGS})
+    searches = record['diagnostics'].get('search_counts')
+    if searches is not None:
+        result['search_counts'] = {k: int(searches[k]) for k in ('appearance_peaks', 'frame_peaks')}
+        result['frame_search_supported'] = record['diagnostics']['frame_search_supported']
+    return result

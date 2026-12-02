@@ -1,5 +1,8 @@
 # Verbindliches Entwicklungsregister – MCM-SolarCheck
 
+> **02.12.2026 · PV-DSM-FRAME-SEARCH-01:** Nutzer0Vorschläge/einPeak=nurReferenz; kein weiterer Kandidat passiert Pixelvergleich. Zusätzliche OpenCV-Formsuche aus vier Rahmen/Beispielgröße, RAM-Tophat/Öffnung gegen breite Helligkeitsflächen/dünne Zellleitungen, vier flache Kontrastkerne/neunGrößen. Native vier Rahmen/DSM-Größe/NoData/Dubletten bleiben erforderlich; keine Rasterfüllung oder geringere Bildkorrelationsschwelle. Getrennte feste Suchzähler/Verfügbarkeit, Bildähnlichkeit bleibt unverändert/keine Wahrscheinlichkeit; alte Berichte lesbar. Vier synthetische Muster0/0/0/6→je11weitere Module, Beispiel ausgeschlossen; keine reale Quote.92gezielte Tests/14neue Fälle grün. Quelle/ZIP/exakte HEAD-CI in PR9 belegen; danach gleicher lokaler Ausschnitt/Beispiel/DSM, nur Kennzahlen. main/Draft9/Kunden/280von287/Tags/Paarimport-Sperre/Fachflagsfalse erhalten.
+
+
 > **02.12.2026 · PV-DSM-FRAME-BAND-01:** Nutzer meldet REFERENCE_FRAME. Starre Abtastung lehnt synthetische ganze Rahmen bei3Pixeln Versatz ab. Kleine native Umgebung bis6Pixel/10%kurzer Seite und drei Breiten; vier helle Grate gegenüber beiden Nachbarseiten erforderlich. Fehlende Rahmen/reine Helligkeitsstufe/falscher ferner Umriss gesperrt. Ecken/Quellen/DSM-Prüfung/alte Entscheidungen unverändert; keine Geometrie-/Erkennungsfreigabe. 78gezielte Tests/10neue Rahmenfälle grün, echter CLI-/Qt-Speicherweg; Quelle26a73d26/ZIP3742237/SHA7048a346…048f0c46/726Runtime/alle1758Git-Dateien remote bytegleich; finale HEAD-CI in PR9. Danach gleicher lokaler Versuch, nur Kennzahlen/Fehlercode mitteilen. main/Draft9/Kunden/280von287/Tags/Paarimport-Sperre/Fachflagsfalse erhalten.
 
 

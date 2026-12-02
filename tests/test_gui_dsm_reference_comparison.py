@@ -165,3 +165,27 @@ def test_real_worker_failure_has_specific_reason_and_copyable_redacted_diagnosis
     dialog.copy.click()
     assert json.loads(qapp.clipboard().text()) == previous_failure
     dialog.close()
+
+
+from test_dsm_reference_comparison import shape_reference
+
+
+def test_real_worker_with_different_cell_patterns_shows_and_copies_shape_results(shape_reference, qapp):
+    _, value, dsm, key, identity = shape_reference
+    before = (value.folder/pv.STATE).read_bytes()
+    dialog = DSMReferenceDialog(value,key,identity)
+    dialog.show()
+    dialog.dsm.setText(str(dsm)); dialog.units.setCurrentIndex(1)
+    dialog.run.click()
+    deadline = time.monotonic()+30
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20); qapp.processEvents()
+    assert dialog.process is None and dialog.report is not None,dialog.status.text()
+    assert dialog.selection.count() == 12
+    dialog.copy.click()
+    counts = json.loads(qapp.clipboard().text())
+    assert counts['counts']['candidate_outlines'] == 11
+    assert counts['search_counts']['frame_peaks']>0
+    assert str(dsm) not in qapp.clipboard().text()
+    assert (value.folder/pv.STATE).read_bytes() == before
+    dialog.close()

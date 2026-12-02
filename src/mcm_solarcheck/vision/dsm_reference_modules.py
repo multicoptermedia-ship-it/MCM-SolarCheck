@@ -140,6 +140,57 @@ def _templates(gray, polygon):
             yield image, support, tuple(map(tuple, poly))
 
 
+def _frame_pixels(gray, reference, should_cancel):
+    """Use a standard morphological band-pass tuned to visible reference rails.
+
+    Remove thin cell wires (3x3 opening) and broad bright panel patches (white
+    top-hat). Choose the smallest fixed opening that preserves all four native
+    reference rails. This is a RAM search representation, never source editing.
+    """
+    for size in (5, 7, 9, 11, 15):
+        if should_cancel():
+            raise KeyboardInterrupt
+        ridges = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, np.ones((size,size), np.uint8))
+        ridges = cv2.morphologyEx(ridges, cv2.MORPH_OPEN, np.ones((3,3), np.uint8))
+        if _rails(ridges, reference):
+            return ridges
+    # Appearance search stays available for very thin/weak unsupported ridges.
+    return np.zeros_like(gray)
+
+
+def _frame_response(gray, polygon, shape):
+    """Four-sided geometric contrast, independent of the example's cell pixels.
+
+    Standard OpenCV correlation of zero-sum frame/shoulder kernels. A minimum
+    over all four sides prevents three strong sides from filling a missing one.
+    Only proposes locations: native rails, DSM, validity and size still gate them.
+    """
+    p = np.asarray(polygon, dtype=np.float32)
+    shortest = float(np.linalg.norm(np.roll(p, -1, axis=0)-p, axis=1).min())
+    radius = min(6, max(2, int(shortest*.1)))
+    margin = radius+5
+    h, w = shape
+    padded = cv2.copyMakeBorder(gray.astype(np.float32), margin, margin,
+                               margin, margin, cv2.BORDER_CONSTANT, value=0)
+    response = None
+    for a, b in zip(p, np.roll(p, -1, axis=0)):
+        v = b-a
+        n = np.array([-v[1], v[0]])/np.linalg.norm(v)
+        a, b = a+.15*v+margin, b-.15*v+margin
+        def strip(offset, thickness):
+            mask = np.zeros((h+2*margin, w+2*margin), np.float32)
+            # Flat ends exclude perpendicular corner rails from side evidence.
+            half = thickness//2
+            corners = np.rint([a+(offset-half)*n, b+(offset-half)*n,
+                               b+(offset+half)*n, a+(offset+half)*n]).astype(np.int32)
+            cv2.fillConvexPoly(mask, corners, 1.)
+            return mask/max(1., float(mask.sum()))
+        kernel = strip(0, 2*radius+3)-.5*(strip(-radius-4, 1)+strip(radius+4, 1))
+        side = cv2.matchTemplate(padded, kernel, cv2.TM_CCORR)
+        response = side if response is None else np.minimum(response, side)
+    return response
+
+
 def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
                           *, should_cancel=lambda: False, minimum_similarity=.65):
     """Search nine reference sizes, then require RGB rails and DSM size agreement.
@@ -165,9 +216,12 @@ def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
     size, residual = surface_size(ref, elevation, valid_pixels, transform)
     if not _rails(gray, ref):
         raise SearchFailure('REFERENCE_FRAME')
+    frame_gray = _frame_pixels(gray, ref, should_cancel)
+    frame_supported = bool(np.any(frame_gray))
     candidates = []
     rejected = dict(nodata=0, frame=0, surface=0, reference=0, duplicates=0)
     peaks = 0
+    search_counts = dict(appearance_peaks=0, frame_peaks=0)
     for image, mask, polygon in _templates(gray, ref):
         if should_cancel():
             raise KeyboardInterrupt
@@ -179,33 +233,40 @@ def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
         similarity[~np.isfinite(similarity)] = -1
         similarity[(similarity < -1)|(similarity > 1.0001)] = -1
         kernel = max(3, min(81, int(min(image.shape)*.35))) | 1
-        maxima = cv2.dilate(similarity, np.ones((kernel, kernel), np.uint8))
-        yy, xx = np.nonzero((similarity >= minimum_similarity)&(similarity == maxima))
-        peaks += len(xx)
-        if peaks > 2000:
-            raise SearchFailure('SEARCH_BUDGET')
-        for x, y in zip(xx, yy):
+        frame = (_frame_response(frame_gray, polygon, image.shape) if frame_supported
+                 else np.zeros_like(similarity))
+        for field, threshold, counter in ((similarity, minimum_similarity, 'appearance_peaks'),
+                                           (frame, 10., 'frame_peaks')):
             if should_cancel():
                 raise KeyboardInterrupt
-            p = tuple((float(px+x), float(py+y)) for px, py in polygon)
-            if convex_polygon_iou(p, ref) > .5:
-                rejected['reference'] += 1
-                continue
-            try:
-                p = tuple(map(tuple, _quad(p, rgb.shape[:2])))
-                if not _supported(p, valid_pixels):
-                    rejected['nodata'] += 1
+            maxima = cv2.dilate(field, np.ones((kernel, kernel), np.uint8))
+            yy, xx = np.nonzero((field >= threshold)&(field == maxima))
+            peaks += len(xx)
+            search_counts[counter] += len(xx)
+            if peaks > 2000:
+                raise SearchFailure('SEARCH_BUDGET')
+            for x, y in zip(xx, yy):
+                if should_cancel():
+                    raise KeyboardInterrupt
+                p = tuple((float(px+x), float(py+y)) for px, py in polygon)
+                if convex_polygon_iou(p, ref) > .5:
+                    rejected['reference'] += 1
                     continue
-                measured, _ = surface_size(p, elevation, valid_pixels, transform)
-                if max(abs(a/b-1) for a, b in zip(measured, size)) > .15:
-                    raise SearchFailure('SURFACE_SIZE')
-            except ValueError:
-                rejected['surface'] += 1
-                continue
-            if not _rails(gray, p):
-                rejected['frame'] += 1
-                continue
-            candidates.append(ModuleDetection(p, float(np.clip(similarity[y, x], 0, 1))))
+                try:
+                    p = tuple(map(tuple, _quad(p, rgb.shape[:2])))
+                    if not _supported(p, valid_pixels):
+                        rejected['nodata'] += 1
+                        continue
+                    measured, _ = surface_size(p, elevation, valid_pixels, transform)
+                    if max(abs(a/b-1) for a, b in zip(measured, size)) > .15:
+                        raise SearchFailure('SURFACE_SIZE')
+                except ValueError:
+                    rejected['surface'] += 1
+                    continue
+                if not _rails(gray, p):
+                    rejected['frame'] += 1
+                    continue
+                candidates.append(ModuleDetection(p, float(np.clip(similarity[y, x], 0, 1))))
     kept = []
     for item in sorted(candidates, key=lambda d: (-d.confidence, d.polygon_px)):
         if should_cancel():
@@ -218,7 +279,9 @@ def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
         raise KeyboardInterrupt
     return tuple(kept), dict(profile=PROFILE, reference_surface_edges_m=list(size),
         reference_dsm_fit_rmse_m=residual, template_variants=9, image_peaks=peaks,
-        candidate_outlines=len(kept), rejected=rejected, similarity_kind='template_correlation_not_probability',
+        candidate_outlines=len(kept), rejected=rejected, search_counts=search_counts,
+        frame_search_supported=frame_supported,
+        similarity_kind='template_correlation_not_probability',
         accuracy_verified=False, coverage_verified=False, georeferencing_verified=False,
         temperature_verified=False, automatically_accepted=False, physical_module_ids_confirmed=False,
         source_pixels_modified=False, model_updated=False)

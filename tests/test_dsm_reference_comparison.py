@@ -202,3 +202,49 @@ def test_failure_protocol_rejects_extra_free_text():
     record = failure_record('DSM_RESOLUTION')
     record['message'] = 'PRIVATE PATH'
     assert parse_failure(json.dumps(record)) == failure_record('WORKER_FAILURE')
+
+
+@pytest.fixture
+def shape_reference(module_scene, tmp_path, monkeypatch):
+    from test_dsm_reference_modules import textured_scene
+    monkeypatch.setattr(sys.modules[__name__], 'generated_scene', lambda: textured_scene('noise'))
+    return saved_reference.__wrapped__(module_scene,tmp_path)
+
+
+def test_texture_independent_search_is_saved_and_reopens_without_any_search(shape_reference, monkeypatch):
+    _, value, _, _, _ = shape_reference
+    before = (value.folder/pv.STATE).read_bytes()
+    output, record = run(shape_reference)
+    assert record['counts']['candidate_outlines'] == 11
+    assert record['diagnostics']['search_counts']['frame_peaks'] > 0
+    monkeypatch.setattr(service, 'detect_from_reference',lambda *a,**k: pytest.fail('Must reopen without search'))
+    assert service.read_result(value,output) == record
+    assert (value.folder/pv.STATE).read_bytes() == before
+    shared = service.shareable_counts(record)
+    assert shared['search_counts'] == record['diagnostics']['search_counts']
+    assert sum(shared['search_counts'].values()) == shared['image_peaks']
+
+
+def test_legacy_reports_without_new_search_counts_stay_readable(saved_reference):
+    _, value, _, _, _ = saved_reference
+    output,record = run(saved_reference)
+    del record['diagnostics']['search_counts']
+    record['report_sha256'] = service._seal(record)
+    output.write_text(json.dumps(record),encoding='utf-8')
+    assert service.read_result(value,output) == record
+    assert 'search_counts' not in service.shareable_counts(record)
+
+
+@pytest.mark.parametrize('bad', ['free_text','bool','sum','extra'])
+def test_invalid_search_counters_in_resealed_reports_are_rejected(saved_reference,bad):
+    _, value, _, _, _ = saved_reference
+    output,record = run(saved_reference)
+    counters = record['diagnostics']['search_counts']
+    if bad == 'free_text': counters['frame_peaks'] = 'PRIVATE PATH'
+    elif bad == 'bool': counters['frame_peaks'] = True
+    elif bad == 'sum': counters['frame_peaks'] += 1
+    else: counters['private'] = 'PRIVATE PATH'
+    record['report_sha256'] = service._seal(record)
+    output.write_text(json.dumps(record),encoding='utf-8')
+    with pytest.raises(ValueError,match='Suchzaehler'):
+        service.read_result(value,output)

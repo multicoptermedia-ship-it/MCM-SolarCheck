@@ -201,3 +201,58 @@ def test_plain_brightness_step_without_a_frame_does_not_supply_four_rails():
     gray = np.full((100, 160), 110, np.uint8)
     gray[20:61,20:101] = 50
     assert not detection._rails(gray, ((20,20),(100,20),(100,60),(20,60)))
+
+
+def textured_scene(mode):
+    rgb, z, valid, polygons = generated_scene()
+    rng = np.random.default_rng(5401)
+    for i, p in enumerate(polygons[1:]):
+        x, y = map(int, p[0])
+        h, w = 35, 75
+        if mode == 'noise':
+            a = rng.integers(10,220,(h,w),dtype=np.uint8)
+        elif mode == 'inverse':
+            a = np.full((h,w),200,np.uint8); a[:,::10] = 20
+        elif mode == 'stripes':
+            a = np.tile(np.where((np.arange(w)//8+i)%2,180,25).astype(np.uint8),(h,1))
+        else:
+            a = cv2.resize(rng.integers(15,210,(5,9),dtype=np.uint8),(w,h),interpolation=cv2.INTER_NEAREST)
+        rgb[y+3:y+38,x+3:x+78] = a[:,:,None]
+    return rgb, z, valid, polygons
+
+
+@pytest.mark.parametrize('mode', ['noise','inverse','stripes','blocks'])
+def test_frame_search_does_not_require_the_same_cell_pattern_or_brightness(mode):
+    rgb, z, valid, polygons = textured_scene(mode)
+    before = rgb.copy()
+    result, diagnostic = detection.detect_from_reference(rgb,z,valid,TRANSFORM,polygons[0])
+    assert len(result) == 11
+    assert all(max(convex_polygon_iou(d.polygon_px,p) for d in result) > .8 for p in polygons[1:])
+    assert diagnostic['search_counts']['frame_peaks'] > 0
+    assert sum(diagnostic['search_counts'].values()) == diagnostic['image_peaks']
+    assert np.array_equal(before,rgb)
+
+
+def test_four_frame_search_never_fills_an_empty_position_with_different_cell_patterns():
+    rgb,z,valid,polygons = textured_scene('noise')
+    rgb[85:140,115:210] = 110
+    result, _ = detection.detect_from_reference(rgb,z,valid,TRANSFORM,polygons[0])
+    assert len(result) == 10
+    assert all(convex_polygon_iou(d.polygon_px,polygons[5]) < .1 for d in result)
+
+
+def test_frame_search_still_requires_dsm_support_for_each_proposed_module():
+    rgb,z,valid,polygons = textured_scene('noise')
+    z[105,150] = np.nan; valid[105,150] = False
+    result, _ = detection.detect_from_reference(rgb,z,valid,TRANSFORM,polygons[0])
+    assert len(result) == 10
+    assert all(convex_polygon_iou(d.polygon_px,polygons[5]) < .1 for d in result)
+
+
+def test_cell_wires_without_outer_frames_cannot_create_geometry_only_modules():
+    rgb,z,valid,polygons = generated_scene()
+    for p in polygons[1:]:
+        x,y = map(int,p[0])
+        cv2.polylines(rgb,[np.asarray(p,np.int32)],True,(35,60,95),5)
+    result, _ = detection.detect_from_reference(rgb,z,valid,TRANSFORM,polygons[0])
+    assert not result

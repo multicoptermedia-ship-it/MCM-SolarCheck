@@ -190,7 +190,7 @@ class DSMReferenceDialog(QDialog):
         self.selection.clear()
         self.selection.addItem('Beispielmodul', record['reference_polygon_px'])
         for index, p in enumerate(record['proposals'], 1):
-            self.selection.addItem(f'Vorschlag {index} · Ähnlichkeit {p["similarity"]:.2f}', p['polygon_px'])
+            self.selection.addItem(f'Vorschlag {index} · Bildähnlichkeit {p["similarity"]:.2f}', p['polygon_px'])
         self.selection.blockSignals(False)
         self._locate()
         self.view.set_overview(True)
@@ -200,7 +200,10 @@ class DSMReferenceDialog(QDialog):
             f'{counts["additional_vs_saved"]} zusätzlich zu gespeicherten Umrissen. '
             f'Aus Referenz und DSM geschätzt: {a:.2f} × {b:.2f} m. '
             'Keine bestätigten Maße oder vollständige Modulzahl. Versuch separat lokal gespeichert; '
-            'keine automatische Übernahme in die Modulprüfung.')
+            'keine automatische Übernahme in die Modulprüfung. '
+            'Bildähnlichkeit ist kein Zuverlässigkeitswert.')
+        if record['diagnostics'].get('frame_search_supported') is False:
+            self.status.setText(self.status.text()+' Die Rahmenzusatzsuche war für dieses Beispiel nicht ausreichend gestützt.')
         self.copy.setEnabled(True)
 
     def _copy(self):
