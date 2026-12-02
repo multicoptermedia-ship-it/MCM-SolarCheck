@@ -18,7 +18,12 @@ Der Dateidialog startet neben dem bereits ausgewählten RGB-Orthofoto und schlä
 
 ## Lokal ausprobieren
 
-Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Die genaue feste Quell-ZIP-Fassung samt Prüfsumme wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt.
+Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`bd0c9ac47142dbf752ca43eb6d9897d85589ba0d`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/bd0c9ac47142dbf752ca43eb6d9897d85589ba0d) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
+
+- ZIP: **3734022Bytes**.
+- SHA256: `ddf241e38cb6564430b7f0ee881c44d1239904fa598c834e61745f43dabc8dbb`.
+- Alle1756versionierten Dateien einschließlich725Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
+- 38neue/133gezielte lokale Tests grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
 
 Falls die bisher geöffnete Ansicht noch aus einem älteren Quellordner stammt, mit PowerShell die neue entpackte Quelle öffnen:
 
