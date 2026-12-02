@@ -159,4 +159,9 @@ def test_real_worker_failure_has_specific_reason_and_copyable_redacted_diagnosis
     assert json.loads(text)['error_code'] == 'DSM_FORMAT_CRS_UNIT'
     assert str(dsm) not in text and identity not in text
     assert (value.folder/pv.STATE).read_bytes() == before
+    previous_failure = dialog.failure.copy()
+    dialog.run.click()
+    assert dialog.failure == previous_failure
+    dialog.copy.click()
+    assert json.loads(qapp.clipboard().text()) == previous_failure
     dialog.close()

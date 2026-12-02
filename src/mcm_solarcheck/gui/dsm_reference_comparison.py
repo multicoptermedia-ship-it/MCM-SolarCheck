@@ -123,7 +123,6 @@ class DSMReferenceDialog(QDialog):
         token = uuid4().hex
         self.pending = self.comparison.folder/f'dsm-reference-{token}.LOCAL.json'
         self.cancelled = False
-        self.failure = None
         self.process = QProcess(self)
         self.process.setStandardErrorFile(QProcess.nullDevice())
         self.process.finished.connect(self._done)
