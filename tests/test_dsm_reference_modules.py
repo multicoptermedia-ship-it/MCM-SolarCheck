@@ -157,3 +157,47 @@ def test_rotated_modules_are_searched_in_the_reference_orientation():
     results, _ = detection.detect_from_reference(rotated, heights, np.ones((600, 600), bool), TRANSFORM, polygons[0])
     assert len(results) == 11
     assert all(max(convex_polygon_iou(d.polygon_px, p) for d in results) > .9 for p in polygons[1:])
+
+
+@pytest.mark.parametrize('shift', [(3,0),(-3,0),(0,3),(0,-3),(3,2)])
+def test_four_frames_are_supported_when_saved_corners_are_on_the_frame_edge(shift):
+    rgb, _, _, polygons = generated_scene()
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    reference = np.asarray(polygons[0])+shift
+    before = gray.copy()
+    assert detection._rails(gray, reference)
+    assert np.array_equal(gray, before)
+
+
+@pytest.mark.parametrize('width,blur', [(7,0),(9,1.5)])
+def test_wide_or_blurred_complete_frames_keep_all_four_sides_required(width, blur):
+    rgb, _, _, polygons = generated_scene()
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    polygon = np.asarray(polygons[0], np.int32)
+    cv2.polylines(gray, [polygon], True, 235, width)
+    if blur:
+        gray = cv2.GaussianBlur(gray, (9,9), blur)
+    assert detection._rails(gray, polygon)
+    gray[10:30, 10:110] = 60
+    assert not detection._rails(gray, polygon)
+
+
+def test_far_away_frame_is_not_used_to_invent_support_for_a_wrong_outline():
+    rgb, _, _, polygons = generated_scene()
+    assert not detection._rails(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), np.asarray(polygons[0])+(0,12))
+
+
+def test_shifted_reference_can_search_without_changing_saved_corners_or_rgb():
+    rgb, heights, valid, polygons = generated_scene()
+    reference = np.asarray(polygons[0])+(3,2)
+    before = reference.copy(), rgb.copy()
+    result, _ = detection.detect_from_reference(rgb, heights, valid, TRANSFORM, reference)
+    assert len(result) == 11
+    assert all(max(convex_polygon_iou(d.polygon_px, p) for d in result) > .8 for p in polygons[1:])
+    assert np.array_equal(reference, before[0]) and np.array_equal(rgb, before[1])
+
+
+def test_plain_brightness_step_without_a_frame_does_not_supply_four_rails():
+    gray = np.full((100, 160), 110, np.uint8)
+    gray[20:61,20:101] = 50
+    assert not detection._rails(gray, ((20,20),(100,20),(100,60),(20,60)))

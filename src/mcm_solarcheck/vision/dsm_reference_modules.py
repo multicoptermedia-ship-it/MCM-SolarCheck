@@ -73,9 +73,15 @@ def surface_size(polygon, elevation, valid, transform):
 
 
 def _rails(gray, polygon):
-    """Require bright whole-frame evidence on all four sides, not size alone."""
+    """Require four bright frame ridges in a small bounded edge neighbourhood.
+
+    Saved corners may sit on either edge of a thick/blurred frame. Sample native
+    pixels across that frame instead of assuming its centre is exactly the
+    stored line. Never move saved corners or accept size without image evidence.
+    """
     p = np.asarray(polygon, dtype=np.float32)
-    good = 0
+    shortest = float(np.linalg.norm(np.roll(p, -1, axis=0)-p, axis=1).min())
+    radius = min(6, max(2, int(shortest*.1)))
     for a, b in zip(p, np.roll(p, -1, axis=0)):
         v = b-a
         length = float(np.linalg.norm(v))
@@ -83,15 +89,32 @@ def _rails(gray, polygon):
             return False
         n = np.array([-v[1], v[0]])/length
         pts = a+np.linspace(.08, .92, 48)[:, None]*v
-        def values(offset):
-            q = pts+offset*n
-            return cv2.remap(gray, q[:, 0].astype(np.float32)[None],
-                q[:, 1].astype(np.float32)[None], cv2.INTER_LINEAR,
-                borderMode=cv2.BORDER_REPLICATE)[0].astype(float)
-        rail = (values(-1)+values(0)+values(1))/3
-        adjacent = (values(-5)+values(5))/2
-        good += bool(np.mean(rail-adjacent) > 10 and np.mean(rail > adjacent+8) >= .55)
-    return good == 4
+        # All samples need real source support; no replicated image boundaries.
+        offsets = np.arange(-radius-5, radius+6)
+        q = pts[None, :, :]+offsets[:, None, None]*n
+        if (np.any(q < 0) or np.any(q[:, :, 0] > gray.shape[1]-1)
+                or np.any(q[:, :, 1] > gray.shape[0]-1)):
+            return False
+        values = cv2.remap(gray, q[:, :, 0].astype(np.float32),
+                           q[:, :, 1].astype(np.float32), cv2.INTER_LINEAR).astype(float)
+        found = False
+        for offset in range(-radius, radius+1):
+            index = offset+radius+5
+            for half_width in (1, 2, 3):
+                rail = values[index-half_width:index+half_width+1].mean(0)
+                left = values[index-half_width-2]
+                right = values[index+half_width+2]
+                # A bright ridge must exceed BOTH shoulders. A background/PV
+                # step alone is not a frame, even when its average looks bright.
+                if (min(np.mean(rail-left), np.mean(rail-right)) > 10
+                        and np.mean((rail > left+8)&(rail > right+8)) >= .55):
+                    found = True
+                    break
+            if found:
+                break
+        if not found:
+            return False
+    return True
 
 
 def _templates(gray, polygon):

@@ -1,0 +1,88 @@
+{
+  "check": "solarcheck-dsm-frame-band-synthetic-1",
+  "synthetic_only": true,
+  "cases": [
+    {
+      "case": "frame_edge_offset",
+      "offset_px": [
+        3,
+        0
+      ],
+      "old_supported": false,
+      "new_supported": true
+    },
+    {
+      "case": "frame_edge_offset",
+      "offset_px": [
+        -3,
+        0
+      ],
+      "old_supported": false,
+      "new_supported": true
+    },
+    {
+      "case": "frame_edge_offset",
+      "offset_px": [
+        0,
+        3
+      ],
+      "old_supported": false,
+      "new_supported": true
+    },
+    {
+      "case": "frame_edge_offset",
+      "offset_px": [
+        0,
+        -3
+      ],
+      "old_supported": false,
+      "new_supported": true
+    },
+    {
+      "case": "frame_edge_offset",
+      "offset_px": [
+        3,
+        2
+      ],
+      "old_supported": false,
+      "new_supported": true
+    },
+    {
+      "case": "wide_frame",
+      "width_px": 7,
+      "blur_sigma": 0,
+      "old_supported": true,
+      "new_supported": true
+    },
+    {
+      "case": "missing_top_frame",
+      "width_px": 7,
+      "new_supported": false
+    },
+    {
+      "case": "wide_frame",
+      "width_px": 9,
+      "blur_sigma": 1.5,
+      "old_supported": true,
+      "new_supported": true
+    },
+    {
+      "case": "missing_top_frame",
+      "width_px": 9,
+      "new_supported": false
+    },
+    {
+      "case": "brightness_step_without_frame",
+      "new_supported": false
+    }
+  ],
+  "source_sha256": "87ec23a3f05981a677f0d54011467d6a7f14b16e6506b214b57e874b1fe1e655",
+  "saved_corners_changed": false,
+  "customer_images_read": false,
+  "accuracy_verified": false,
+  "coverage_verified": false,
+  "georeferencing_verified": false,
+  "temperature_verified": false,
+  "model_updated": false,
+  "notice": "Bounded native RGB edge support only; actual customer frame offset not measured; no real detection or coverage approval."
+}

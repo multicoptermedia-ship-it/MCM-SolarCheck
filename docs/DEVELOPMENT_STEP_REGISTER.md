@@ -1,5 +1,8 @@
 # Verbindliches Entwicklungsregister – MCM-SolarCheck
 
+> **02.12.2026 · PV-DSM-FRAME-BAND-01:** Nutzer meldet REFERENCE_FRAME. Starre Abtastung lehnt synthetische ganze Rahmen bei3Pixeln Versatz ab. Kleine native Umgebung bis6Pixel/10%kurzer Seite und drei Breiten; vier helle Grate gegenüber beiden Nachbarseiten erforderlich. Fehlende Rahmen/reine Helligkeitsstufe/falscher ferner Umriss gesperrt. Ecken/Quellen/DSM-Prüfung/alte Entscheidungen unverändert; keine Geometrie-/Erkennungsfreigabe. 78gezielte Tests/10neue Rahmenfälle grün, echter CLI-/Qt-Speicherweg; Quelle/ZIP/exakte HEAD-CI in PR9 belegen. Danach gleicher lokaler Versuch, nur Kennzahlen/Fehlercode mitteilen. main/Draft9/Kunden/280von287/Tags/Paarimport-Sperre/Fachflagsfalse erhalten.
+
+
 > **02.12.2026 · PV-DSM-FAILURE-01:** Reale Suche bricht laut Screenshot ohne Bericht ab; ursprünglicher Worker verwirft Ursache. Feste Fehlercodes bis GUI/Clipboard, auch beim Wiederstart kopierbar, keine Exceptiontexte/Pfade. Zoom nur Ansicht. Keine gelockerte Erkennung oder neue Berechnung; reale Ursache noch offen. 58gezielte Tests/8neue Fehlerfälle grün; Quelle2b722dc5/ZIP3738926/SHAa58e5600…bc591163/726Runtime/alle1757Git-Dateien remote bytegleich, exakte HEAD-CI in PR9; dann nur Diagnosecode lokal anfordern. Quellen/Entwürfe/main/DraftPR9/280von287/Tags/Paarimport-Sperre/Fachflagsfalse erhalten.
 
 
