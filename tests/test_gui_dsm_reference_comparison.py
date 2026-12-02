@@ -65,7 +65,7 @@ def test_reopen_is_read_only_and_proposal_selection_and_zoom_change_the_view(sav
     assert dialog.selection.count() == 12
     assert value.label in ' '.join(x.text() for x in dialog.findChildren(QLabel))
     seed = dialog.view.polygon
-    dialog.selection.setCurrentIndex(1)
+    dialog.selection.setCurrentIndex(2)
     assert dialog.view.polygon != seed
     first, _ = dialog.view.image_rects()
     dialog.view.zoom_by(1.5)
@@ -188,4 +188,74 @@ def test_real_worker_with_different_cell_patterns_shows_and_copies_shape_results
     assert counts['search_counts']['frame_peaks']>0
     assert str(dsm) not in qapp.clipboard().text()
     assert (value.folder/pv.STATE).read_bytes() == before
+    dialog.close()
+
+
+@pytest.fixture
+def many_reference(module_scene, tmp_path, monkeypatch):
+    import test_dsm_reference_comparison as inputs
+    from test_dsm_reference_modules import generated_scene
+    monkeypatch.setattr(inputs, 'generated_scene', lambda: generated_scene(columns=16))
+    return inputs.saved_reference.__wrapped__(module_scene,tmp_path)
+
+
+def _has_color(image, point, rgb):
+    ratio = image.devicePixelRatio()
+    x,y = round(point.x()*ratio),round(point.y()*ratio)
+    return any(image.pixelColor(x+dx,y+dy).getRgb()[:3] == rgb
+               for dx in range(-3,4) for dy in range(-3,4)
+               if 0 <= x+dx < image.width() and 0 <= y+dy < image.height())
+
+
+def test_47_saved_proposals_are_visibly_rendered_and_selected_on_reopen(many_reference,qapp,monkeypatch):
+    _, value, _, key, identity = many_reference
+    output,record = run(many_reference)
+    assert record['counts']['candidate_outlines'] == 47
+    report_before = output.read_bytes()
+    review_before = (value.folder/pv.STATE).read_bytes()
+    monkeypatch.setattr(service, 'detect_from_reference',lambda *a,**k: pytest.fail('No search when opening results'))
+    dialog = DSMReferenceDialog(value,key,identity)
+    dialog.resize(1200,780);dialog.show();dialog._load(output);qapp.processEvents()
+    assert dialog.selection.count() == 48
+    assert dialog.selection.currentIndex() == 1
+    assert 'Vorschlag 1 von 47' in dialog.selection.currentText()
+    assert dialog.view.overview is True and len(dialog.view.neighbors) == 47
+    assert 'Alle 47 Vorschläge' in dialog.overview_button.text()
+    assert 'V20' in dialog.view.neighbor_labels
+    image = dialog.view.grab().toImage()
+    p = record['proposals'][19]['polygon_px']
+    midpoint = ((p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2)
+    assert _has_color(image,dialog.view.display_point(midpoint),(0,220,255))
+    p = record['proposals'][0]['polygon_px']
+    midpoint = ((p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2)
+    assert _has_color(image,dialog.view.display_point(midpoint),(255,140,0))
+    dialog.selection.setCurrentIndex(20);qapp.processEvents()
+    assert dialog.view.polygon == record['proposals'][19]['polygon_px']
+    assert not dialog.view.overview
+    dialog.view.zoom_by(1.5)
+    assert dialog.view.zoom_factor()>1
+    dialog.overview_button.click();qapp.processEvents()
+    assert dialog.view.overview and len(dialog.view.neighbors)==47
+    assert output.read_bytes()==report_before and (value.folder/pv.STATE).read_bytes()==review_before
+    dialog.close()
+
+
+def test_zero_result_keeps_reference_and_does_not_claim_visible_proposals(module_scene,tmp_path,qapp,monkeypatch):
+    import test_dsm_reference_comparison as inputs
+    from test_dsm_reference_modules import generated_scene
+    def only_example():
+        rgb,z,valid,polygons = generated_scene()
+        rgb[75:,:,:] = 110
+        rgb[:75,110:,:] = 110
+        return rgb,z,valid,polygons
+    monkeypatch.setattr(inputs,'generated_scene',only_example)
+    saved = inputs.saved_reference.__wrapped__(module_scene,tmp_path)
+    _,value,_,key,identity = saved
+    output,record = run(saved)
+    assert record['counts']['candidate_outlines']==0
+    dialog=DSMReferenceDialog(value,key,identity)
+    dialog.show();dialog._load(output);qapp.processEvents()
+    assert dialog.selection.count()==1 and dialog.selection.currentIndex()==0
+    assert not dialog.view.neighbors and dialog.view.overview
+    assert dialog.overview_button.text()=='Gesamten Ausschnitt anzeigen'
     dialog.close()

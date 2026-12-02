@@ -39,7 +39,7 @@ class DSMReferenceDialog(QDialog):
                 'Ein passendes ganzes Beispielmodul gibt Größe und Richtung vor. '
                 'Nur vorhandenes DSM verwenden; keine Neuberechnung. Neue Flächen bleiben Vorschläge.',
                 'Zoom vergrößert nur die Ansicht; die Suche verwendet Originalpixel. '
-                'Orange: ausgewählte Fläche · Grau: übrige Vorschläge. '
+                'Orange: ausgewählte Fläche · Türkis mit dunklem Rand: übrige Vorschläge · V1, V2 …: Vorschlagsnummer im Bericht. '
                 'Nur ähnliche Module derselben Ausrichtung suchen; keine Freigabe von Abdeckung, Geometrie oder Celsius.'):
             label = QLabel(text)
             label.setWordWrap(True)
@@ -66,9 +66,11 @@ class DSMReferenceDialog(QDialog):
         row.addWidget(self.open)
         layout.addLayout(row)
         self.selection = QComboBox()
+        self.selection.setObjectName('dsm_reference_result_selection')
+        self.selection.setMaxVisibleItems(20)
         self.selection.currentIndexChanged.connect(self._locate)
         layout.addWidget(self.selection)
-        self.view = ProblemLocationView()
+        self.view = ProblemLocationView(neighbor_color=(0, 220, 255), neighbor_width=3, neighbor_halo=6)
         layout.addWidget(self.view, 1)
         row = QHBoxLayout()
         for text, action in (('−', lambda: self.view.zoom_by(1/1.5)),
@@ -76,6 +78,9 @@ class DSMReferenceDialog(QDialog):
                              ('Ausschnittsübersicht', lambda: self.view.set_overview(True))):
             button = QPushButton(text)
             button.clicked.connect(action)
+            if text == 'Ausschnittsübersicht':
+                self.overview_button = button
+                button.setObjectName('dsm_reference_overview')
             row.addWidget(button)
         self.copy = QPushButton('Kennzahlen kopieren (ohne Bilder und Pfade)')
         self.copy.setEnabled(False)
@@ -111,7 +116,9 @@ class DSMReferenceDialog(QDialog):
         if polygon is not None:
             others = [self.selection.itemData(i) for i in range(self.selection.count())
                       if i != self.selection.currentIndex()]
-            self.view.show_location(self.pixels, self.region['window'], others, polygon)
+            labels = [('Beispiel' if i == 0 else f'V{i}') for i in range(self.selection.count())
+                      if i != self.selection.currentIndex()]
+            self.view.show_location(self.pixels, self.region['window'], others, polygon, neighbor_labels=labels)
 
     def _run(self):
         if self.process is not None:
@@ -190,8 +197,11 @@ class DSMReferenceDialog(QDialog):
         self.selection.clear()
         self.selection.addItem('Beispielmodul', record['reference_polygon_px'])
         for index, p in enumerate(record['proposals'], 1):
-            self.selection.addItem(f'Vorschlag {index} · Bildähnlichkeit {p["similarity"]:.2f}', p['polygon_px'])
+            self.selection.addItem(f'Vorschlag {index} von {len(record["proposals"])} · Bildähnlichkeit {p["similarity"]:.2f}', p['polygon_px'])
+        self.selection.setCurrentIndex(1 if record['proposals'] else 0)
         self.selection.blockSignals(False)
+        self.overview_button.setText(f'Alle {len(record["proposals"])} Vorschläge anzeigen'
+            if record['proposals'] else 'Gesamten Ausschnitt anzeigen')
         self._locate()
         self.view.set_overview(True)
         counts = record['counts']

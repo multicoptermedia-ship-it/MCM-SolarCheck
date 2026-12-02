@@ -7,11 +7,11 @@ from mcm_solarcheck.vision import dsm_reference_modules as detection
 from mcm_solarcheck.vision.polygon_geometry import convex_polygon_iou
 
 
-def generated_scene():
-    rgb = np.full((240, 420, 3), 110, np.uint8)
+def generated_scene(columns=4):
+    rgb = np.full((240, columns*100+20, 3), 110, np.uint8)
     polygons = []
     for y in (20, 90, 160):
-        for x in (20, 120, 220, 320):
+        for x in range(20, columns*100, 100):
             rgb[y:y+41, x:x+81] = (35, 60, 95)
             for dx in range(10, 80, 10):
                 cv2.line(rgb, (x+dx, y+1), (x+dx, y+39), (120, 130, 140), 1)

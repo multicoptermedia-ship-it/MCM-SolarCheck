@@ -25,8 +25,12 @@ class ProblemLocationView(QWidget):
     """Read-only, bounded RGB locator; selection never edits native geometry."""
     view_changed = Signal()
 
-    def __init__(self):
+    def __init__(self, *, neighbor_color=(210, 210, 210), neighbor_width=1, neighbor_halo=0):
         super().__init__()
+        self.neighbor_color = neighbor_color
+        self.neighbor_width = neighbor_width
+        self.neighbor_halo = neighbor_halo
+        self.neighbor_labels = ()
         self.setObjectName('partial_pv_issue_location_image')
         self.setMinimumSize(180, 140)
         self.base = None
@@ -35,9 +39,10 @@ class ProblemLocationView(QWidget):
         self.setToolTip('Vergrößern/Verkleinern mit den Knöpfen oder Strg+Mausrad. '
             'Zum Verschieben im vergrößerten Bild die linke Maustaste gedrückt halten.')
 
-    def show_location(self, pixels, window, neighbors, polygon):
+    def show_location(self, pixels, window, neighbors, polygon, *, neighbor_labels=()):
         self.base = _pixmap_from_rgb(pixels)
         self.window, self.neighbors, self.polygon = window, neighbors, polygon
+        self.neighbor_labels = tuple(neighbor_labels)
         self.overview = False
         self._view = self._pan_origin = None
         self.setCursor(Qt.CursorShape.OpenHandCursor)
@@ -161,9 +166,24 @@ class ProblemLocationView(QWidget):
             source, target = self.image_rects()
             painter.setClipRect(target)
             painter.drawPixmap(target, self.base, source)
-            painter.setPen(QPen(QColor(210, 210, 210), 1))
-            for polygon in self.neighbors:
-                painter.drawPolygon(QPolygonF([self.display_point(p) for p in polygon]))
+            for index, polygon in enumerate(self.neighbors):
+                outline = QPolygonF([self.display_point(p) for p in polygon])
+                if self.neighbor_halo:
+                    painter.setPen(QPen(QColor('black'), self.neighbor_halo))
+                    painter.drawPolygon(outline)
+                painter.setPen(QPen(QColor(*self.neighbor_color), self.neighbor_width))
+                painter.drawPolygon(outline)
+                if index < len(self.neighbor_labels):
+                    label = self.neighbor_labels[index]
+                    metrics = painter.fontMetrics()
+                    box = outline.boundingRect()
+                    caption = QRectF(0, 0, metrics.horizontalAdvance(label)+8, metrics.height()+4)
+                    # Small modules keep visible outlines; zoom reveals labels.
+                    if box.width() >= caption.width() and box.height() >= caption.height():
+                        caption.moveCenter(box.center())
+                        painter.fillRect(caption, QColor(0, 0, 0, 210))
+                        painter.setPen(QColor(*self.neighbor_color))
+                        painter.drawText(caption, Qt.AlignmentFlag.AlignCenter, label)
             if self.polygon:
                 outline = QPolygonF([self.display_point(p) for p in self.polygon])
                 painter.setPen(QPen(QColor('black'), 7))
