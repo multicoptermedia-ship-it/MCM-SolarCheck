@@ -50,6 +50,30 @@ def run(value, token='a'*32, **kwargs):
         height_unit='m', run_token=token, **kwargs)
 
 
+@pytest.fixture
+def saved_roof(module_scene, tmp_path):
+    from test_dsm_reference_modules import half_cell_scene
+    source,old = module_scene
+    rgb,heights,_,polygons = half_cell_scene(cols=16)
+    transform = from_origin(350020,5650000,.02,.02)
+    with rasterio.open(old.rgb_path,'w',driver='GTiff',width=rgb.shape[1],height=rgb.shape[0],
+            count=3,dtype='uint8',crs='EPSG:25832',transform=transform) as dst:
+        dst.write(np.moveaxis(rgb,-1,0))
+    value = comparison.open_partial_comparison(source,old.rgb_path)
+    comparison.save_partial_comparison(value,opacity=50,zoom=1,verdict='looks_aligned',note='Generated roof only')
+    window = (0,0,700,rgb.shape[0])
+    region = pv.make_region(value,OrthophotoPVWindowResult((),window,'synthetic-only'))
+    region = pv.manual_module_outline(value,region,polygons[0])
+    region['entries'][0]['status'] = 'outline_ok'
+    key = pv.region_key(window)
+    pv.save_module_review(value,{key:region},key)
+    dsm = tmp_path/'generated-roof-dsm.tif'
+    with rasterio.open(dsm,'w',driver='GTiff',width=rgb.shape[1],height=rgb.shape[0],
+            count=1,dtype='float32',crs='EPSG:25832',transform=transform,nodata=np.nan) as dst:
+        dst.write(heights,1);dst.set_band_unit(1,'m')
+    return source,value,dsm,key,region['entries'][0]['module_id']
+
+
 def test_complete_local_path_reopens_without_detection_and_never_changes_sources_or_decisions(saved_reference, monkeypatch):
     source, value, dsm, key, identity = saved_reference
     paths = (value.rgb_path, value.thermal_path, dsm, source/'job.json', value.folder/pv.STATE)
@@ -304,3 +328,158 @@ def test_malformed_whole_module_metadata_cannot_claim_a_review_decision(saved_re
     output.write_text(json.dumps(record),encoding='utf-8')
     with pytest.raises(ValueError,match='Ganzmodul'):
         service.read_result(value,output)
+
+
+def test_whole_roof_native_tile_boundaries_preserve_whole_modules_and_saved_review(saved_roof,monkeypatch):
+    from test_dsm_reference_modules import half_cell_scene
+    from mcm_solarcheck.services import dsm_reference_roof as roof
+    from mcm_solarcheck.vision.polygon_geometry import convex_polygon_iou
+    source,value,dsm,_,identity = saved_roof
+    paths = (value.rgb_path,value.thermal_path,dsm,value.folder/pv.STATE)
+    before = {p:p.read_bytes() for p in paths}
+    windows,calibrations,progress = [],[],[]
+    original,prepare = service._read_inputs,roof.prepare_reference
+    def read(*args,**kwargs):
+        windows.append(args[2]);return original(*args,**kwargs)
+    def prepared(*args,**kwargs):
+        calibrations.append(1);return prepare(*args,**kwargs)
+    monkeypatch.setattr(service,'_read_inputs',read)
+    monkeypatch.setattr(roof,'prepare_reference',prepared)
+    output,record = run(saved_roof,whole_rgb=True,progress=lambda done,total:progress.append((done,total)))
+    assert record['window']==[0,0,2728,360]
+    assert record['counts']['candidate_outlines']==47
+    assert len(calibrations)==1 and progress==[(i,5) for i in range(1,6)]
+    assert all(max(window[2:])<=2048 for window in windows)
+    assert max(window[0] for window in windows)>0
+    assert record['scope']['cross_tile_duplicates']>0
+    targets = half_cell_scene(cols=16)[3][1:]
+    assert all(max(convex_polygon_iou(p['polygon_px'],t) for p in record['proposals'])>.9 for t in targets)
+    monkeypatch.setattr(service,'_read_inputs',lambda *a,**k:pytest.fail('Reopen must not decode/search'))
+    assert service.read_result(value,output)==record
+    assert {p:p.read_bytes() for p in paths}==before
+    shared = json.dumps(service.shareable_counts(record))
+    assert all(str(p) not in shared for p in paths) and identity not in shared
+    assert 'polygon_px' not in shared and 'window' not in shared and 'source_sha256' not in shared
+    assert record['label'].startswith('unvollständig:') and all(record[k] is False for k in service.FLAGS)
+
+
+def test_whole_roof_shadow_and_dsm_hole_are_not_completed_or_written(saved_roof):
+    from test_dsm_reference_modules import half_cell_scene
+    from mcm_solarcheck.vision.polygon_geometry import convex_polygon_iou
+    _,value,dsm,_,_ = saved_roof
+    polygons = half_cell_scene(cols=16)[3]
+    with rasterio.open(value.rgb_path,'r+') as dst:
+        image = dst.read()
+        image[:,:,1500:] = image[:,:,1500:]//2
+        dst.write(image)
+    with rasterio.open(dsm,'r+') as dst:
+        z=dst.read(1);x,y=map(int,polygons[-1][0]);z[y-3:y+84,x-3:x+164]=np.nan;dst.write(z,1)
+    # Explicitly reselect the changed synthetic RGB before creating its review.
+    source = saved_roof[0]
+    value2 = comparison.open_partial_comparison(source,value.rgb_path)
+    comparison.save_partial_comparison(value2,opacity=50,zoom=1,verdict='looks_aligned',note='Generated only')
+    window = (0,0,700,360)
+    region = pv.make_region(value2,OrthophotoPVWindowResult((),window,'synthetic-only'))
+    region = pv.manual_module_outline(value2,region,polygons[0])
+    region['entries'][0]['status']='outline_ok'
+    key = pv.region_key(window)
+    pv.save_module_review(value2,{key:region},key)
+    before = value2.rgb_path.read_bytes(),dsm.read_bytes()
+    output,record = run((source,value2,dsm,key,region['entries'][0]['module_id']),whole_rgb=True)
+    assert record['scope']['tiles_processed']==5
+    assert all(convex_polygon_iou(p['polygon_px'],polygons[-1])<.2 for p in record['proposals'])
+    assert before==(value2.rgb_path.read_bytes(),dsm.read_bytes())
+    assert service.read_result(value2,output)==record
+
+
+def test_whole_roof_abort_then_restart_and_reopen_do_not_publish_partial_results(saved_roof):
+    _,value,_,_,_ = saved_roof
+    first,_ = run(saved_roof)
+    before = first.read_bytes()
+    ticks=[]
+    with pytest.raises(KeyboardInterrupt):
+        run(saved_roof,'b'*32,whole_rgb=True,should_cancel=lambda:bool(ticks),
+            progress=lambda done,total:ticks.append((done,total)))
+    assert ticks==[(1,5)] and not (value.folder/f'dsm-reference-{"b"*32}.LOCAL.json').exists()
+    output,record=run(saved_roof,'c'*32,whole_rgb=True)
+    assert service.read_result(value,output)==record and first.read_bytes()==before
+
+
+@pytest.mark.parametrize('bad',['partial','window','extra','counter'])
+def test_whole_roof_reopen_rejects_incomplete_or_forged_scope(saved_roof,bad):
+    _,value,_,_,_=saved_roof
+    output,record=run(saved_roof,whole_rgb=True)
+    if bad=='partial':record['scope']['tiles_processed']=1
+    elif bad=='window':record['window'][2]-=1
+    elif bad=='extra':record['scope']['private']='PRIVATE DATA'
+    else:record['scope']['tiles_without_support']=999
+    record['report_sha256']=service._seal(record);output.write_text(json.dumps(record),encoding='utf-8')
+    with pytest.raises(ValueError):service.read_result(value,output)
+
+
+def test_whole_roof_tile_budget_fails_before_reading_windows():
+    from mcm_solarcheck.services.dsm_reference_roof import search_roof
+    with pytest.raises(ValueError):
+        search_roof(1_000_000,1_000_000,lambda _:pytest.fail('No reads for oversized plan'),(),())
+
+
+def test_whole_roof_example_outside_first_tile_and_other_saved_regions_remain_known(saved_roof):
+    from test_dsm_reference_modules import half_cell_scene
+    from mcm_solarcheck.vision.polygon_geometry import convex_polygon_iou
+    source,value,dsm,_,_=saved_roof
+    target=half_cell_scene(cols=16)[3][13]
+    window=(2000,0,728,360)
+    region=pv.make_region(value,OrthophotoPVWindowResult((),window,'synthetic-only'))
+    region=pv.manual_module_outline(value,region,target)
+    region['entries'][0]['status']='outline_ok'
+    regions,_=pv.load_module_review(value);key=pv.region_key(window);regions[key]=region
+    pv.save_module_review(value,regions,key)
+    before=(value.folder/pv.STATE).read_bytes()
+    output,record=run((source,value,dsm,key,region['entries'][0]['module_id']),whole_rgb=True)
+    assert record['counts']==dict(candidate_outlines=47,additional_vs_saved=46,reference_excluded=True)
+    assert all(convex_polygon_iou(p['polygon_px'],target)<.2 for p in record['proposals'])
+    assert service.read_result(value,output)==record and (value.folder/pv.STATE).read_bytes()==before
+
+
+def test_whole_roof_source_change_at_tile_boundary_prevents_publication(saved_roof):
+    _,value,dsm,_,_=saved_roof
+    touched=[]
+    def progress(done,total):
+        if not touched:
+            with dsm.open('ab') as stream:stream.write(b'generated-change')
+            touched.append(1)
+    with pytest.raises(ValueError,match='Quellen'):
+        run(saved_roof,whole_rgb=True,progress=progress)
+    assert not list(value.folder.glob('dsm-reference-*.LOCAL.json'))
+
+
+def test_whole_roof_dense_half_cell_layout_uses_smaller_windows_without_lowering_thresholds():
+    from test_dsm_reference_modules import half_cell_scene
+    from mcm_solarcheck.services.dsm_reference_roof import search_roof
+    from mcm_solarcheck.vision.polygon_geometry import convex_polygon_iou
+    rgb,z,valid,polygons=half_cell_scene(cols=11,rows=14)
+    windows=[]
+    def read(window):
+        x,y,w,h=window;windows.append(window)
+        return (rgb[y:y+h,x:x+w],z[y:y+h,x:x+w],valid[y:y+h,x:x+w],
+            (.02,0,350020+x*.02,0,-.02,5650000-y*.02),np.asarray(polygons[0])-[x,y])
+    before=[a.copy() for a in (rgb,z,valid)]
+    result,diagnostic,scope=search_roof(rgb.shape[1],rgb.shape[0],read,read((0,0,700,700)),polygons[0])
+    assert len(result)==153 and scope['tile_size']==1024 and scope['tiles_processed']==9
+    assert all(max(window[2:])<=1024 for window in windows)
+    assert all(max(convex_polygon_iou(p['polygon_px'],t) for p in result)>.9 for t in polygons[1:])
+    assert diagnostic['image_peaks']>2000 and all(np.array_equal(a,b) for a,b in zip(before,(rgb,z,valid)))
+
+
+def test_whole_roof_missing_dsm_extent_is_counted_unknown_not_claimed_covered(saved_roof):
+    _,value,dsm,_,_=saved_roof
+    with rasterio.open(dsm) as src:
+        meta=src.profile;z=src.read(1)[:,:500]
+    meta['width']=500
+    with rasterio.open(dsm,'w',**meta) as dst:
+        dst.write(z,1);dst.set_band_unit(1,'m')
+    output,record=run(saved_roof,whole_rgb=True)
+    assert record['scope']['tiles_without_support']>0
+    assert record['scope']['tiles_processed']==record['scope']['tiles_total']
+    assert all(max(x for x,_ in p['polygon_px'])<500 for p in record['proposals'])
+    assert record['coverage_verified'] is False and service.read_result(value,output)==record

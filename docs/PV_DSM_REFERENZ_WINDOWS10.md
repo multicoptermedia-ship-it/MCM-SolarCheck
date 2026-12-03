@@ -1,5 +1,9 @@
 # Module mit Beispielumriss und vorhandenem RGB-DSM suchen
 
+**03.12.2026 abends · Gesamtbild-Prüfung ergänzt.** Der kleine lokale Versuch liefert laut
+Nutzer23Vorschläge/18zusätzlich; ganze Module visuell besser, gespeicherter DSM-Bericht
+wie gespeichert wiedergeöffnet. Keine vollständige Erkennungs-/Qualitätsfreigabe.
+
 **02.12.2026 · PV-DSM-REFERENCE-01 · technisch implementierter Versuch, reale Abnahme offen.**
 
 Ein als passend gespeichertes ganzes Modul gibt Größe und Richtung vor. Das bereits vorhandene DSM liefert die örtliche Oberflächenneigung. SolarCheck sucht dazu passende RGB-Flächen und verlangt sichtbare Rahmen sowie passende geschätzte Oberflächenmaße. Dies ergänzt die bisherigen Erkennungsversuche ohne neues Training oder neue Photogrammetrie. [Aktueller Entwicklungsstand](AKTUELLER_ENTWICKLUNGSSTAND.md).
@@ -139,3 +143,68 @@ Eine fehlende Hälfte bleibt ungeklärt; bildlich ununterscheidbare Grenzen weit
 echtem Qt-Unterprozess bestanden, synthetische Sichtproben1200×780/900×650 lesbar.
 Das ist kein trainiertes neues KI-Modell und keine reale Erkennungsquote. Den nächsten
 lokalen Sichtbefund und ausschließlich die neuen Kennzahlen mitteilen.
+
+## Gesamtes Dach inklusive Schatten prüfen · WHOLE-ROOF-01
+
+Im bestehenden DSM-Fenster steht über „Ähnliche Module suchen“ eine Bereichswahl:
+**„Gesamtes RGB-Orthofoto abschnittsweise prüfen · gleiche Modulausrichtung“**.
+Der bisherige kleine Ausschnitt bleibt als Standard wählbar. Das neue Verfahren prüft
+das gesamte ausgewählte RGB-Orthofoto; es erzeugt keine automatische Dachmaske.
+Enthält die Datei weitere Dächer oder Gelände, gehört das ebenfalls zum Suchbereich.
+
+1. Gespeicherten RGB-/Thermal-Vergleich und denselben PV-Ausschnitt öffnen. Das bereits
+   als passend gespeicherte **ganze** Beispielmodul auswählen.
+2. „Mit Referenzmodul und vorhandenem DSM suchen“ öffnen, dasselbe bestehende RGB-DSM
+   wählen und dessen Höheneinheit Meter angeben.
+3. Die neue Gesamtbild-Option wählen und einmal „Ähnliche Module suchen“ anklicken.
+   „Abschnitt … von … geprüft“ zeigt den Fortschritt. „Suche abbrechen“ beendet den
+   eigenen Prozess. Nach Abbruch ist ein neuer Start möglich; halbe Ergebnisdateien
+   werden nicht als fertiger Versuch veröffentlicht. Höchstens15Minuten pro Lauf.
+4. Nach Abschluss zunächst die Übersicht ansehen. Auswahl eines Vorschlags lädt seine
+   Umgebung aus begrenzten Originalpixeln. „Alle … Vorschläge anzeigen“ kehrt zur
+   Gesamtübersicht zurück. Deren Zoom vergrößert die verkleinerte Darstellung; für
+   feine Details einen Vorschlag in der Nähe auswählen bzw. das Original-TIFF ansehen.
+5. Helle Bereiche, Schattenränder, dunkle Flächen, Aufbauten und äußere Modulreihen
+   vergleichen. Auf geteilte, verschmolzene, doppelte und fehlende Umrisse achten.
+   Danach „Kennzahlen kopieren“ als Text mitteilen, Ergebnis schließen und über
+   „Gespeicherten DSM-Versuch öffnen“ ohne erneute Suche wieder aufrufen.
+
+Das Referenzmodul wird einmal aus dem unveränderten ursprünglichen Ausschnitt
+kalibriert. Danach werden native512/1024/2048Pixel-Fenster abhängig von seiner
+Pixelgröße mit mindestens50Prozent Überlappung gelesen. Auch eine Referenz außerhalb
+des gerade gelesenen Abschnitts bleibt dieselbe Referenz. Innenränder benötigen
+echte Umgebung; globale räumliche Dublettenprüfung führt mehrfach gesehene Vorschläge
+zusammen, ohne deren Bildähnlichkeit zu erhöhen. Gespeicherte Umrisse aus allen
+Ausschnitten werden bei der zusätzlichen Vorschlagszahl berücksichtigt. Keine
+automatische Verschmelzung ihrer IDs oder Übernahme in die Modulprüfung.
+
+Rahmen-/DSM-/Größen- und Ganzmodulprüfung behalten ihre Schwellen. Die Schatten werden
+nicht entfernt und die Originalbilder nicht normalisiert oder überschrieben. Ein
+unkenntlicher Rahmen oder fehlendes DSM kann echte Module zurückhalten. Unterschiedliche
+Modultypen/-richtungen benötigen später eigene Beispiele; ein einziges Beispiel
+bestätigt keine Gesamtanlage. Es wird keine neue Photogrammetrie oder KI-Trainingsrunde
+gestartet. Bestehende RGB-/Thermal-/DSM-Dateien bleiben erhalten.
+
+Die native Verarbeitung lädt nie das ganze Orthofoto auf einmal. Maximal1024Abschnitte,
+2000Endvorschläge und15Minuten begrenzen diesen CPU-Versuch. Bei ausgeschöpftem Budget
+wird kein fertiger Teilbericht als Gesamtergebnis veröffentlicht. Die Übersicht ist
+auf maximal2048Pixel pro Achse begrenzt; das Auswahldetail liest maximal2048²Originalpixel.
+
+Im teilbaren Text ergänzt `scope` ausschließlich feste Zähler:
+`kind=whole_rgb`, `tiles_total`, `tiles_processed`, `tiles_without_support`,
+`tile_edge_discarded`, `cross_tile_duplicates`. Abschnitte ohne RGB-/DSM-Stützung
+bleiben unbekannt. Der Zähler erfasst vollständig ungestützte Abschnitte; einzelne
+Löcher innerhalb sonst gestützter Abschnitte werden dadurch nicht vollständig beschrieben.
+Geprüfte Abschnitte bedeuten **keine bestätigte vollständige
+Modulerkennung oder Thermalabdeckung**. Mehrfach gelesene Pixel sind keine unabhängigen
+Beobachtungen. Lokale Berichte enthalten zusätzlich Geometrie/Quellbezug und bleiben lokal.
+
+[Synthetische Belege](evidence/pv-dsm-whole-roof-synthetic-2026-12-03.json):47von47weiteren
+Modulen über5Abschnitte;46von46gestützten bei Abdunklung/einem DSM-Loch;153von153weiteren
+Modulen eines dichten154erFelds über9Abschnitte. Derselbe dichte Einzelblock überschritt
+zuvor das kleine Suchbudget.175gezielte Tests einschließlich15neuer Fälle bestanden:
+Grenzen, Referenz außerhalb erster Kachel, bestehende Regionen, Quellen unverändert,
+Abbruch→Neustart→Speichern→Wiederöffnung, fehlende DSM-Ausdehnung, manipulierter Scope,
+echter Qt-Prozess/Fortschritt/Fehler und native Detailauswahl. Sichtproben1200×780/900×650
+mit erreichbaren Knöpfen geprüft. Dies belegt die Technik an erzeugten Bildern;
+natürliche Schattenrobustheit und reale Gesamtdacherkennung sind noch offen.

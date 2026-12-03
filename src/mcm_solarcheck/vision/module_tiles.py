@@ -29,7 +29,7 @@ def tile_plan(width,height,*,sizes=(1024,512),maximum_tiles=4096):
     if (type(width) is not int or type(height) is not int or min(width,height)<1
             or max(width,height)>1_000_000 or type(sizes) is not tuple
             or not sizes or len(set(sizes))!=len(sizes)
-            or any(type(s) is not int or s not in (256,512,1024) for s in sizes)
+            or any(type(s) is not int or s not in (256,512,1024,2048) for s in sizes)
             or type(maximum_tiles) is not int or not 1<=maximum_tiles<=4096):
         raise ValueError('Bounded native image dimensions and explicit tile scales required')
     def positions(length,size):

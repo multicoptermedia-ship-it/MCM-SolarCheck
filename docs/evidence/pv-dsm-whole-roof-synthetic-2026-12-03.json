@@ -1,0 +1,113 @@
+{
+  "check": "solarcheck-dsm-whole-roof-synthetic-1",
+  "synthetic_only": true,
+  "cases": [
+    {
+      "case": "whole_roof",
+      "whole_examples": 1,
+      "expected_other_supported_modules": 47,
+      "candidates": 47,
+      "matched": 47,
+      "additional": 0,
+      "missing": 0,
+      "scope": {
+        "kind": "whole_rgb",
+        "tile_size": 1024,
+        "overlap_fraction": 0.5,
+        "tiles_total": 5,
+        "tiles_processed": 5,
+        "tiles_without_support": 0,
+        "tile_edge_discarded": 9,
+        "cross_tile_duplicates": 21
+      },
+      "image_peaks": 1388,
+      "reference_excluded": true,
+      "maximum_read_window": 1024,
+      "source_pixels_modified": false,
+      "fixed_single_window_failure": null
+    },
+    {
+      "case": "shadow_and_dsm_hole",
+      "whole_examples": 1,
+      "expected_other_supported_modules": 46,
+      "candidates": 46,
+      "matched": 46,
+      "additional": 0,
+      "missing": 0,
+      "scope": {
+        "kind": "whole_rgb",
+        "tile_size": 1024,
+        "overlap_fraction": 0.5,
+        "tiles_total": 5,
+        "tiles_processed": 5,
+        "tiles_without_support": 0,
+        "tile_edge_discarded": 9,
+        "cross_tile_duplicates": 21
+      },
+      "image_peaks": 1179,
+      "reference_excluded": true,
+      "maximum_read_window": 1024,
+      "source_pixels_modified": false,
+      "fixed_single_window_failure": null
+    },
+    {
+      "case": "dense",
+      "whole_examples": 1,
+      "expected_other_supported_modules": 153,
+      "candidates": 153,
+      "matched": 153,
+      "additional": 0,
+      "missing": 0,
+      "scope": {
+        "kind": "whole_rgb",
+        "tile_size": 1024,
+        "overlap_fraction": 0.5,
+        "tiles_total": 9,
+        "tiles_processed": 9,
+        "tiles_without_support": 0,
+        "tile_edge_discarded": 52,
+        "cross_tile_duplicates": 210
+      },
+      "image_peaks": 8531,
+      "reference_excluded": true,
+      "maximum_read_window": 1024,
+      "source_pixels_modified": false,
+      "fixed_single_window_failure": "SEARCH_BUDGET"
+    }
+  ],
+  "source_sha256": {
+    "src/mcm_solarcheck/services/dsm_reference_roof.py": "7b18b912caf53298f0d30fa5a079b295f8d3d26c1cd77a9929e2933f14a1c217",
+    "src/mcm_solarcheck/services/dsm_reference_comparison.py": "f16a355bd6b10e09cdc8c966de03d4f6ab23a4e80d9caa24268f289678c7c5d7",
+    "src/mcm_solarcheck/vision/dsm_reference_modules.py": "4e9a01be95a2b9e97d70d062f022341c07950098d12ad347884bdd4a4fb3abe2",
+    "src/mcm_solarcheck/vision/module_tiles.py": "3fbd8fff32b7dab61060d8c21c6fb240732f204a3b5b0e992989c493774a7ae8",
+    "src/mcm_solarcheck/gui/dsm_reference_comparison.py": "ddd87aeb7c84436f35b369b7bf20c9f7e9ecc378ec40526dd4560c8bcd2920be",
+    "scripts/MCM_SolarCheck_DSM_REFERENZ.py": "e209f82b45147263c7db8b0c181a99cf3932df6581e298588c971f3fe56b12d2"
+  },
+  "ui_views": [
+    {
+      "size": [
+        1200,
+        780
+      ],
+      "buttons_inside": true
+    },
+    {
+      "size": [
+        900,
+        650
+      ],
+      "buttons_inside": true
+    }
+  ],
+  "customer_images_read": false,
+  "training_started": false,
+  "model_updated": false,
+  "coverage_verified": false,
+  "accuracy_verified": false,
+  "georeferencing_verified": false,
+  "temperature_verified": false,
+  "pair_registered": false,
+  "automatically_accepted": false,
+  "production_approved": false,
+  "notice": "Synthetic native-window engineering checks only. One reference and unchanged thresholds; no natural roof accuracy, shadow robustness or complete coverage approval."
+}

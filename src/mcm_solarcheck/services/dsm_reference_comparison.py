@@ -53,7 +53,12 @@ def _reference(comparison, key, module_id):
     return region, seed
 
 
-def _read_inputs(rgb_path, dsm_path, window, seed, height_unit):
+def _saved_polygons(comparison, region, whole_rgb):
+    regions = pv.load_module_review(comparison)[0].values() if whole_rgb else (region,)
+    return [entry['proposal']['rgb_polygon_px'] for item in regions for entry in pv.active_entries(item)]
+
+
+def _read_inputs(rgb_path, dsm_path, window, seed, height_unit, *, allow_empty=False):
     """Use GDAL resampling of an existing height raster, not photogrammetry."""
     if height_unit != 'm':
         raise SearchFailure('HEIGHT_UNIT')
@@ -90,6 +95,10 @@ def _read_inputs(rgb_path, dsm_path, window, seed, height_unit):
         low = np.maximum(0, np.floor(xy.min(0)).astype(int)-2)
         high = np.minimum([dsm.width, dsm.height], np.ceil(xy.max(0)).astype(int)+2)
         extent = high-low
+        if np.any(extent <= 0) and allow_empty:
+            return (np.ascontiguousarray(np.moveaxis(channels,0,-1)),
+                np.full((height,width),np.nan,np.float32),np.zeros((height,width),bool),
+                tuple(transform)[:6],polygon)
         if np.any(extent <= 0) or np.any(extent > 4096) or np.prod(extent) > 8_000_000:
             raise SearchFailure('DSM_WINDOW')
         dsm_window = Window(*low, *extent)
@@ -116,8 +125,10 @@ def _read_inputs(rgb_path, dsm_path, window, seed, height_unit):
 
 
 def compare_saved_region(source, dsm_path, key, module_id, *, height_unit, run_token,
-                         should_cancel=lambda: False):
+                         should_cancel=lambda: False, whole_rgb=False, progress=lambda done,total: None):
     """Publish a separate completed experiment only; preserve all saved decisions."""
+    if type(whole_rgb) is not bool:
+        raise SearchFailure('RGB_WINDOW')
     if not isinstance(run_token, str) or not re.fullmatch('[a-f0-9]{32}', run_token):
         raise SearchFailure('RUN_TOKEN')
     _cancel(should_cancel)
@@ -137,13 +148,25 @@ def compare_saved_region(source, dsm_path, key, module_id, *, height_unit, run_t
     _cancel(should_cancel)
     rgb, heights, valid, transform, polygon = _read_inputs(comparison.rgb_path, dsm_path,
         tuple(region['window']), seed, height_unit)
-    discoveries, diagnostics = detect_from_reference(rgb, heights, valid, transform, polygon,
-        should_cancel=should_cancel)
-    col, row, _, _ = region['window']
-    proposals = [dict(polygon_px=[[x+col, y+row] for x, y in d.polygon_px],
-                      similarity=d.confidence, boundary_review_required=(i in diagnostics['boundary_ambiguous_indices']))
-                 for i,d in enumerate(discoveries)]
-    existing = [e['proposal']['rgb_polygon_px'] for e in pv.active_entries(region)]
+    scope = None
+    result_window = region['window']
+    if whole_rgb:
+        from .dsm_reference_roof import search_roof
+        with rasterio.open(comparison.rgb_path) as dataset:
+            width,height = dataset.width,dataset.height
+        result_window = [0,0,width,height]
+        proposals,diagnostics,scope = search_roof(width,height,
+            lambda window: _read_inputs(comparison.rgb_path,dsm_path,window,seed,height_unit,allow_empty=True),
+            (rgb,heights,valid,transform,polygon),seed['proposal']['rgb_polygon_px'],
+            should_cancel=should_cancel,progress=progress)
+    else:
+        discoveries, diagnostics = detect_from_reference(rgb, heights, valid, transform, polygon,
+            should_cancel=should_cancel)
+        col, row, _, _ = region['window']
+        proposals = [dict(polygon_px=[[x+col, y+row] for x, y in d.polygon_px],
+                          similarity=d.confidence, boundary_review_required=(i in diagnostics['boundary_ambiguous_indices']))
+                     for i,d in enumerate(discoveries)]
+    existing = _saved_polygons(comparison,region,whole_rgb)
     additional = sum(not any(convex_polygon_iou(p['polygon_px'], old) > .5
                              for old in existing) for p in proposals)
     _cancel(should_cancel)
@@ -158,10 +181,15 @@ def compare_saved_region(source, dsm_path, key, module_id, *, height_unit, run_t
         runtime=dict(numpy=np.__version__, opencv=cv2.__version__, rasterio=rasterio.__version__),
         fingerprints=comparison.fingerprints, review_sha256=review_hash,
         dsm_path=str(dsm_path), dsm_sha256=dsm_hash, height_unit='m', region_key=key,
-        window=region['window'], reference_id=module_id,
+        window=result_window, reference_id=module_id,
         reference_polygon_px=[list(p) for p in seed['proposal']['rgb_polygon_px']], proposals=proposals,
         diagnostics=diagnostics, counts=dict(candidate_outlines=len(proposals),
             additional_vs_saved=additional, reference_excluded=True), **{f: False for f in FLAGS})
+    if scope is not None:
+        record['scope'] = scope
+        for name,path in (('roof',code.with_name('dsm_reference_roof.py')),
+                          ('tiles',code.parents[1]/'vision/module_tiles.py')):
+            record['source_sha256'][name] = sha256(path.read_bytes()).hexdigest()
     record['report_sha256'] = _seal(record)
     _cancel(should_cancel)
     target = comparison.folder/f'dsm-reference-{run_token}.LOCAL.json'
@@ -194,9 +222,10 @@ def read_result(comparison, path):
             or any(record.get(f) is not False for f in FLAGS)
             or record.get('height_unit') != 'm'):
         raise ValueError('DSM-Bericht passt nicht zur unvollstaendigen Vorschau.')
+    scope = record.get('scope')
     code_hashes = record.get('source_sha256')
     if (not isinstance(record.get('run_id'), str) or not re.fullmatch('[a-f0-9]{32}', record['run_id'])
-            or not isinstance(code_hashes, dict) or set(code_hashes) != {'adapter', 'detector'}
+            or not isinstance(code_hashes, dict) or set(code_hashes) != ({'adapter','detector','roof','tiles'} if scope is not None else {'adapter','detector'})
             or any(not isinstance(v, str) or not re.fullmatch('[a-f0-9]{64}', v) for v in code_hashes.values())
             or not isinstance(record.get('runtime'), dict)
             or set(record['runtime']) != {'numpy', 'opencv', 'rasterio'}
@@ -204,8 +233,24 @@ def read_result(comparison, path):
         raise ValueError('DSM-Bericht ohne gueltige Quell-/Laufzuordnung.')
     pv._ready(comparison)
     region, seed = _reference(comparison, record['region_key'], record['reference_id'])
+    expected_window = region['window']
+    limit = 2000
+    if scope is not None:
+        from .dsm_reference_roof import roof_scope, SCOPE_KEYS, MAX_TILES
+        with rasterio.open(comparison.rgb_path) as dataset:
+            expected_window = [0,0,dataset.width,dataset.height]
+        _, expected_scope = roof_scope(*expected_window[2:],seed['proposal']['rgb_polygon_px'])
+        if (not isinstance(scope,dict) or set(scope)!=SCOPE_KEYS
+                or any(scope.get(k)!=expected_scope[k] for k in ('kind','tile_size','overlap_fraction','tiles_total'))
+                or any(type(scope[k]) is not int or not 0<=scope[k]<=2000*MAX_TILES
+                       for k in SCOPE_KEYS-{'kind','overlap_fraction'})
+                or scope['tiles_processed']!=scope['tiles_total']
+                or scope['tiles_without_support']>scope['tiles_total']
+                or scope['cross_tile_duplicates']>20_000):
+            raise ValueError('Unvollstaendiger oder ungueltiger Gesamtbildversuch.')
+        limit *= MAX_TILES
     if (record.get('review_sha256') != pv.module_review_fingerprint(comparison)
-            or record.get('window') != region['window']
+            or record.get('window') != expected_window
             or not np.array_equal(record.get('reference_polygon_px'), seed['proposal']['rgb_polygon_px'])
             or _digest(_local(record['dsm_path']), lambda: False)[0] != record.get('dsm_sha256')):
         raise ValueError('DSM, RGB oder gespeicherte Modulpruefung seit dem Versuch veraendert.')
@@ -213,14 +258,14 @@ def read_result(comparison, path):
     if not isinstance(proposals, list) or len(proposals) > 2000:
         raise ValueError('Ungueltige begrenzte DSM-Vorschlaege.')
     from ..vision.dsm_reference_modules import _quad
-    col, row, width, height = region['window']
+    col, row, width, height = expected_window
     for item in proposals:
         _quad(np.asarray(item['polygon_px'])-[col, row], (height, width))
         score = item['similarity']
         if (type(score) not in (int, float) or not math.isfinite(score) or not 0 <= score <= 1
                 or convex_polygon_iou(item['polygon_px'], record['reference_polygon_px']) > .5):
             raise ValueError('Ungueltige DSM-Vorschlagszuordnung.')
-    existing = [e['proposal']['rgb_polygon_px'] for e in pv.active_entries(region)]
+    existing = _saved_polygons(comparison,region,scope is not None)
     expected = dict(candidate_outlines=len(proposals), additional_vs_saved=sum(not any(
         convex_polygon_iou(p['polygon_px'], old) > .5 for old in existing) for p in proposals),
         reference_excluded=True)
@@ -228,16 +273,16 @@ def read_result(comparison, path):
     if not isinstance(diagnostic, dict):
         raise ValueError('Ungueltige DSM-Diagnose.')
     rejections = diagnostic.get('rejected')
-    if (type(diagnostic.get('image_peaks')) is not int or not 0 <= diagnostic['image_peaks'] <= 2000
+    if (type(diagnostic.get('image_peaks')) is not int or not 0 <= diagnostic['image_peaks'] <= limit
             or diagnostic.get('template_variants') != 9 or not isinstance(rejections, dict)
             or set(rejections) != set(REJECTIONS)
-            or any(type(rejections[k]) is not int or not 0 <= rejections[k] <= 2000 for k in REJECTIONS)):
+            or any(type(rejections[k]) is not int or not 0 <= rejections[k] <= limit for k in REJECTIONS)):
         raise ValueError('Ungueltige feste DSM-Zaehler.')
     searches = diagnostic.get('search_counts')
     if searches is not None and (type(diagnostic.get('frame_search_supported')) is not bool
             or not isinstance(searches, dict)
             or set(searches) != {'appearance_peaks', 'frame_peaks'}
-            or any(type(v) is not int or not 0 <= v <= 2000 for v in searches.values())
+            or any(type(v) is not int or not 0 <= v <= limit for v in searches.values())
             or sum(searches.values()) != diagnostic['image_peaks']):
         raise ValueError('Ungueltige feste DSM-Suchzaehler.')
     whole = diagnostic.get('whole_module_selection')
@@ -246,7 +291,7 @@ def read_result(comparison, path):
         if (not isinstance(whole,dict)
                 or set(whole) != {'profiles_available','overlap_suppressed','ambiguous_outlines'}
                 or type(whole['profiles_available']) is not bool
-                or any(type(whole[k]) is not int or not 0 <= whole[k] <= 2000
+                or any(type(whole[k]) is not int or not 0 <= whole[k] <= limit
                        for k in ('overlap_suppressed','ambiguous_outlines'))
                 or not isinstance(indices,list) or any(type(i) is not int or not 0 <= i < len(proposals) for i in indices)
                 or indices != sorted(set(indices)) or whole['ambiguous_outlines'] != len(indices)
@@ -282,4 +327,7 @@ def shareable_counts(record):
         result['whole_module_selection'] = dict(profiles_available=whole['profiles_available'] is True,
             overlap_suppressed=int(whole['overlap_suppressed']),
             ambiguous_outlines=int(whole['ambiguous_outlines']))
+    if record.get('scope') is not None:
+        result['scope'] = {k:record['scope'][k] for k in ('kind','tiles_total','tiles_processed',
+            'tiles_without_support','tile_edge_discarded','cross_tile_duplicates')}
     return result

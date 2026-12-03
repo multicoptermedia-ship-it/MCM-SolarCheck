@@ -5,6 +5,8 @@ All inputs are bounded, already aligned copies; all outputs remain proposals.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import math
 from ..services.dsm_reference_failure import SearchFailure
 import cv2
@@ -140,22 +142,25 @@ def _templates(gray, polygon):
             yield image, support, tuple(map(tuple, poly))
 
 
-def _frame_pixels(gray, reference, should_cancel):
-    """Use a standard morphological band-pass tuned to visible reference rails.
+def _frame_image(gray, kernel):
+    if kernel is None:
+        return np.zeros_like(gray)
+    ridges = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, np.ones((kernel,kernel), np.uint8))
+    return cv2.morphologyEx(ridges, cv2.MORPH_OPEN, np.ones((3,3), np.uint8))
 
-    Remove thin cell wires (3x3 opening) and broad bright panel patches (white
-    top-hat). Choose the smallest fixed opening that preserves all four native
-    reference rails. This is a RAM search representation, never source editing.
-    """
+
+def _frame_kernel(gray, reference, should_cancel):
     for size in (5, 7, 9, 11, 15):
         if should_cancel():
             raise KeyboardInterrupt
-        ridges = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, np.ones((size,size), np.uint8))
-        ridges = cv2.morphologyEx(ridges, cv2.MORPH_OPEN, np.ones((3,3), np.uint8))
-        if _rails(ridges, reference):
-            return ridges
-    # Appearance search stays available for very thin/weak unsupported ridges.
-    return np.zeros_like(gray)
+        if _rails(_frame_image(gray, size), reference):
+            return size
+    return None
+
+
+def _frame_pixels(gray, reference, should_cancel):
+    """Standard morphological band-pass tuned to visible reference rails."""
+    return _frame_image(gray, _frame_kernel(gray, reference, should_cancel))
 
 
 def _frame_response(gray, polygon, shape):
@@ -229,7 +234,20 @@ def _profile_similarity(sample, examples):
     return max(scores) if scores else None
 
 
-def _whole_module_selection(gray, candidates, reference, size, valid_pixels, should_cancel):
+def _reference_profiles(gray, ref, size, valid_pixels):
+    ref = np.asarray(ref,float)
+    ends = (1,3) if size[0]>=size[1] else (0,2)
+    outer = [_boundary_profile(gray,ref[i],ref[(i+1)%4],ref.mean(0),valid_pixels) for i in ends]
+    if ends == (1,3):
+        a,b = (ref[0]+ref[1])/2,(ref[2]+ref[3])/2
+    else:
+        a,b = (ref[1]+ref[2])/2,(ref[3]+ref[0])/2
+    inner = [_boundary_profile(gray,a,b,ref.mean(0),valid_pixels,inward=d) for d in (True,False)]
+    return dict(ends=ends,outer=outer,inner=inner,
+        available=all(x is not None and np.ptp(x)>10 for x in outer+inner))
+
+
+def _whole_module_selection(gray, candidates, reference, size, valid_pixels, should_cancel, *, profiles=None):
     """Suppress half-period hypotheses using complete reference end profiles.
 
     Dimensions stay fixed to the whole example. No adjacent boxes are joined,
@@ -246,17 +264,8 @@ def _whole_module_selection(gray, candidates, reference, size, valid_pixels, sho
             duplicates+=1
         else:
             representatives.append(item)
-    ref=np.asarray(reference,float)
-    # The two ends across the physical LONG module direction. Profile normals
-    # face into the panel, so opposite ends have comparable local coordinates.
-    ends=(1,3) if size[0]>=size[1] else (0,2)
-    outer=[_boundary_profile(gray,ref[i],ref[(i+1)%4],ref.mean(0),valid_pixels) for i in ends]
-    if ends==(1,3):
-        a,b=(ref[0]+ref[1])/2,(ref[2]+ref[3])/2
-    else:
-        a,b=(ref[1]+ref[2])/2,(ref[3]+ref[0])/2
-    inner=[_boundary_profile(gray,a,b,ref.mean(0),valid_pixels,inward=direction) for direction in (True,False)]
-    available=all(x is not None and np.ptp(x)>10 for x in outer+inner)
+    profiles = profiles if profiles is not None else _reference_profiles(gray,reference,size,valid_pixels)
+    ends,outer,inner,available = (profiles[k] for k in ('ends','outer','inner','available'))
     ranked=[]
     for item in representatives:
         if should_cancel():raise KeyboardInterrupt
@@ -297,14 +306,7 @@ def _whole_module_selection(gray, candidates, reference, size, valid_pixels, sho
         ambiguous_outlines=len(uncertain)),sorted(uncertain)
 
 
-def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
-                          *, should_cancel=lambda: False, minimum_similarity=.65):
-    """Search nine reference sizes, then require RGB rails and DSM size agreement.
-
-    This is reference-assisted, not zero-shot AI. Correlation is not probability;
-    the reference is excluded from returned discoveries. Orientation is local to
-    the example group. Cancellation/budget exhaustion publish no partial result.
-    """
+def _validate_arrays(rgb, elevation, valid_pixels, transform, minimum_similarity):
     if (not isinstance(rgb, np.ndarray) or rgb.dtype != np.uint8 or rgb.ndim != 3
             or rgb.shape[2] != 3 or max(rgb.shape[:2]) > 2048
             or not isinstance(elevation, np.ndarray) or elevation.shape != rgb.shape[:2]
@@ -314,21 +316,63 @@ def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
             or not np.isfinite(transform).all() or abs(transform[0]*transform[4]-transform[1]*transform[3]) < 1e-12
             or not .5 <= minimum_similarity <= .95):
         raise SearchFailure('INPUT_ARRAYS')
+
+
+@dataclass(frozen=True)
+class ReferenceContext:
+    size: tuple
+    residual: float
+    templates: tuple
+    profiles: dict
+    kernel: int | None
+    metric: tuple
+
+
+def prepare_reference(rgb, elevation, valid_pixels, transform, reference, *, should_cancel=lambda: False):
+    """Calibrate once from the unchanged, supported whole example, never a new tile."""
+    _validate_arrays(rgb,elevation,valid_pixels,transform,.65)
     if should_cancel():
         raise KeyboardInterrupt
-    ref = _quad(reference, rgb.shape[:2])
-    valid_pixels = valid_pixels & np.isfinite(elevation)
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    size, residual = surface_size(ref, elevation, valid_pixels, transform)
-    if not _rails(gray, ref):
+    ref = _quad(reference,rgb.shape[:2])
+    valid = valid_pixels & np.isfinite(elevation)
+    gray = cv2.cvtColor(rgb,cv2.COLOR_RGB2GRAY)
+    size,residual = surface_size(ref,elevation,valid,transform)
+    if not _rails(gray,ref):
         raise SearchFailure('REFERENCE_FRAME')
-    frame_gray = _frame_pixels(gray, ref, should_cancel)
-    frame_supported = bool(np.any(frame_gray))
+    templates = tuple(_templates(gray,ref))
+    if any(np.std(image[mask>0])<8 for image,mask,_ in templates):
+        raise SearchFailure('REFERENCE_TEXTURE')
+    return ReferenceContext(size,residual,templates,_reference_profiles(gray,ref,size,valid),
+        _frame_kernel(gray,ref,should_cancel),tuple(transform[i] for i in (0,1,3,4)))
+
+
+def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
+                          *, should_cancel=lambda: False, minimum_similarity=.65, prepared=None):
+    """Search nine reference sizes, then require RGB rails and DSM size agreement.
+
+    This is reference-assisted, not zero-shot AI. Correlation is not probability;
+    the reference is excluded from returned discoveries. Orientation is local to
+    the example group. Cancellation/budget exhaustion publish no partial result.
+    """
+    _validate_arrays(rgb,elevation,valid_pixels,transform,minimum_similarity)
+    if should_cancel():
+        raise KeyboardInterrupt
+    context = prepared if prepared is not None else prepare_reference(
+        rgb,elevation,valid_pixels,transform,reference,should_cancel=should_cancel)
+    if (not isinstance(context,ReferenceContext)
+            or context.metric != tuple(transform[i] for i in (0,1,3,4))):
+        raise SearchFailure('INPUT_ARRAYS')
+    ref = np.asarray(reference,float)
+    valid_pixels = valid_pixels & np.isfinite(elevation)
+    gray = cv2.cvtColor(rgb,cv2.COLOR_RGB2GRAY)
+    size,residual = context.size,context.residual
+    frame_gray = _frame_image(gray,context.kernel)
+    frame_supported = context.kernel is not None
     candidates = []
     rejected = dict(nodata=0, frame=0, surface=0, reference=0, duplicates=0)
     peaks = 0
     search_counts = dict(appearance_peaks=0, frame_peaks=0)
-    for image, mask, polygon in _templates(gray, ref):
+    for image, mask, polygon in context.templates:
         if should_cancel():
             raise KeyboardInterrupt
         if image.shape[0] > gray.shape[0] or image.shape[1] > gray.shape[1]:
@@ -374,7 +418,7 @@ def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
                     continue
                 candidates.append(ModuleDetection(p, float(np.clip(similarity[y, x], 0, 1))))
     kept, duplicates, whole, ambiguous = _whole_module_selection(
-        gray,candidates,ref,size,valid_pixels,should_cancel)
+        gray,candidates,ref,size,valid_pixels,should_cancel,profiles=context.profiles)
     rejected['duplicates'] += duplicates
     if should_cancel():
         raise KeyboardInterrupt

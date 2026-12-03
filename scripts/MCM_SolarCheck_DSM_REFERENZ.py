@@ -19,6 +19,7 @@ def main(argv=None):
     parser.add_argument('--reference', required=True)
     parser.add_argument('--height-unit', choices=('m',), required=True)
     parser.add_argument('--run-token', required=True)
+    parser.add_argument('--whole-rgb', action='store_true')
     args = parser.parse_args(argv)
     from mcm_solarcheck.services.dsm_reference_failure import SearchFailure, failure_record
     stage = 'DEPENDENCIES'
@@ -28,7 +29,8 @@ def main(argv=None):
         from mcm_solarcheck.services.dsm_reference_comparison import compare_saved_region
         stage = 'SEARCH'
         compare_saved_region(args.source, args.dsm, args.region, args.reference,
-            height_unit=args.height_unit, run_token=args.run_token)
+            height_unit=args.height_unit, run_token=args.run_token, whole_rgb=args.whole_rgb,
+            progress=lambda done,total: print(f'DSM_PROGRESS {done} {total}',flush=True))
         return 0
     except Exception as error:
         code = (error.code if isinstance(error, SearchFailure) else

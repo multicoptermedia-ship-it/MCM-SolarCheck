@@ -296,3 +296,74 @@ def test_ambiguous_internal_dividers_are_explicit_in_selection_labels_and_copied
     assert shared['whole_module_selection']['ambiguous_outlines']==len(indices)
     assert 'boundary_ambiguous_indices' not in shared
     dialog.close()
+
+
+from test_dsm_reference_comparison import saved_roof
+
+
+def test_real_whole_roof_worker_native_detail_overview_and_reopen(saved_roof,qapp,monkeypatch):
+    _,value,dsm,key,identity = saved_roof
+    before=(value.folder/pv.STATE).read_bytes()
+    dialog=DSMReferenceDialog(value,key,identity)
+    dialog.resize(1200,780);dialog.show()
+    dialog.dsm.setText(str(dsm));dialog.units.setCurrentIndex(1);dialog.scope.setCurrentIndex(1)
+    dialog.run.click()
+    assert not dialog.scope.isEnabled()
+    deadline=time.monotonic()+90
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20);qapp.processEvents()
+    assert dialog.process is None and dialog.report is not None,dialog.status.text()
+    assert dialog.report['counts']['candidate_outlines']==47
+    assert dialog.report['scope']['tiles_processed']==5
+    assert dialog.scope.isEnabled() and dialog.whole_display
+    assert dialog.view.window==[0,0,2728,360] and dialog.view.base.width()==2048
+    dialog.selection.setCurrentIndex(dialog.selection.count()-1);qapp.processEvents()
+    assert max(dialog.view.window[2:])<=2048 and dialog.view.window[0]>0
+    assert dialog.view.base.width()==dialog.view.window[2]
+    dialog.overview_button.click();qapp.processEvents()
+    assert dialog.view.window==[0,0,2728,360] and dialog.view.overview
+    dialog.copy.click();shared=json.loads(qapp.clipboard().text())
+    assert shared['scope']['tiles_processed']==5 and str(dsm) not in qapp.clipboard().text()
+    output=value.folder/f"dsm-reference-{dialog.report['run_id']}.LOCAL.json"
+    dialog.close()
+    monkeypatch.setattr(service,'_read_inputs',lambda *a,**k:pytest.fail('Reopen must not search'))
+    again=DSMReferenceDialog(value,key,identity);again.show();again._load(output);qapp.processEvents()
+    assert again.report['counts']==shared['counts'] and again.view.window==[0,0,2728,360]
+    assert (value.folder/pv.STATE).read_bytes()==before
+    with value.rgb_path.open('ab') as stream:stream.write(b'generated-change')
+    again.selection.setCurrentIndex(again.selection.count()-1);qapp.processEvents()
+    assert again.view.base is None and 'verändert' in again.status.text()
+    again.close()
+
+
+def test_escape_kills_the_owned_whole_roof_worker_without_result(saved_roof,qapp):
+    _,value,dsm,key,identity=saved_roof
+    before=(value.folder/pv.STATE).read_bytes()
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show()
+    dialog.dsm.setText(str(dsm));dialog.units.setCurrentIndex(1);dialog.scope.setCurrentIndex(1)
+    dialog.run.click();target=dialog.pending
+    dialog.reject();qapp.processEvents()
+    assert dialog.process is None and not target.exists()
+    assert (value.folder/pv.STATE).read_bytes()==before
+
+
+def test_whole_roof_progress_then_failure_keeps_fixed_private_free_diagnosis(saved_roof,qapp):
+    _,value,dsm,key,identity=saved_roof
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show()
+    dialog.dsm.setText(str(dsm));dialog.units.setCurrentIndex(1);dialog.scope.setCurrentIndex(1)
+    original=dialog._progress;touched=[]
+    def progress():
+        original()
+        if b'DSM_PROGRESS 1 ' in dialog.output and not touched:
+            with dsm.open('ab') as stream:stream.write(b'generated-change')
+            touched.append(1)
+    dialog._progress=progress
+    dialog.run.click()
+    deadline=time.monotonic()+90
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20);qapp.processEvents()
+    assert touched and dialog.process is None and dialog.report is None,dialog.status.text()
+    dialog.copy.click();shared=qapp.clipboard().text()
+    assert json.loads(shared)['error_code']=='SOURCE_CHANGED'
+    assert str(dsm) not in shared and not list(value.folder.glob('dsm-reference-*.LOCAL.json'))
+    dialog.close()
