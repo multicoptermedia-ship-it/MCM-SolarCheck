@@ -228,6 +228,21 @@ def test_failure_protocol_rejects_extra_free_text():
     assert parse_failure(json.dumps(record)) == failure_record('WORKER_FAILURE')
 
 
+def test_current_run_diagnostic_never_serializes_unknown_failure_text_or_locations():
+    from mcm_solarcheck.services.dsm_reference_failure import run_failure
+    values=dict(scope='whole_rgb',processed_tiles=1,total_tiles=5,elapsed_seconds=3,
+        time_limit_seconds=900,previous_result_displayed=True)
+    record=run_failure('PRIVATE C:/customer/image.tif',**values)
+    text=json.dumps(record)
+    assert record['error_code']=='WORKER_FAILURE' and 'PRIVATE' not in text and 'customer' not in text
+    assert 'counts' not in record and record['result_loaded'] is False
+    assert all(record[k] is False for k in service.FLAGS)
+    for key in ('scope','elapsed_seconds'):
+        changed=dict(values);changed[key]='PRIVATE C:/customer/image.tif'
+        with pytest.raises(ValueError) as error:run_failure('SEARCH_TIMEOUT',**changed)
+        assert 'PRIVATE' not in str(error.value) and 'customer' not in str(error.value)
+
+
 @pytest.fixture
 def shape_reference(module_scene, tmp_path, monkeypatch):
     from test_dsm_reference_modules import textured_scene

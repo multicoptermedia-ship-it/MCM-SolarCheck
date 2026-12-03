@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import sys
+import time
 from uuid import uuid4
 
 import numpy as np
@@ -13,7 +14,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QFileDialog,
 
 from .thermal_partial_exceptions import ProblemLocationView
 from .orthophoto_pv_review import _rgb_pixels
-from ..services.dsm_reference_failure import parse_failure, MESSAGES
+from ..services.dsm_reference_failure import parse_failure, run_failure, MESSAGES
 from ..services import dsm_reference_comparison as service
 from ..services.orthophoto_layer_alignment import _rgb_band_indices
 from ..services.orthophoto_pv_modules import _rgb_valid_pixels
@@ -31,7 +32,12 @@ class DSMReferenceDialog(QDialog):
         self.pending = None
         self.cancelled = False
         self.output = b''
-        self.setWindowTitle('Mit Referenzmodul und vorhandenem DSM suchen')
+        self.cancel_code = None
+        self.started_at = None
+        self.run_scope = 'saved_region'
+        self.last_progress = (0,0)
+        self.time_limit = 300
+        self.setWindowTitle('DSM-Modulsuche – Ausschnitt / Gesamtbild')
         self.setWindowFlags(self.windowFlags() | Qt.WindowType.WindowMaximizeButtonHint)
         self.setSizeGripEnabled(True)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
@@ -59,6 +65,7 @@ class DSMReferenceDialog(QDialog):
         row.addWidget(browse)
         row.addWidget(self.units)
         layout.addLayout(row)
+        layout.addWidget(QLabel('Suchbereich für die nächste Suche'))
         self.scope = QComboBox()
         self.scope.setObjectName('dsm_reference_search_scope')
         self.scope.addItem('Gespeicherten Ausschnitt prüfen',False)
@@ -102,7 +109,7 @@ class DSMReferenceDialog(QDialog):
         layout.addWidget(close)
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
-        self.timer.timeout.connect(self._cancel)
+        self.timer.timeout.connect(self._timeout)
         self.region, self.seed = service._reference(comparison, key, module_id)
         with rasterio.open(comparison.rgb_path) as source:
             pixels, valid = _rgb_valid_pixels(source, _rgb_band_indices(source), Window(*self.region['window']))
@@ -175,7 +182,15 @@ class DSMReferenceDialog(QDialog):
         token = uuid4().hex
         self.pending = self.comparison.folder/f'dsm-reference-{token}.LOCAL.json'
         self.cancelled = False
+        self.cancel_code = None
+        self.started_at = time.monotonic()
+        self.run_scope = 'whole_rgb' if self.scope.currentData() else 'saved_region'
+        self.last_progress = (0,0)
+        self.time_limit = 900 if self.scope.currentData() else 300
         self.output = b''
+        self.copy.setEnabled(self.failure is not None)
+        if self.failure is not None:
+            self.copy.setText('Letzte Diagnose kopieren (ohne Bilder und Pfade)')
         self.process = QProcess(self)
         self.process.setStandardErrorFile(QProcess.nullDevice())
         self.process.finished.connect(self._done)
@@ -191,8 +206,10 @@ class DSMReferenceDialog(QDialog):
         self.run.setText('Suche abbrechen')
         self.open.setEnabled(False)
         self.scope.setEnabled(False)
-        self.timer.start((15 if self.scope.currentData() else 5)*60*1000)
-        self.status.setText('Lokale RGB-/DSM-Suche läuft. Bestehende Modulprüfung bleibt erhalten.')
+        self.timer.start(self.time_limit*1000)
+        area = 'Gesamtbild' if self.run_scope=='whole_rgb' else 'gespeicherter Ausschnitt'
+        self.status.setText(f'Suche läuft · Suchbereich: {area} · Zeitlimit: {self.time_limit//60} Minuten. '
+            'Ein zuvor geladenes Ergebnis gehört zum vorherigen Lauf.')
 
     def _progress(self):
         if self.process is None:
@@ -204,21 +221,43 @@ class DSMReferenceDialog(QDialog):
                     _,done,total = line.split()
                     done,total = int(done),int(total)
                     if 1<=done<=total<=1024:
+                        self.last_progress = done,total
                         self.status.setText(f'Abschnitt {done} von {total} geprüft. '
                             'Schatten und Quellen bleiben unverändert; Abschluss abwarten oder Suche abbrechen.')
                 except ValueError:
                     pass
 
-    def _cancel(self):
+    def _timeout(self):
+        self._cancel(reason='SEARCH_TIMEOUT')
+
+    def _cancel(self, *, reason='USER_CANCELLED'):
+        if self.process is None:
+            return
         self.cancelled = True
-        if self.process is not None:
-            self.process.kill()
+        self.cancel_code = self.cancel_code or reason
+        self.process.kill()
+
+    def _run_failure(self, code):
+        elapsed = 0 if self.started_at is None else min(86400,max(0,int(time.monotonic()-self.started_at)))
+        return run_failure(code,scope=self.run_scope,processed_tiles=self.last_progress[0],
+            total_tiles=self.last_progress[1],elapsed_seconds=elapsed,time_limit_seconds=self.time_limit,
+            previous_result_displayed=self.report is not None)
+
+    def _diagnose(self, code):
+        self.failure = self._run_failure(code)
+        code = self.failure['error_code']
+        self.copy.setText('Abbruchdiagnose kopieren (ohne Bilder und Pfade)')
+        self.copy.setEnabled(True)
+        old = 'Das vorherige Ergebnis bleibt sichtbar; seine Zahlen gehören nicht zu diesem Lauf.' if self.report else 'Kein neues Ergebnis geladen.'
+        self.status.setText(f'{code}: {MESSAGES[code]} {old} Diagnose über den Kopierknopf mitteilen.')
 
     def _error(self, error):
         if error == QProcess.ProcessError.FailedToStart:
             self._done(2, QProcess.ExitStatus.CrashExit)
 
     def _done(self, code, status):
+        if self.process is None:
+            return
         self.timer.stop()
         process, self.process = self.process, None
         self.run.setText('Ähnliche Module suchen')
@@ -226,18 +265,18 @@ class DSMReferenceDialog(QDialog):
         self.scope.setEnabled(True)
         try:
             if self.cancelled:
-                raise ValueError('Suche abgebrochen; vorheriger Bericht bleibt erhalten.')
+                self._diagnose(self.cancel_code or 'USER_CANCELLED')
+                return
             if code != 0 or status != QProcess.ExitStatus.NormalExit or self.pending is None:
                 data = bytes(process.readAllStandardOutput()) if process is not None else b''
                 data = (self.output+data)[-4096:]
-                self.failure = parse_failure(data.splitlines()[-1] if data.splitlines() else data)
-                self.copy.setEnabled(True)
-                reason = MESSAGES[self.failure['error_code']]
-                raise ValueError(f"{self.failure['error_code']}: {reason} "
-                    'Diagnose über Kennzahlen kopieren mitteilen. Keine Neuberechnung erfolgt.')
-            self._load(self.pending)
-        except ERRORS as error:
-            self.status.setText(str(error))
+                parsed = parse_failure(data.splitlines()[-1] if data.splitlines() else data)
+                self._diagnose(parsed['error_code'])
+                return
+            try:
+                self._load(self.pending)
+            except ERRORS:
+                self._diagnose('RESULT_NOT_LOADED')
         finally:
             if process is not None:
                 process.deleteLater()
@@ -256,19 +295,22 @@ class DSMReferenceDialog(QDialog):
         record = service.read_result(self.comparison, path)
         if record['region_key'] != self.key:
             raise ValueError('DSM-Bericht gehört zu einem anderen Ausschnitt.')
+        stamp = self._source_stamp()
+        window = record['window']
+        with rasterio.open(self.comparison.rgb_path) as source:
+            width,height = window[2:]
+            scale = min(1.,2048/max(width,height))
+            shape = (max(1,round(height*scale)),max(1,round(width*scale)))
+            pixels = _rgb_pixels(source,_rgb_band_indices(source),window=Window(*window),out_shape=shape)
+        if self._source_stamp()!=stamp:
+            raise ValueError('RGB-Datei verändert.')
         self.report = record
         self.failure = None
         self.reference_id = record['reference_id']
-        self.rgb_stat = self._source_stamp()
-        self.display_window = record['window']
+        self.rgb_stat = stamp
+        self.display_window = window
         self.whole_display = record.get('scope') is not None
-        self.scope.setCurrentIndex(1 if self.whole_display else 0)
-        with rasterio.open(self.comparison.rgb_path) as source:
-            width,height = self.display_window[2:]
-            scale = min(1.,2048/max(width,height))
-            shape = (max(1,round(height*scale)),max(1,round(width*scale)))
-            self.pixels = _rgb_pixels(source,_rgb_band_indices(source),
-                window=Window(*self.display_window),out_shape=shape)
+        self.pixels = pixels
         self.dsm.setText(record['dsm_path'])
         self.units.setCurrentIndex(1)
         self.selection.blockSignals(True)
@@ -285,7 +327,8 @@ class DSMReferenceDialog(QDialog):
         self._overview()
         counts = record['counts']
         a, b = record['diagnostics']['reference_surface_edges_m']
-        self.status.setText(f'{counts["candidate_outlines"]} Vorschläge ohne Beispielmodul; '
+        kind = 'Gesamtbild' if self.whole_display else 'gespeicherter Ausschnitt'
+        self.status.setText(f'Geladenes Ergebnis: {kind} · {counts["candidate_outlines"]} Vorschläge ohne Beispielmodul; '
             f'{counts["additional_vs_saved"]} zusätzlich zu gespeicherten Umrissen. '
             f'Aus Referenz und DSM geschätzt: {a:.2f} × {b:.2f} m. '
             'Keine bestätigten Maße oder vollständige Modulzahl. Versuch separat lokal gespeichert; '
@@ -300,9 +343,12 @@ class DSMReferenceDialog(QDialog):
             self.status.setText(self.status.text()+f" {whole['ambiguous_outlines']} Vorschläge mit unklarer Teilung (?V): lokal prüfen.")
         if record['diagnostics'].get('frame_search_supported') is False:
             self.status.setText(self.status.text()+' Die Rahmenzusatzsuche war für dieses Beispiel nicht ausreichend gestützt.')
+        self.copy.setText('Kennzahlen kopieren (ohne Bilder und Pfade)')
         self.copy.setEnabled(True)
 
     def _copy(self):
+        if self.process is not None and self.failure is None:
+            return
         QApplication.clipboard().setText(json.dumps(self.failure if self.failure is not None else service.shareable_counts(self.report),
             ensure_ascii=False, indent=2))
 

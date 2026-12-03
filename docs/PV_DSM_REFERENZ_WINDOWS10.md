@@ -1,5 +1,9 @@
 # Module mit Beispielumriss und vorhandenem RGB-DSM suchen
 
+**03.12.2026 · Abbruchdiagnose korrigiert (PV-DSM-RUN-DIAG-01).** Neuer Fenstertitel
+**„DSM-Modulsuche – Ausschnitt / Gesamtbild“** und expliziter „Suchbereich für die nächste
+Suche“. Ein alter geladener Ausschnittsbericht verändert diese gewählte Suche nicht mehr.
+
 **03.12.2026 abends · Gesamtbild-Prüfung ergänzt.** Der kleine lokale Versuch liefert laut
 Nutzer23Vorschläge/18zusätzlich; ganze Module visuell besser, gespeicherter DSM-Bericht
 wie gespeichert wiedergeöffnet. Keine vollständige Erkennungs-/Qualitätsfreigabe.
@@ -208,3 +212,51 @@ Abbruch→Neustart→Speichern→Wiederöffnung, fehlende DSM-Ausdehnung, manipu
 echter Qt-Prozess/Fortschritt/Fehler und native Detailauswahl. Sichtproben1200×780/900×650
 mit erreichbaren Knöpfen geprüft. Dies belegt die Technik an erzeugten Bildern;
 natürliche Schattenrobustheit und reale Gesamtdacherkennung sind noch offen.
+
+## Abbruchhinweis und trotzdem alte Vorschlagszahlen · RUN-DIAG-01
+
+Der Nutzer meldet „Suche abgebrochen; vorheriger Bericht bleibt erhalten“ und kopiert
+24Vorschläge ohne Gesamtbild-scope. Die bisherige GUI behandelt manuellen Abbruch und
+Zeitlimit gleich. Zudem kann der Kopierknopf nach Abbruch die Zahlen des zuvor
+geladenen erfolgreichen Berichts ausgeben. Diese Zahlen erklären den neuen Abbruch
+nicht. Dauer, tatsächlicher Suchbereich und Ursache des früheren privaten Laufs sind
+damit nicht bestätigt. Kein pauschales Verlängern des Zeitlimits oder blinder neuer
+Erkennungslauf daraus ableiten.
+
+Die neue Fassung trennt das **geladene Ergebnis** von dem **Suchbereich für die nächste
+Suche**. Letzterer bleibt beim Öffnen eines alten Berichts erhalten. Beim Start nennt
+die Statuszeile Bereich und Zeitlimit. Während der Suche können keine alten
+Erfolgszahlen als aktuelle Kennzahlen kopiert werden. Eine vorherige Fehlerdiagnose
+bleibt als „Letzte Diagnose“ ausdrücklich kopierbar.
+
+Nach einem Abbruch lautet der Knopf **„Abbruchdiagnose kopieren (ohne Bilder und Pfade)“**.
+Das Fenster dafür geöffnet lassen und nur diesen Text mitteilen:
+
+- `check: solarcheck-dsm-run-failure-1` bezeichnet den aktuellen fehlgeschlagenen Lauf.
+- `USER_CANCELLED`: Abbrechen/Schließen; `SEARCH_TIMEOUT`: Zeitlimit ausgelöst.
+  Die unveränderten Grenzen bleiben300Sekunden für einen Ausschnitt und900Sekunden
+  für das Gesamtbild.
+- `scope: whole_rgb` oder `saved_region` zeigt den beim Start gewählten Bereich.
+- `elapsed_seconds`, `processed_tiles`, `total_tiles` geben Laufzeit und letzte
+  gemeldete Abschnittszähler an. `0/0` bedeutet noch keine Abschnittsrückmeldung,
+  keine Feststellung über fehlende Module oder Abdeckung.
+- `previous_result_displayed: true` bedeutet, dass weiterhin ein vorheriger Bericht
+  angezeigt wird. `result_loaded: false`: kein neues Ergebnis in die Ansicht übernommen.
+- `RESULT_NOT_LOADED` meldet einen Fehler beim Öffnen einer neuen Ergebnisvorschau;
+  bisheriger Bericht und dessen Datei bleiben erhalten. Es kann bereits eine fertige
+  neue Berichtsdatei vorhanden sein; daraus wird keine Qualitätsfreigabe abgeleitet.
+
+Die Diagnose enthält keine Bilder, Pfade, Umrisse, Modul-/Lauf-IDs, Notizen oder freien
+Exceptiontexte. Fachflags bleiben false. Erfolgreicher Neustart stellt den normalen
+Kennzahlenknopf wieder her. Quellen, bestehende Berichte und Modulprüfung werden nicht
+verändert. Neue Erkennungsschwellen, Training, Installation oder Neuberechnung sind
+nicht Teil dieser Korrektur.
+
+104gezielte synthetische Vergleichs-/GUI-/Speicherregressionen bestanden, davon7neue
+Fälle: Stop/Timer getrennt, kein alter Zähler beim Abbruch, Auswahl nach Laden eines
+alten Berichts erhalten, tatsächlicher Fortschritt1von5, Neustart mit anschließend
+erfolgreichem Gesamtbericht, Vorschau-Ladefehler mit erhaltenem altem Bericht und
+Datenschutzprüfung. Die alten Fehler wurden zuvor synthetisch reproduziert.
+Sichtproben1200×780/900×650 mit erreichbarem Diagnoseknopf geprüft. Tatsächlicher früherer
+privater Abbruchgrund bleibt bis zu einer aktuellen Diagnose offen; Gesamtdachabnahme
+bleibt unbestätigt.

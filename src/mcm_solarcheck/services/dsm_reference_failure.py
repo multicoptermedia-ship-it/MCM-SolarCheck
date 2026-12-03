@@ -38,6 +38,9 @@ MESSAGES = {'REFERENCE_CORNERS': 'Vier vollstaendige konvexe Ecken innerhalb des
                    'Erkennungsergebnis erstellt.',
  'WORKER_FAILURE': 'Der Suchprozess wurde ohne gültige Diagnose beendet. Kein fertiges Ergebnis '
                    'erstellt.',
+ 'USER_CANCELLED': 'Die Suche wurde über Abbrechen oder Schließen beendet.',
+ 'SEARCH_TIMEOUT': 'Das Zeitlimit dieses Suchlaufs wurde erreicht.',
+ 'RESULT_NOT_LOADED': 'Der neue Ergebnisbericht konnte nicht gültig geöffnet werden.',
  'DSM_PATH': 'Vorhandene lokale DSM-Datei außerhalb Git ohne Verknüpfungen wählen.'}
 FLAGS = ('accuracy_verified', 'coverage_verified', 'georeferencing_verified',
          'temperature_verified', 'automatically_accepted', 'model_updated')
@@ -53,6 +56,25 @@ def failure_record(code):
         code = 'WORKER_FAILURE'
     return dict(check='solarcheck-dsm-reference-failure-1', error_code=code,
                 result_created=False, **{key: False for key in FLAGS})
+
+
+def run_failure(code, *, scope, processed_tiles, total_tiles, elapsed_seconds,
+                time_limit_seconds, previous_result_displayed):
+    """Current GUI attempt only; never mistake an older successful report for it."""
+    if (scope not in ('saved_region','whole_rgb')
+            or any(type(v) is not int or not 0<=v<=1024 for v in (processed_tiles,total_tiles))
+            or processed_tiles>total_tiles or type(elapsed_seconds) is not int
+            or not 0<=elapsed_seconds<=86400 or type(time_limit_seconds) is not int
+            or time_limit_seconds not in (300,900) or type(previous_result_displayed) is not bool):
+        raise ValueError('Nur feste Suchlaufzaehler und bekannte Bereiche sind erlaubt.')
+    record = failure_record(code)
+    del record['result_created']
+    record.update(check='solarcheck-dsm-run-failure-1',result_loaded=False,scope=scope,
+        processed_tiles=processed_tiles,total_tiles=total_tiles,elapsed_seconds=elapsed_seconds,
+        time_limit_seconds=time_limit_seconds,previous_result_displayed=previous_result_displayed,
+        pair_registered=False,physical_module_ids_confirmed=False,training_started=False,
+        production_approved=False)
+    return record
 
 
 def parse_failure(data):

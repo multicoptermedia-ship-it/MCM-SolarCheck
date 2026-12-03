@@ -136,6 +136,89 @@ def test_escape_stops_the_real_owned_worker_and_preserves_a_previous_report(save
     assert (value.folder/pv.STATE).read_bytes() == review_before
 
 
+@pytest.mark.parametrize('stop',['button','timeout'])
+def test_stopped_search_copies_current_run_diagnosis_instead_of_the_previous_count(saved_reference,qapp,stop):
+    _,value,_,key,identity=saved_reference
+    output,record=run(saved_reference)
+    before=output.read_bytes(),(value.folder/pv.STATE).read_bytes()
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show();dialog._load(output)
+    dialog.scope.setCurrentIndex(1)
+    dialog.run.click()
+    assert dialog.process is not None and dialog.process.waitForStarted(1000)
+    assert not dialog.copy.isEnabled()
+    if stop=='button':dialog.run.click()
+    else:
+        dialog.timer.stop();dialog.timer.setInterval(1);dialog.timer.start()
+    deadline=time.monotonic()+10
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20);qapp.processEvents()
+    assert dialog.process is None
+    dialog.copy.click();shared=json.loads(qapp.clipboard().text())
+    assert shared['check']=='solarcheck-dsm-run-failure-1'
+    assert shared['error_code']==('USER_CANCELLED' if stop=='button' else 'SEARCH_TIMEOUT')
+    assert shared['scope']=='whole_rgb' and shared['time_limit_seconds']==900
+    assert shared['previous_result_displayed'] is True and shared['result_loaded'] is False
+    assert 'counts' not in shared and str(value.rgb_path) not in qapp.clipboard().text()
+    assert dialog.report==record and before==(output.read_bytes(),(value.folder/pv.STATE).read_bytes())
+    dialog.close()
+
+
+def test_loading_a_small_report_preserves_the_explicit_next_whole_roof_scope(saved_reference,qapp):
+    _,value,_,key,identity=saved_reference
+    output,_=run(saved_reference)
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show()
+    dialog.scope.setCurrentIndex(1);dialog._load(output)
+    assert dialog.scope.currentData() is True
+    assert 'gespeicherter Ausschnitt' in dialog.status.text()
+    assert 'Suchbereich für die nächste Suche' in ' '.join(x.text() for x in dialog.findChildren(QLabel))
+    dialog.close()
+
+
+def test_cancel_then_restart_publishes_new_whole_scope_and_clears_the_diagnosis(saved_reference,qapp):
+    _,value,_,key,identity=saved_reference
+    output,_=run(saved_reference);before=output.read_bytes()
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show();dialog._load(output)
+    dialog.scope.setCurrentIndex(1);dialog.run.click()
+    assert dialog.process.waitForStarted(1000)
+    dialog.run.click()
+    deadline=time.monotonic()+10
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20);qapp.processEvents()
+    assert dialog.failure['error_code']=='USER_CANCELLED'
+    old_failure=dialog.failure.copy()
+    dialog.run.click()
+    assert dialog.copy.isEnabled() and dialog.failure==old_failure
+    deadline=time.monotonic()+30
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20);qapp.processEvents()
+    assert dialog.process is None and dialog.failure is None,dialog.status.text()
+    dialog.copy.click();shared=json.loads(qapp.clipboard().text())
+    assert shared['check']=='solarcheck-dsm-reference-counts-1'
+    assert shared['scope']['kind']=='whole_rgb' and output.read_bytes()==before
+    assert 'Gesamtbild' in dialog.status.text()
+    dialog.close()
+
+
+def test_result_preview_load_failure_retains_the_previous_report_and_redacts_the_exception(saved_reference,qapp,monkeypatch):
+    import mcm_solarcheck.gui.dsm_reference_comparison as gui
+    _,value,_,key,identity=saved_reference
+    output,record=run(saved_reference)
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show();dialog._load(output)
+    before=output.read_bytes()
+    def failed(*args,**kwargs):raise OSError('PRIVATE C:/customer/image.tif')
+    monkeypatch.setattr(gui,'_rgb_pixels',failed)
+    dialog.scope.setCurrentIndex(1);dialog.run.click()
+    deadline=time.monotonic()+30
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20);qapp.processEvents()
+    assert dialog.process is None and dialog.failure['error_code']=='RESULT_NOT_LOADED',dialog.status.text()
+    assert dialog.report==record and output.read_bytes()==before
+    dialog.copy.click();shared=qapp.clipboard().text()
+    assert 'PRIVATE' not in shared and 'customer' not in shared and 'counts' not in json.loads(shared)
+    assert 'PRIVATE' not in dialog.status.text()
+    dialog.close()
+
+
 def test_real_worker_failure_has_specific_reason_and_copyable_redacted_diagnosis(saved_reference, qapp):
     import rasterio
     _, value, dsm, key, identity = saved_reference
@@ -299,6 +382,29 @@ def test_ambiguous_internal_dividers_are_explicit_in_selection_labels_and_copied
 
 
 from test_dsm_reference_comparison import saved_roof
+
+
+def test_cancel_after_real_progress_copies_last_tile_state_not_old_detections(saved_roof,qapp):
+    _,value,_,key,identity=saved_roof
+    output,_=run(saved_roof);before=output.read_bytes()
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show();dialog._load(output)
+    dialog.scope.setCurrentIndex(1)
+    original=dialog._progress
+    def progress():
+        original()
+        if dialog.last_progress[0]==1:
+            dialog._cancel()
+    dialog._progress=progress;dialog.run.click()
+    deadline=time.monotonic()+60
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20);qapp.processEvents()
+    assert dialog.process is None and dialog.failure is not None,dialog.status.text()
+    dialog.copy.click();shared=json.loads(qapp.clipboard().text())
+    assert shared['error_code']=='USER_CANCELLED'
+    assert shared['scope']=='whole_rgb' and shared['processed_tiles']==1 and shared['total_tiles']==5
+    assert 'counts' not in shared and shared['previous_result_displayed'] is True
+    assert len(list(value.folder.glob('dsm-reference-*.LOCAL.json')))==1 and output.read_bytes()==before
+    dialog.close()
 
 
 def test_real_whole_roof_worker_native_detail_overview_and_reopen(saved_roof,qapp,monkeypatch):
