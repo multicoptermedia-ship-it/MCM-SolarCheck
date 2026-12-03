@@ -1,0 +1,13 @@
+{
+  "check": "solarcheck-native-research-source-index-1",
+  "source_zip": "pv-native-research-sources-2026-12-01.zip",
+  "source_zip_sha256": "91b2c748973f5b4cdaa54b9b31a434def57bf0860dfa435423e3f9ea7ac56b8d",
+  "source_sha256": {
+    "solarcheck_train009_natural_foreshortening_20261201.py": "620873c52fb23d2d77661169de57ae7eb8ffdfb4a2883d6999d107a257e20766",
+    "solarcheck_train009_natural_trial_20261201.py": "57aa492f7ef42a230e9b1c9ece9ff63d1bf9865ea4ca8c99a3e6977e3d20e1e7",
+    "solarcheck_frame_refine_probe_20261201.py": "30ba1b7e56db1b5dc0bcac472e896723294f5f882bd33e4463da8e904e683044",
+    "solarcheck_frame_refine_final_20261201.py": "7f8252216528dc9544f701ff8ff25cdf924b5024a4aa9fc2bce391f06361c8d7"
+  },
+  "customer_images_read": false,
+  "test024_read": false
+}
