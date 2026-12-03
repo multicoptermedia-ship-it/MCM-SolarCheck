@@ -256,3 +256,89 @@ def test_cell_wires_without_outer_frames_cannot_create_geometry_only_modules():
         cv2.polylines(rgb,[np.asarray(p,np.int32)],True,(35,60,95),5)
     result, _ = detection.detect_from_reference(rgb,z,valid,TRANSFORM,polygons[0])
     assert not result
+
+
+def half_cell_scene(gap=8,cols=4,rows=3):
+ rgb=np.full((rows*110+30,cols*(160+gap)+40,3),110,np.uint8);ps=[]
+ for row in range(rows):
+  for col in range(cols):
+   x,y=20+col*(160+gap),20+row*110
+   rgb[y:y+81,x:x+161]=(35,60,95)
+   for dx in range(10,160,10):cv2.line(rgb,(x+dx,y+1),(x+dx,y+79),(120,130,140),1)
+   for dy in (20,40,60):cv2.line(rgb,(x+1,y+dy),(x+159,y+dy),(120,130,140),1)
+   p=((x,y),(x+160,y),(x+160,y+80),(x,y+80));cv2.polylines(rgb,[np.asarray(p,np.int32)],True,(235,235,235),3)
+   cv2.line(rgb,(x+80,y+2),(x+80,y+78),(235,235,235),3)
+   ps.append(p)
+ z=np.full(rgb.shape[:2],100,np.float32);valid=np.ones(z.shape,bool)
+ return rgb,z,valid,ps
+
+
+@pytest.mark.parametrize('gap',[4,6,8,10])
+def test_a_bright_half_cell_divider_does_not_create_two_shifted_module_hypotheses(gap):
+    rgb,z,valid,polygons=half_cell_scene(gap)
+    before=[a.copy() for a in (rgb,z,valid)]
+    result,diagnostic=detection.detect_from_reference(rgb,z,valid,(.01,0,350020,0,-.01,5650000),polygons[0])
+    assert len(result)==11
+    assert all(max(convex_polygon_iou(d.polygon_px,p) for d in result)>.9 for p in polygons[1:])
+    assert all(convex_polygon_iou(a.polygon_px,b.polygon_px)<=.2
+               for i,a in enumerate(result) for b in result[i+1:])
+    assert diagnostic['whole_module_selection']['overlap_suppressed']>0
+    assert all(np.array_equal(a,b) for a,b in zip(before,(rgb,z,valid)))
+
+
+def swapped_half_cell_scene():
+    rgb,z,valid,polygons=half_cell_scene(6)
+    rng=np.random.default_rng(42)
+    a=rng.integers(30,110,(75,75,3),dtype=np.uint8)
+    b=rng.integers(130,205,(75,75,3),dtype=np.uint8)
+    for i,p in enumerate(polygons):
+        x,y=map(int,p[0]);left,right=(a,b) if i==0 else (b,a)
+        rgb[y+3:y+78,x+3:x+78]=left
+        rgb[y+3:y+78,x+83:x+158]=right
+    return rgb,z,valid,polygons
+
+
+def test_whole_frame_evidence_precedes_the_more_similar_half_shifted_cell_pattern():
+    rgb,z,valid,polygons=swapped_half_cell_scene()
+    result,diagnostic=detection.detect_from_reference(rgb,z,valid,(.01,0,350020,0,-.01,5650000),polygons[0])
+    assert len(result)==11
+    assert all(max(convex_polygon_iou(d.polygon_px,p) for d in result)>.8 for p in polygons[1:])
+    assert diagnostic['whole_module_selection']['profiles_available'] is True
+
+
+def test_a_missing_module_half_is_not_completed_by_joining_its_neighbours():
+    rgb,z,valid,polygons=half_cell_scene(6)
+    x,y=map(int,polygons[5][0]);rgb[y-3:y+84,x+80:x+164]=110
+    result,_=detection.detect_from_reference(rgb,z,valid,(.01,0,350020,0,-.01,5650000),polygons[0])
+    assert len(result)==10
+    assert all(convex_polygon_iou(d.polygon_px,polygons[5])<.2 for d in result)
+
+
+def test_visually_indistinguishable_inner_and_outer_lines_remain_explicitly_unclear():
+    rgb,z,valid,polygons=half_cell_scene(0)
+    result,diagnostic=detection.detect_from_reference(rgb,z,valid,(.01,0,350020,0,-.01,5650000),polygons[0])
+    assert diagnostic['whole_module_selection']['ambiguous_outlines']>0
+    assert len(diagnostic['boundary_ambiguous_indices'])==diagnostic['whole_module_selection']['ambiguous_outlines']
+    assert all(convex_polygon_iou(a.polygon_px,b.polygon_px)<=.2
+               for i,a in enumerate(result) for b in result[i+1:])
+    assert diagnostic['accuracy_verified'] is False
+
+
+def test_unknown_pixels_in_boundary_context_do_not_become_frame_profile_evidence():
+    rgb,z,valid,polygons=half_cell_scene(6)
+    valid[50,5]=False
+    _,diagnostic=detection.detect_from_reference(rgb,z,valid,(.01,0,350020,0,-.01,5650000),polygons[0])
+    assert diagnostic['whole_module_selection']['profiles_available'] is False
+
+
+def test_cancellation_inside_whole_module_selection_returns_no_partial_inventory():
+    from mcm_solarcheck.vision.detection import ModuleDetection
+    rgb,z,valid,polygons=half_cell_scene(6)
+    gray=cv2.cvtColor(rgb,cv2.COLOR_RGB2GRAY);before=gray.copy();calls=[]
+    def cancel():
+        calls.append(1)
+        return len(calls)>14
+    with pytest.raises(KeyboardInterrupt):
+        detection._whole_module_selection(gray,tuple(ModuleDetection(tuple(p),.8) for p in polygons),
+            polygons[0],(1.6,.8),valid,cancel)
+    assert np.array_equal(before,gray)

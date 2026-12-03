@@ -259,3 +259,40 @@ def test_zero_result_keeps_reference_and_does_not_claim_visible_proposals(module
     assert not dialog.view.neighbors and dialog.view.overview
     assert dialog.overview_button.text()=='Gesamten Ausschnitt anzeigen'
     dialog.close()
+
+
+from test_dsm_reference_comparison import half_reference,ambiguous_reference
+
+
+def test_true_worker_publishes_whole_modules_and_preserves_saved_manual_outlines(half_reference,qapp):
+    _,value,dsm,key,identity=half_reference
+    before=(value.folder/pv.STATE).read_bytes()
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show()
+    dialog.dsm.setText(str(dsm));dialog.units.setCurrentIndex(1);dialog.run.click()
+    deadline=time.monotonic()+30
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20);qapp.processEvents()
+    assert dialog.report is not None,dialog.status.text()
+    assert dialog.report['counts']['candidate_outlines']==11
+    dialog.copy.click();shared=json.loads(qapp.clipboard().text())
+    assert shared['whole_module_selection']['overlap_suppressed']>0
+    assert shared['physical_module_ids_confirmed'] is False
+    assert (value.folder/pv.STATE).read_bytes()==before
+    dialog.close()
+
+
+def test_ambiguous_internal_dividers_are_explicit_in_selection_labels_and_copied_counts(ambiguous_reference,qapp,monkeypatch):
+    _,value,_,key,identity=ambiguous_reference
+    output,record=run(ambiguous_reference)
+    indices=record['diagnostics']['boundary_ambiguous_indices']
+    assert indices
+    monkeypatch.setattr(service,'detect_from_reference',lambda *a,**k:pytest.fail('No search when opening'))
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show();dialog._load(output)
+    assert 'Teilung unklar' in dialog.selection.itemText(indices[0]+1)
+    dialog.selection.setCurrentIndex(0)
+    assert f'?V{indices[0]+1}' in dialog.view.neighbor_labels
+    assert 'unklarer Teilung' in dialog.status.text()
+    dialog.copy.click();shared=json.loads(qapp.clipboard().text())
+    assert shared['whole_module_selection']['ambiguous_outlines']==len(indices)
+    assert 'boundary_ambiguous_indices' not in shared
+    dialog.close()

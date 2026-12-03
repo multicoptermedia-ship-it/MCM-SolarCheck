@@ -141,7 +141,8 @@ def compare_saved_region(source, dsm_path, key, module_id, *, height_unit, run_t
         should_cancel=should_cancel)
     col, row, _, _ = region['window']
     proposals = [dict(polygon_px=[[x+col, y+row] for x, y in d.polygon_px],
-                      similarity=d.confidence) for d in discoveries]
+                      similarity=d.confidence, boundary_review_required=(i in diagnostics['boundary_ambiguous_indices']))
+                 for i,d in enumerate(discoveries)]
     existing = [e['proposal']['rgb_polygon_px'] for e in pv.active_entries(region)]
     additional = sum(not any(convex_polygon_iou(p['polygon_px'], old) > .5
                              for old in existing) for p in proposals)
@@ -239,6 +240,21 @@ def read_result(comparison, path):
             or any(type(v) is not int or not 0 <= v <= 2000 for v in searches.values())
             or sum(searches.values()) != diagnostic['image_peaks']):
         raise ValueError('Ungueltige feste DSM-Suchzaehler.')
+    whole = diagnostic.get('whole_module_selection')
+    if whole is not None:
+        indices = diagnostic.get('boundary_ambiguous_indices')
+        if (not isinstance(whole,dict)
+                or set(whole) != {'profiles_available','overlap_suppressed','ambiguous_outlines'}
+                or type(whole['profiles_available']) is not bool
+                or any(type(whole[k]) is not int or not 0 <= whole[k] <= 2000
+                       for k in ('overlap_suppressed','ambiguous_outlines'))
+                or not isinstance(indices,list) or any(type(i) is not int or not 0 <= i < len(proposals) for i in indices)
+                or indices != sorted(set(indices)) or whole['ambiguous_outlines'] != len(indices)
+                or whole['overlap_suppressed'] > rejections['duplicates']
+                or any(p.get('boundary_review_required') is not (i in indices) for i,p in enumerate(proposals))):
+            raise ValueError('Ungueltige Ganzmodul-/Teilungspruefung.')
+    elif any('boundary_review_required' in p for p in proposals):
+        raise ValueError('Ganzmodul-Pruefzuordnung fehlt.')
     dimensions = diagnostic.get('reference_surface_edges_m')
     if (record.get('counts') != expected or diagnostic.get('profile') != PROFILE
             or diagnostic.get('candidate_outlines') != len(proposals)
@@ -261,4 +277,9 @@ def shareable_counts(record):
     if searches is not None:
         result['search_counts'] = {k: int(searches[k]) for k in ('appearance_peaks', 'frame_peaks')}
         result['frame_search_supported'] = record['diagnostics']['frame_search_supported']
+    whole = record['diagnostics'].get('whole_module_selection')
+    if whole is not None:
+        result['whole_module_selection'] = dict(profiles_available=whole['profiles_available'] is True,
+            overlap_suppressed=int(whole['overlap_suppressed']),
+            ambiguous_outlines=int(whole['ambiguous_outlines']))
     return result

@@ -116,7 +116,9 @@ class DSMReferenceDialog(QDialog):
         if polygon is not None:
             others = [self.selection.itemData(i) for i in range(self.selection.count())
                       if i != self.selection.currentIndex()]
-            labels = [('Beispiel' if i == 0 else f'V{i}') for i in range(self.selection.count())
+            labels = [('Beispiel' if i == 0 else
+                       ('?' if self.report and self.report['proposals'][i-1].get('boundary_review_required') else '')+f'V{i}')
+                      for i in range(self.selection.count())
                       if i != self.selection.currentIndex()]
             self.view.show_location(self.pixels, self.region['window'], others, polygon, neighbor_labels=labels)
 
@@ -197,7 +199,9 @@ class DSMReferenceDialog(QDialog):
         self.selection.clear()
         self.selection.addItem('Beispielmodul', record['reference_polygon_px'])
         for index, p in enumerate(record['proposals'], 1):
-            self.selection.addItem(f'Vorschlag {index} von {len(record["proposals"])} · Bildähnlichkeit {p["similarity"]:.2f}', p['polygon_px'])
+            self.selection.addItem(f'Vorschlag {index} von {len(record["proposals"])} · '
+                +('Teilung unklar · ' if p.get('boundary_review_required') else '')
+                +f'Bildähnlichkeit {p["similarity"]:.2f}', p['polygon_px'])
         self.selection.setCurrentIndex(1 if record['proposals'] else 0)
         self.selection.blockSignals(False)
         self.overview_button.setText(f'Alle {len(record["proposals"])} Vorschläge anzeigen'
@@ -212,6 +216,9 @@ class DSMReferenceDialog(QDialog):
             'Keine bestätigten Maße oder vollständige Modulzahl. Versuch separat lokal gespeichert; '
             'keine automatische Übernahme in die Modulprüfung. '
             'Bildähnlichkeit ist kein Zuverlässigkeitswert.')
+        whole = record['diagnostics'].get('whole_module_selection')
+        if whole and whole['ambiguous_outlines']:
+            self.status.setText(self.status.text()+f" {whole['ambiguous_outlines']} Vorschläge mit unklarer Teilung (?V): lokal prüfen.")
         if record['diagnostics'].get('frame_search_supported') is False:
             self.status.setText(self.status.text()+' Die Rahmenzusatzsuche war für dieses Beispiel nicht ausreichend gestützt.')
         self.copy.setEnabled(True)

@@ -248,3 +248,59 @@ def test_invalid_search_counters_in_resealed_reports_are_rejected(saved_referenc
     output.write_text(json.dumps(record),encoding='utf-8')
     with pytest.raises(ValueError,match='Suchzaehler'):
         service.read_result(value,output)
+
+
+@pytest.fixture
+def half_reference(module_scene,tmp_path,monkeypatch):
+    from test_dsm_reference_modules import half_cell_scene
+    monkeypatch.setattr(sys.modules[__name__],'generated_scene',lambda:half_cell_scene(6))
+    return saved_reference.__wrapped__(module_scene,tmp_path)
+
+
+@pytest.fixture
+def ambiguous_reference(module_scene,tmp_path,monkeypatch):
+    from test_dsm_reference_modules import half_cell_scene
+    monkeypatch.setattr(sys.modules[__name__],'generated_scene',lambda:half_cell_scene(0))
+    return saved_reference.__wrapped__(module_scene,tmp_path)
+
+
+def test_whole_module_decisions_are_saved_and_reopened_without_search(half_reference,monkeypatch):
+    _,value,_,_,_=half_reference
+    before=(value.folder/pv.STATE).read_bytes()
+    output,record=run(half_reference)
+    assert record['counts']['candidate_outlines']==11
+    assert record['diagnostics']['whole_module_selection']['overlap_suppressed']>0
+    assert sum(p['boundary_review_required'] for p in record['proposals'])==record['diagnostics']['whole_module_selection']['ambiguous_outlines']
+    monkeypatch.setattr(service,'detect_from_reference',lambda *a,**k:pytest.fail('No search on reopen'))
+    assert service.read_result(value,output)==record
+    assert (value.folder/pv.STATE).read_bytes()==before
+    shared=service.shareable_counts(record)
+    assert 'boundary_ambiguous_indices' not in shared
+    assert 'polygon_px' not in json.dumps(shared)
+
+
+def test_older_reports_without_whole_module_decisions_stay_readable(saved_reference):
+    _,value,_,_,_=saved_reference
+    output,record=run(saved_reference)
+    del record['diagnostics']['whole_module_selection']
+    del record['diagnostics']['boundary_ambiguous_indices']
+    for p in record['proposals']:del p['boundary_review_required']
+    record['report_sha256']=service._seal(record)
+    output.write_text(json.dumps(record),encoding='utf-8')
+    assert service.read_result(value,output)==record
+    assert 'whole_module_selection' not in service.shareable_counts(record)
+
+
+@pytest.mark.parametrize('bad',['indices','flag','count','extra','type'])
+def test_malformed_whole_module_metadata_cannot_claim_a_review_decision(saved_reference,bad):
+    _,value,_,_,_=saved_reference
+    output,record=run(saved_reference)
+    if bad=='indices':record['diagnostics']['boundary_ambiguous_indices']=[0,0]
+    elif bad=='flag':record['proposals'][0]['boundary_review_required']='PRIVATE PATH'
+    elif bad=='count':record['diagnostics']['whole_module_selection']['ambiguous_outlines']+=1
+    elif bad=='extra':record['diagnostics']['whole_module_selection']['private']='PRIVATE PATH'
+    else:record['diagnostics']['whole_module_selection']['profiles_available']='PRIVATE PATH'
+    record['report_sha256']=service._seal(record)
+    output.write_text(json.dumps(record),encoding='utf-8')
+    with pytest.raises(ValueError,match='Ganzmodul'):
+        service.read_result(value,output)

@@ -98,3 +98,44 @@ Die neue DSM-Ansicht markiert übrige Vorschläge türkis mit dunkler Unterlage 
 Vorige Fenster schließen, neue Quellfassung starten → gleicher gespeicherter PV-Ausschnitt/Beispiel → DSM-Fenster → **„Gespeicherten DSM-Versuch öffnen“** → zuletzt gespeicherten `dsm-reference-…LOCAL.json`-Bericht mit47Vorschlägen wählen. Das bestehende Ergebnis wird ohne erneute Suche geöffnet. Die Prüfung liest Quelle/Bericht, ändert jedoch weder gespeicherte Umrisse, Beurteilungen, Koordinaten noch die Erkennung. Die47werden nicht als korrekt oder vollständig bestätigt.
 
 117gezielte Tests grün einschließlich synthetischer47erPixelkontrolle, Auswahl/Zoom/Übersicht, Nullbericht und Wiederöffnung ohne Erkennung. Synthetische Sichtproben1200×780/900×650 mit erreichbaren Knöpfen geprüft. Zunächst Umrisse an verschiedenen Stellen lokal ansehen. Danach nur Sichtbefund mitteilen, ob ganze Module, Teilflächen, Doppelumrisse oder fehlende Module auffallen. Private Berichte/Raster bleiben lokal.
+
+## Innere Teilung und ganze Module · WHOLE-MODULE-01
+
+Der Nutzer sieht Umrisse, die ein ganzes Modul aufteilen. Im synthetischen Gegenbeispiel
+liefert die bisherige Suche neben passenden ganzen Modulen auch gleich große, um eine
+halbe Modullänge verschobene Rechtecke. Diese überlappen mehrere echte Module. Ein
+blindes Zusammenfügen würde das Modulmaß vergrößern und ist keine geeignete Korrektur.
+
+Die neue Auswahl behält das ganze Referenzmaß bei. Nahe deckungsgleiche Varianten
+werden zuerst zusammengefasst. Danach werden Profile quer zu den beiden kurzen
+Außenrahmen mit der mittleren inneren Teilung des Beispielmoduls verglichen.
+Konkurrierende überlappende Ganzmodul-Hypothesen werden unterdrückt; die gespeicherte
+Referenz bleibt fest. Es werden keine Nachbarflächen verbunden, Ecken verschoben
+oder fehlenden Hälften ergänzt. RGB-/DSM-/NoData-/Rahmenprüfung bleiben erforderlich.
+
+Wenn sich innere und äußere Linien nicht ausreichend unterscheiden, steht bei
+betroffenen Vorschlägen **„Teilung unklar“** im Auswahlfeld und **?V** an den übrigen
+Bildumrissen. Diese Kennzeichnung fordert eine lokale Sichtprüfung, keine automatische
+Korrektur. Ein Vorschlag ohne Kennzeichnung ist ebenfalls keine Qualitätsfreigabe.
+Die Bildähnlichkeit bleibt der bisherige Korrelationswert, keine Wahrscheinlichkeit.
+
+Nach Start der neuen festen Quellfassung denselben gespeicherten Ausschnitt und ein
+wirklich ganzes Beispielmodul auswählen, dasselbe vorhandene RGB-DSM verwenden und
+**einmal „Ähnliche Module suchen“** ausführen. Nur dieser neue Vergleich verwendet die
+geänderte Auswahl. Alte47erBerichte bleiben unverändert und lesbar; bloßes Wiederöffnen
+verbessert sie nicht. Die neue Ergebnisdatei wird separat lokal gespeichert und kann
+anschließend ohne Suche wiedergeöffnet werden. Keine Installation oder erneute
+RGB-/Thermal-/DSM-Berechnung erforderlich.
+
+„Kennzahlen kopieren“ ergänzt `whole_module_selection`: `profiles_available` beschreibt
+nur die Verfügbarkeit der Referenzprofile, `overlap_suppressed` die unterdrückten
+Konflikte und `ambiguous_outlines` die verbliebenen unklaren Teilungen. Keine zusätzlichen
+privaten Umrisse, Nummern, Maße oder Pfade werden kopiert. Alle Fachfreigaben bleiben false.
+
+[Synthetischer Vergleich](evidence/pv-dsm-whole-module-synthetic-2026-12-02.json): fünf
+kontrollierte Fälle11richtige+9zusätzliche→11richtige/0zusätzliche, Beispiel ausgeschlossen.
+Eine fehlende Hälfte bleibt ungeklärt; bildlich ununterscheidbare Grenzen weiter8unklar.
+135gezielte Tests einschließlich Abbruch/Speicherung/Altberichten/Wiederöffnung und
+echtem Qt-Unterprozess bestanden, synthetische Sichtproben1200×780/900×650 lesbar.
+Das ist kein trainiertes neues KI-Modell und keine reale Erkennungsquote. Den nächsten
+lokalen Sichtbefund und ausschließlich die neuen Kennzahlen mitteilen.

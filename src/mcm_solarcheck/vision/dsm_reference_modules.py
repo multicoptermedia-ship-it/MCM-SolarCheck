@@ -191,6 +191,112 @@ def _frame_response(gray, polygon, shape):
     return response
 
 
+def _boundary_profile(gray, a, b, center, valid_pixels, *, inward=True):
+    """Native cross-frame samples, not the module's cell texture."""
+    a,b = np.asarray(a,float),np.asarray(b,float)
+    v = b-a
+    n = np.array([-v[1],v[0]])/np.linalg.norm(v)
+    if np.dot(n,np.asarray(center)-(a+b)/2)<0:
+        n = -n
+    if not inward:
+        n = -n
+    points = a+np.linspace(.2,.8,48)[:,None]*v
+    q = points[:,None,:]+np.arange(-18,19)[None,:,None]*n
+    if (np.any(q<0) or np.any(q[:,:,0]>gray.shape[1]-1)
+            or np.any(q[:,:,1]>gray.shape[0]-1)):
+        return None
+    x,y=np.floor(q[:,:,0]).astype(int),np.floor(q[:,:,1]).astype(int)
+    nx,ny=np.minimum(x+1,gray.shape[1]-1),np.minimum(y+1,gray.shape[0]-1)
+    if not (valid_pixels[y,x]&valid_pixels[y,nx]&valid_pixels[ny,x]&valid_pixels[ny,nx]).all():
+        return None
+    values = cv2.remap(gray,q[:,:,0].astype(np.float32),q[:,:,1].astype(np.float32),
+                       cv2.INTER_LINEAR).astype(float)
+    return np.mean(values,axis=0)
+
+
+def _profile_similarity(sample, examples):
+    if sample is None:
+        return None
+    scores=[]
+    for example in examples:
+        template=example[6:-6]-example[6:-6].mean()
+        for offset in range(13):
+            value=sample[offset:offset+25]
+            value=value-value.mean()
+            norm=float(np.linalg.norm(template)*np.linalg.norm(value))
+            if norm>1e-6:
+                scores.append(float(np.dot(template,value)/norm))
+    return max(scores) if scores else None
+
+
+def _whole_module_selection(gray, candidates, reference, size, valid_pixels, should_cancel):
+    """Suppress half-period hypotheses using complete reference end profiles.
+
+    Dimensions stay fixed to the whole example. No adjacent boxes are joined,
+    shifted or filled. If boundary evidence cannot distinguish conflicting
+    hypotheses, retain a proposal marked for local boundary review.
+    """
+    # First collapse nearby fits of the SAME footprint by their unchanged pixel
+    # correlation. Half-period alternatives overlap only about one third and
+    # remain separate for the outer-vs-inner boundary comparison below.
+    representatives=[];duplicates=0
+    for item in sorted(candidates,key=lambda d:(-d.confidence,d.polygon_px)):
+        if should_cancel():raise KeyboardInterrupt
+        if any(convex_polygon_iou(item.polygon_px,p.polygon_px)>.65 for p in representatives):
+            duplicates+=1
+        else:
+            representatives.append(item)
+    ref=np.asarray(reference,float)
+    # The two ends across the physical LONG module direction. Profile normals
+    # face into the panel, so opposite ends have comparable local coordinates.
+    ends=(1,3) if size[0]>=size[1] else (0,2)
+    outer=[_boundary_profile(gray,ref[i],ref[(i+1)%4],ref.mean(0),valid_pixels) for i in ends]
+    if ends==(1,3):
+        a,b=(ref[0]+ref[1])/2,(ref[2]+ref[3])/2
+    else:
+        a,b=(ref[1]+ref[2])/2,(ref[3]+ref[0])/2
+    inner=[_boundary_profile(gray,a,b,ref.mean(0),valid_pixels,inward=direction) for direction in (True,False)]
+    available=all(x is not None and np.ptp(x)>10 for x in outer+inner)
+    ranked=[]
+    for item in representatives:
+        if should_cancel():raise KeyboardInterrupt
+        p=np.asarray(item.polygon_px,float)
+        differences=[]
+        if available:
+            for i in ends:
+                profile=_boundary_profile(gray,p[i],p[(i+1)%4],p.mean(0),valid_pixels)
+                outscore=_profile_similarity(profile,outer)
+                inscore=_profile_similarity(profile,inner)
+                if outscore is None or inscore is None:break
+                differences.append(outscore-inscore)
+        score=min(differences) if len(differences)==2 else None
+        ranked.append((item,score))
+    # Outer-vs-inner frame evidence precedes full-cell correlation. This prevents
+    # a well-correlated half-shifted window from winning against a complete one.
+    ranked.sort(key=lambda pair:(-(pair[1] if pair[1] is not None else -2),
+                                -pair[0].confidence,pair[0].polygon_px))
+    kept=[];scores=[];uncertain=set();overlaps=0
+    for item,score in ranked:
+        if should_cancel():raise KeyboardInterrupt
+        reference_overlap=convex_polygon_iou(item.polygon_px,reference)
+        if reference_overlap>.2:
+            duplicates+=1;overlaps+=1
+            continue
+        matches=[(i,convex_polygon_iou(item.polygon_px,other.polygon_px))
+                 for i,other in enumerate(kept)]
+        matches=[(i,overlap) for i,overlap in matches if overlap>.2]
+        if matches:
+            duplicates+=1
+            if any(overlap<.65 for _,overlap in matches):overlaps+=1
+            for i,overlap in matches:
+                if overlap<.65 and (score is None or scores[i] is None or abs(scores[i]-score)<.1):
+                    uncertain.add(i)
+            continue
+        kept.append(item);scores.append(score)
+    return tuple(kept),duplicates,dict(profiles_available=available,overlap_suppressed=overlaps,
+        ambiguous_outlines=len(uncertain)),sorted(uncertain)
+
+
 def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
                           *, should_cancel=lambda: False, minimum_similarity=.65):
     """Search nine reference sizes, then require RGB rails and DSM size agreement.
@@ -267,20 +373,16 @@ def detect_from_reference(rgb, elevation, valid_pixels, transform, reference,
                     rejected['frame'] += 1
                     continue
                 candidates.append(ModuleDetection(p, float(np.clip(similarity[y, x], 0, 1))))
-    kept = []
-    for item in sorted(candidates, key=lambda d: (-d.confidence, d.polygon_px)):
-        if should_cancel():
-            raise KeyboardInterrupt
-        if any(convex_polygon_iou(item.polygon_px, other.polygon_px) > .4 for other in kept):
-            rejected['duplicates'] += 1
-        else:
-            kept.append(item)
+    kept, duplicates, whole, ambiguous = _whole_module_selection(
+        gray,candidates,ref,size,valid_pixels,should_cancel)
+    rejected['duplicates'] += duplicates
     if should_cancel():
         raise KeyboardInterrupt
     return tuple(kept), dict(profile=PROFILE, reference_surface_edges_m=list(size),
         reference_dsm_fit_rmse_m=residual, template_variants=9, image_peaks=peaks,
         candidate_outlines=len(kept), rejected=rejected, search_counts=search_counts,
-        frame_search_supported=frame_supported,
+        frame_search_supported=frame_supported, whole_module_selection=whole,
+        boundary_ambiguous_indices=ambiguous,
         similarity_kind='template_correlation_not_probability',
         accuracy_verified=False, coverage_verified=False, georeferencing_verified=False,
         temperature_verified=False, automatically_accepted=False, physical_module_ids_confirmed=False,
