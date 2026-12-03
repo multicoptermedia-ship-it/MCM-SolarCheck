@@ -125,8 +125,8 @@ Gewichtsrechte bleiben getrennte Fragen.
 3. **Zuerst kleine kontrollierte Varianten vergleichen.** Derselbe Ausgangsstand mit
    zusätzlicher Bauformvielfalt, dann separat mit Geometriehinweisen. Ganze Rechtecke
    können trotzdem um eine halbe Modullänge falsch versetzt liegen: Außenrahmenbezug
-   und Überlappung gehören daher ausdrücklich in die Prüfung. Der lokale synthetische
-   DSM-Prototyp hierzu ist noch keine veröffentlichte oder natürlich validierte KI.
+   und Überlappung gehören daher ausdrücklich in die Prüfung. Der synthetisch geprüfte
+   DSM-Versuch hierzu ist eine Referenzheuristik, keine natürlich validierte neue KI.
 4. **Schatten systematisch testen.** In Trainingskopien Helligkeit/Gamma, weiche und
    harte Teilverschattung, Reflexionen und Unschärfe kontrolliert variieren. Originale
    unverändert lassen. Normierung als eigene Vergleichsvariante testen; sie entfernt

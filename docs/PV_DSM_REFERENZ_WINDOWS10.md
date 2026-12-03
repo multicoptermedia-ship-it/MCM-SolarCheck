@@ -18,12 +18,12 @@ Der Dateidialog startet neben dem bereits ausgewählten RGB-Orthofoto und schlä
 
 ## Lokal ausprobieren
 
-Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`9052a064c8031ebd73a2928a5cd33e8fbc77f5e0`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/9052a064c8031ebd73a2928a5cd33e8fbc77f5e0) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
+Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`568586c2bc57837243f6a49c97984fc38a2bb4c6`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/568586c2bc57837243f6a49c97984fc38a2bb4c6) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
 
-- ZIP: **3751393Bytes**.
-- SHA256: `30c2cb00284f958009f01787779e93438302aea32fb91b82b4b43942bcfe0dec`.
-- Alle1759versionierten Dateien einschließlich726Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
-- Diagnosekorrektur:58gezielte Tests einschließlich8neuer Fehlerfälle grün; vorher38neue/133gezielte Tests. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
+- ZIP: **3768072Bytes**.
+- SHA256: `ecf41bdcdafb9b1ee19a0be9c2dbc77b44b92bb741b4ca26092a27947010b3e1`.
+- Alle1761versionierten Dateien einschließlich726Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
+- Ganzmodul-Auswahl:135gezielte synthetische Tests grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
 
 Falls die bisher geöffnete Ansicht noch aus einem älteren Quellordner stammt, mit PowerShell die neue entpackte Quelle öffnen:
 
