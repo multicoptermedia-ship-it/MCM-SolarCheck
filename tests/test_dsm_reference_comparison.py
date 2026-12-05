@@ -682,3 +682,19 @@ def test_review_change_while_collecting_multiple_examples_never_publishes_a_mixe
     with pytest.raises(service.SearchFailure) as error:
         run(saved_reference,whole_rgb=True,extra_references=extras)
     assert error.value.code=='SOURCE_CHANGED' and not list(value.folder.glob('dsm-reference-*.LOCAL.json'))
+
+
+def test_multi_frame_support_describes_all_examples_not_just_the_last_one(monkeypatch):
+    from dataclasses import replace
+    from mcm_solarcheck.services import dsm_reference_roof as roof
+    from test_dsm_reference_modules import TRANSFORM
+    rgb,z,valid,polygons=generated_scene();prepare=roof.prepare_reference;seen=[]
+    def prepared(*a,**k):
+        context=prepare(*a,**k);seen.append(1)
+        return replace(context,kernel=None) if len(seen)==1 else context
+    monkeypatch.setattr(roof,'prepare_reference',prepared)
+    def inputs(p):return rgb,z,valid,TRANSFORM,np.asarray(p)
+    found,diagnostic,_=roof.search_roof(rgb.shape[1],rgb.shape[0],lambda w:inputs(polygons[0]),
+        inputs(polygons[0]),polygons[0],extra_references=[(inputs(polygons[1]),polygons[1])])
+    assert len(found)==10 and diagnostic['search_counts']['frame_peaks']>0
+    assert diagnostic['frame_search_supported'] is False

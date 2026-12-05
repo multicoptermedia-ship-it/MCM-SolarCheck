@@ -476,7 +476,8 @@ class DSMReferenceDialog(QDialog):
         if whole and whole['ambiguous_outlines']:
             self.status.setText(self.status.text()+f" {whole['ambiguous_outlines']} Vorschläge mit unklarer Teilung (?V): lokal prüfen.")
         if record['diagnostics'].get('frame_search_supported') is False:
-            self.status.setText(self.status.text()+' Die Rahmenzusatzsuche war für dieses Beispiel nicht ausreichend gestützt.')
+            self.status.setText(self.status.text()+(' Die Rahmenzusatzsuche war nicht für alle gewählten Beispiele ausreichend gestützt.'
+                if len(examples)>1 else ' Die Rahmenzusatzsuche war für dieses Beispiel nicht ausreichend gestützt.'))
         self.copy.setText('Kennzahlen kopieren (ohne Bilder und Pfade)')
         self.copy.setEnabled(True)
 

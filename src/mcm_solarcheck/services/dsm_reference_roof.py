@@ -142,6 +142,7 @@ def search_roof(width, height, reader, reference_inputs, reference_global, *,
     diagnostic.update(total)
     diagnostic['reference_surface_edges_m'] = list(contexts[0].size)
     diagnostic['reference_dsm_fit_rmse_m'] = contexts[0].residual
+    diagnostic['frame_search_supported'] = all(c.kernel is not None for c in contexts)
     diagnostic['rejected']['duplicates'] += tile_duplicates+reference_duplicates
     diagnostic['candidate_outlines'] = len(proposals)
     diagnostic['boundary_ambiguous_indices'] = [i for i,p in enumerate(proposals) if p['boundary_review_required']]

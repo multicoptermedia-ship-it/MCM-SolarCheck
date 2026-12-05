@@ -6,7 +6,7 @@ Das zweite Ergebnis zeigt rechts mehr Umrisse. Mehr Vorschläge belegen keine h�
 Die neue gemeinsame Suche verwendet bis zu vier ausdrücklich ausgewählte ganze Beispiele.
 Sie ergänzt keine unsichtbaren Grenzen und verändert keine Originalpixel oder Thermalwerte.
 Der neue Bedienweg steht unter „Mehrere Referenzen“ am Ende dieser Anleitung; feste Testquelle
-und abschließende CI-Belege siehe unten/PR9.204gezielte Tests/25neue Fälle
+und abschließende CI-Belege siehe unten/PR9.205gezielte Tests/26neue Fälle
 sind grün; beide Dialoge bei900×650 lesbar geprüft.
 
 **05.12.2026 · Zeitlimit der Gesamtbildsuche wählbar (PV-DSM-WHOLE-TIME-01).**
@@ -53,7 +53,7 @@ Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Daten
 - ZIP: **3800109Bytes**.
 - SHA256: `4841ab6af00f6ec85c279a93f60a9a145da6c24364685329ea750a157c597a27`.
 - Alle1764versionierten Dateien einschließlich727Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
-- Mehrfachreferenz-/Such-/Abbruch-/Lade-/Speicherweg:204gezielte synthetische Tests/25neue Fälle grün; vorher175Gesamtbild-Regressionen grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
+- Mehrfachreferenz-/Such-/Abbruch-/Lade-/Speicherweg:205gezielte synthetische Tests/26neue Fälle grün; vorher175Gesamtbild-Regressionen grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
 
 Falls die bisher geöffnete Ansicht noch aus einem älteren Quellordner stammt, mit PowerShell die neue entpackte Quelle öffnen:
 
@@ -348,7 +348,7 @@ Import-Sperre und Fachflags bleiben erhalten. Natürliche Gesamtpark-/Schatten-/
 bleibt anhand der lokalen Ergebnisse zu prüfen.
 
 
-Technischer synthetischer Nachweis:204gezielte Fälle grün, davon25neu. Vier Beispiele unter
+Technischer synthetischer Nachweis:205gezielte Fälle grün, davon26neu. Vier Beispiele unter
 zwölf erzeugten Modulen ergeben acht weitere Vorschläge; alle Beispiele ausgeschlossen,
 24Dubletten zwischen den Referenzen zusammengeführt. Zwei Beispiele aus getrennten Ausschnitten
 finden46weitere unter48erzeugten Modulen über fünf Kacheln/zehn Referenzprüfungen. Beleuchtungs-

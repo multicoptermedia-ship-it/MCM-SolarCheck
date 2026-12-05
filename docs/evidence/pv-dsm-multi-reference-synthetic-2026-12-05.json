@@ -2,9 +2,9 @@
   "check": "solarcheck-dsm-multi-reference-synthetic-1",
   "synthetic_only": true,
   "source_code_sha256": {
-    "src/mcm_solarcheck/services/dsm_reference_roof.py": "8da520384c9e7068097ffc063fef4bc34a3613cb2a2d6b693ecb0fdac13524af",
+    "src/mcm_solarcheck/services/dsm_reference_roof.py": "802f03860fc1b2d9ce032f6617a819572e91da9a48cf59b340a68954cfc50486",
     "src/mcm_solarcheck/services/dsm_reference_comparison.py": "d50567e8bf40aee2372f877b7e1e8653bebfc3dc646a68c047bb6064cef46950",
-    "src/mcm_solarcheck/gui/dsm_reference_comparison.py": "9133ad2cf529e196750d3e676a2a4a7688f73ed525fc1fb688dd23cb828c622b",
+    "src/mcm_solarcheck/gui/dsm_reference_comparison.py": "a25483fb5effdb4702f34464d3acbf98c9ad96c178b9dfdfd97f7ae865d7dc51",
     "scripts/MCM_SolarCheck_DSM_REFERENZ.py": "f64949d4b64c1aebb50c4219538391b4da53bcd721d77799506d9feeebe4cf44"
   },
   "cases": [
