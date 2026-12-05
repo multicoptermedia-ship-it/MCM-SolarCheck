@@ -6,7 +6,7 @@ Das zweite Ergebnis zeigt rechts mehr Umrisse. Mehr Vorschläge belegen keine h�
 Die neue gemeinsame Suche verwendet bis zu vier ausdrücklich ausgewählte ganze Beispiele.
 Sie ergänzt keine unsichtbaren Grenzen und verändert keine Originalpixel oder Thermalwerte.
 Der neue Bedienweg steht unter „Mehrere Referenzen“ am Ende dieser Anleitung; feste Testquelle
-und abschließende CI-Belege werden vor Übergabe aktualisiert.204gezielte Tests/25neue Fälle
+und abschließende CI-Belege siehe unten/PR9.204gezielte Tests/25neue Fälle
 sind grün; beide Dialoge bei900×650 lesbar geprüft.
 
 **05.12.2026 · Zeitlimit der Gesamtbildsuche wählbar (PV-DSM-WHOLE-TIME-01).**
@@ -48,12 +48,12 @@ Der Dateidialog startet neben dem bereits ausgewählten RGB-Orthofoto und schlä
 
 ## Lokal ausprobieren
 
-Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`8844a9f3876919bdfca26f7751b9165e8854ba68`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/8844a9f3876919bdfca26f7751b9165e8854ba68) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
+Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`fed0420cef846e0d2b5bbdccb499aeaacdc89e0b`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/fed0420cef846e0d2b5bbdccb499aeaacdc89e0b) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
 
-- ZIP: **3788649Bytes**.
-- SHA256: `eb1ee0a857cd47795f2fb0d88372fd9d86972df73056a6fb47310bd94f1bef26`.
-- Alle1763versionierten Dateien einschließlich727Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
-- Zeitwahl-/Abbruch-/Lade-/Speicherweg:111gezielte synthetische Tests/7zusätzliche Fälle grün; vorher175Gesamtbild-Regressionen grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
+- ZIP: **3800109Bytes**.
+- SHA256: `4841ab6af00f6ec85c279a93f60a9a145da6c24364685329ea750a157c597a27`.
+- Alle1764versionierten Dateien einschließlich727Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
+- Mehrfachreferenz-/Such-/Abbruch-/Lade-/Speicherweg:204gezielte synthetische Tests/25neue Fälle grün; vorher175Gesamtbild-Regressionen grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
 
 Falls die bisher geöffnete Ansicht noch aus einem älteren Quellordner stammt, mit PowerShell die neue entpackte Quelle öffnen:
 
