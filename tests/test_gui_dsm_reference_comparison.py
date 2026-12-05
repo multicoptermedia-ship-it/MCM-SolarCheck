@@ -503,3 +503,81 @@ def test_whole_roof_progress_then_failure_keeps_fixed_private_free_diagnosis(sav
     assert json.loads(shared)['error_code']=='SOURCE_CHANGED'
     assert str(dsm) not in shared and not list(value.folder.glob('dsm-reference-*.LOCAL.json'))
     dialog.close()
+
+
+def test_extra_reference_picker_previews_only_saved_whole_examples_and_cancel_preserves_selection(saved_reference,qapp,monkeypatch):
+    from mcm_solarcheck.gui.dsm_reference_comparison import ReferencePicker
+    from test_dsm_reference_comparison import add_examples
+    from PySide6.QtWidgets import QDialog,QDialogButtonBox
+    extras=add_examples(saved_reference)
+    _,value,_,key,identity=saved_reference
+    before=(value.folder/pv.STATE).read_bytes()
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show()
+    picker=ReferencePicker(value,(key,identity),extras[:1],dialog);picker.show()
+    assert picker.items.count()==3 and picker.selected()==extras[:1]
+    assert picker.view.base is not None
+    picker.items.setCurrentRow(2);qapp.processEvents()
+    assert picker.items.currentItem().data(Qt.ItemDataRole.UserRole)==extras[2]
+    picker.reject();picker.deleteLater()
+    monkeypatch.setattr(ReferencePicker,'exec',lambda self:QDialog.DialogCode.Rejected)
+    dialog.references_button.click()
+    assert dialog.extra_references==[] and before==(value.folder/pv.STATE).read_bytes()
+    monkeypatch.setattr(ReferencePicker,'exec',lambda self:QDialog.DialogCode.Accepted)
+    monkeypatch.setattr(ReferencePicker,'selected',lambda self:extras[:1])
+    dialog.references_button.click()
+    assert dialog.extra_references==extras[:1] and '2 Beispielmodule' in dialog.reference_status.text()
+    dialog.close()
+
+
+def test_real_multi_example_gui_worker_finishes_and_reopens_without_new_inference(saved_reference,qapp,monkeypatch):
+    from test_dsm_reference_comparison import add_examples
+    extras=add_examples(saved_reference,(1,))
+    _,value,dsm,key,identity=saved_reference
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show()
+    dialog.dsm.setText(str(dsm));dialog.units.setCurrentIndex(1);dialog.scope.setCurrentIndex(1)
+    dialog.extra_references=extras
+    dialog.run.click()
+    assert not dialog.references_button.isEnabled()
+    deadline=time.monotonic()+40
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20);qapp.processEvents()
+    assert dialog.report is not None and dialog.process is None,dialog.status.text()
+    assert len(dialog.report['references'])==2 and dialog.report['counts']['candidate_outlines']==10
+    assert dialog.selection.count()==12 and dialog.selection.currentIndex()==2
+    assert '10 Vorschläge' in dialog.result_status.text() and '2 Beispielmodule' in dialog.result_status.text()
+    for i in range(dialog.selection.count()):
+        dialog.selection.setCurrentIndex(i);qapp.processEvents()
+        assert dialog.view.base is not None
+    dialog.copy.click();shared=json.loads(qapp.clipboard().text())
+    assert shared['reference_search']['references_used']==2
+    path=next(value.folder.glob('dsm-reference-*.LOCAL.json'))
+    dialog.run.click()
+    assert '10 Vorschläge' in dialog.result_status.text()  # loaded result is distinct from active progress
+    dialog.run.click()
+    deadline=time.monotonic()+10
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20);qapp.processEvents()
+    assert dialog.failure['error_code']=='USER_CANCELLED'
+    monkeypatch.setattr(service,'_read_inputs',lambda *a,**k:pytest.fail('No inference on reload'))
+    dialog._load(path)
+    assert dialog.failure is None and dialog.report['counts']['candidate_outlines']==10
+    assert dialog.extra_references==extras
+    dialog.close()
+
+
+def test_reference_picker_limits_selection_and_clears_a_changed_source(saved_reference,qapp):
+    from mcm_solarcheck.gui.dsm_reference_comparison import ReferencePicker
+    from test_dsm_reference_comparison import add_examples
+    from PySide6.QtWidgets import QDialogButtonBox
+    add_examples(saved_reference,(1,2,3,4))
+    _,value,_,key,identity=saved_reference
+    parent=DSMReferenceDialog(value,key,identity)
+    picker=ReferencePicker(value,(key,identity),[],parent);picker.show()
+    for i in range(4):picker.items.item(i).setCheckState(Qt.CheckState.Checked)
+    assert not picker.buttons.button(QDialogButtonBox.StandardButton.Ok).isEnabled()
+    picker.items.item(0).setCheckState(Qt.CheckState.Unchecked)
+    assert picker.buttons.button(QDialogButtonBox.StandardButton.Ok).isEnabled()
+    with value.rgb_path.open('ab') as stream:stream.write(b'generated-change')
+    picker.items.setCurrentRow(1);qapp.processEvents()
+    assert picker.view.base is None and str(value.rgb_path) not in picker.status.text()
+    picker.close();parent.close()

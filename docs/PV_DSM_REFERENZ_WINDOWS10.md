@@ -1,5 +1,14 @@
 # Module mit Beispielumriss und vorhandenem RGB-DSM suchen
 
+**05.12.2026 · Mehrere Referenzmodule für unterschiedliche Beleuchtung (PV-DSM-MULTI-REFERENCE-01).**
+Zwei lokale Gesamtbildläufe sind vollständig:404Vorschläge/41unklare Teilungen und574/149.
+Das zweite Ergebnis zeigt rechts mehr Umrisse. Mehr Vorschläge belegen keine höhere Genauigkeit.
+Die neue gemeinsame Suche verwendet bis zu vier ausdrücklich ausgewählte ganze Beispiele.
+Sie ergänzt keine unsichtbaren Grenzen und verändert keine Originalpixel oder Thermalwerte.
+Der neue Bedienweg steht unter „Mehrere Referenzen“ am Ende dieser Anleitung; feste Testquelle
+und abschließende CI-Belege werden vor Übergabe aktualisiert.204gezielte Tests/25neue Fälle
+sind grün; beide Dialoge bei900×650 lesbar geprüft.
+
 **05.12.2026 · Zeitlimit der Gesamtbildsuche wählbar (PV-DSM-WHOLE-TIME-01).**
 Der aktuelle Nutzerlauf wurde nach900Sekunden bei72von110Abschnitten automatisch beendet.
 Die neue Fassung bietet unter der Bereichswahl **„Zeitlimit für die Gesamtbildsuche“**:
@@ -274,3 +283,75 @@ Datenschutzprüfung. Die alten Fehler wurden zuvor synthetisch reproduziert.
 Sichtproben1200×780/900×650 mit erreichbarem Diagnoseknopf geprüft. Tatsächlicher früherer
 privater Abbruchgrund war zunächst offen. Neue Diagnose05.12.bestätigt für den110erLauf
 SEARCH_TIMEOUT nach900Sekunden/72Abschnitten; Gesamtdachabnahme bleibt unbestätigt.
+
+
+## Mehrere Referenzen · MULTI-REFERENCE-01
+
+Das erste Beispiel bleibt der Ausgangspunkt. Bis zu drei zusätzliche Beispiele dürfen aus
+anderen gespeicherten Ausschnitten desselben RGB-Vergleichs stammen. Geeignet sind ganze,
+als **„Umriss passt“** gespeicherte Module mit vier sichtbaren Außenrahmen, auch unter anderer
+Beleuchtung. Die Anwendung erkennt oder bestätigt keine automatische Klasse „Schatten“ oder
+„Spiegelung“. Stark überstrahlte, nicht mehr erkennbare Außenkanten sind kein geeignetes Beispiel.
+
+1. Vorhandene passende Beispiele lokal speichern. Es müssen nur die wenigen Beispiele ausgewählt
+   werden; keine Pflicht zur Bestätigung sämtlicher404oder574Vorschläge.
+2. Mit einem ausgewählten Beispiel das DSM-Fenster öffnen, DSM/Meter und **Gesamtbild** wählen.
+3. **„Weitere Referenzmodule wählen …“** anklicken. Ein Eintrag zeigt rechts das betreffende
+   Modul vergrößert; mit Häkchen für die gemeinsame Suche auswählen. Ausschnittnummer und kurze
+   lokale Modulnummer dienen der Orientierung. Plus/Minus, Übersicht und Strg+Mausrad sind
+   verfügbar. **„Beispiele übernehmen“** bestätigt die Auswahl; Abbrechen lässt sie unverändert.
+4. Zunächst die zwei bekannten Beispiele gemeinsam prüfen. Bis zu vier sind möglich. Die Beispiele
+   müssen dieselbe Ausrichtung und annähernd dieselben DSM-Oberflächenmaße besitzen; andere Typen
+   oder Richtungen gehören in einen anderen Versuch. Doppelte Beispiele derselben Fläche werden
+   gesperrt. Ungültige gewählte Beispiele brechen den Versuch mit festem Fehlercode ab.
+5. Zeitlimit60Minuten prüfen und **„Ähnliche Module suchen“** einmal starten. Mehr Beispiele
+   erhöhen den Rechenaufwand; bei drei/vier Beispielen kann ein höheres gewähltes Limit sinnvoll
+   sein. Das Limit gilt für den gesamten Lauf. Eine Abschnittsrückmeldung erfolgt, nachdem alle
+   Beispiele für diesen Abschnitt geprüft sind. Der Abbruchknopf bleibt verfügbar.
+6. Die dauerhafte Zeile **„Angezeigtes gespeichertes Ergebnis …“** beschreibt das bisher geladene
+   Ergebnis. Der Fortschritt darunter gehört zur laufenden neuen Suche. Währenddessen sind die
+   alten Zahlen kein neues Zwischenergebnis. Nach erfolgreichem Abschluss zeigt die Ergebnisliste
+   sämtliche Beispielmodule und danach die zusammengeführten Vorschläge; Auswahl lädt native Details.
+7. Normale, schattige und spiegelnde Bereiche auf ganze/geteilte/fehlende Umrisse vergleichen.
+   Kennzahlen kopieren, schließen und den gespeicherten Versuch ohne neue Suche wieder öffnen.
+   Im Text muss `reference_search.references_used` der gewählten Anzahl entsprechen.
+
+Jede native RGB-/DSM-Kachel wird einmal gelesen. Jedes Beispiel wird einmal aus seinem eigenen
+begrenzten Originalausschnitt kalibriert. Danach bleiben die bisherigen Einzelprüfungen aktiv:
+vier sichtbare Rahmen, RGB-/DSM-Stützung und Oberflächenmaß innerhalb15Prozent. Zusätzliche
+Beispiele derselben Maßgruppe/Richtung werden geprüft, unabhängig vom Startpunkt ihrer vier Ecken.
+Die Beispiele selbst werden gemeinsam aus der Fundzählung ausgeschlossen. Ein Vorschlag enthält
+lokal die Nummer des dafür ausgewählten Ursprungsbeispiels. Überlappungen werden räumlich
+bereinigt; widersprüchliche oder zuvor unklare Umrisse bleiben als Prüfbedarf markiert. Es gibt
+keine Erhöhung/Mittelung von Ähnlichkeitswerten und keine Mehrheits- oder Qualitätsfreigabe durch
+mehrere Beispiele desselben Bildes.
+
+Die alten404-/574-Berichtsdateien werden nicht überschrieben und ihre Zahlen nicht addiert.
+Die gemeinsame Suchrunde braucht einen gleichzeitig gültigen gespeicherten Referenz-/Reviewstand.
+Sie erzeugt einen eigenen atomaren Mehrfachbericht (`solarcheck-dsm-reference-comparison-2`,
+Profil `rgb-multiple-examples-dsm-surface-size-1`). Die neue Fassung liest auch alte Einzelberichte;
+eine alte Anwendung sperrt das neue Format. Wiederöffnung prüft alle Beispiele, Quellen,
+Geometriezuordnungen und feste Zähler, startet aber keine neue Suche. Die nächste ausdrücklich
+gewählte Suchbereichs-/Zeit-/Zusatzbeispielauswahl bleibt beim Öffnen eines Berichts erhalten.
+
+Teilbare neue Zähler unter `reference_search`: `references_used`, `tile_reference_evaluations`,
+`cross_reference_duplicates`. Letztere sind in `rejected.duplicates` enthalten, nicht zusätzlich
+zu addieren. `scope.cross_tile_duplicates` zählt weiterhin Dubletten zwischen Kacheln je Beispiel.
+Die späteren konfliktbedingten Warnungen sind keine bestätigten Fehlmodule, fehlende Warnungen
+keine Fehlerfreiheitsfreigabe. Vier Beispiele können dieselben unbekannten Stellen übersehen.
+
+Diese Erweiterung ist ein referenzgestütztes Suchverfahren mit vorhandenen Standardfunktionen.
+Sie trainiert kein neues KI-Modell und führt keinen Belichtungsausgleich oder eine Rekonstruktion
+überstrahlter Details durch. Eine spätere Kontrastvariante muss separat gegen zusätzliche Fehler
+geprüft werden. Bestehende Quellen, Modul-IDs, Notizen, Lernvorbereitungen,280/287-Kennzeichnung,
+Import-Sperre und Fachflags bleiben erhalten. Natürliche Gesamtpark-/Schatten-/Reflexionsqualität
+bleibt anhand der lokalen Ergebnisse zu prüfen.
+
+
+Technischer synthetischer Nachweis:204gezielte Fälle grün, davon25neu. Vier Beispiele unter
+zwölf erzeugten Modulen ergeben acht weitere Vorschläge; alle Beispiele ausgeschlossen,
+24Dubletten zwischen den Referenzen zusammengeführt. Zwei Beispiele aus getrennten Ausschnitten
+finden46weitere unter48erzeugten Modulen über fünf Kacheln/zehn Referenzprüfungen. Beleuchtungs-
+und Überstrahlungsgegenprobe sowie Abbruch/Neustart/Quelländerung/Schema-Manipulation/Datenschutz
+und tatsächlicher Qt-/CLI-Speicher-/Wiederöffnungsweg geprüft. Dies ist keine natürliche
+Erkennungsquote. [Numerischer Beleg](evidence/pv-dsm-multi-reference-synthetic-2026-12-05.json).

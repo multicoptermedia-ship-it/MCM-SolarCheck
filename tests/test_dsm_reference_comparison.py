@@ -503,3 +503,182 @@ def test_whole_roof_missing_dsm_extent_is_counted_unknown_not_claimed_covered(sa
     assert record['scope']['tiles_processed']==record['scope']['tiles_total']
     assert all(max(x for x,_ in p['polygon_px'])<500 for p in record['proposals'])
     assert record['coverage_verified'] is False and service.read_result(value,output)==record
+
+
+def add_examples(saved, indices=(1,2,3)):
+    """Explicitly save more synthetic whole outlines before creating any report."""
+    _,value,_,key,_=saved
+    polygons=generated_scene()[3]
+    regions,_=pv.load_module_review(value)
+    region=regions[key]
+    pairs=[]
+    for index in indices:
+        region=pv.manual_module_outline(value,region,polygons[index])
+        entry=region['entries'][-1];entry['status']='outline_ok'
+        pairs.append((key,entry['module_id']))
+    regions[key]=region;pv.save_module_review(value,regions,key)
+    return pairs
+
+
+def test_multiple_examples_read_each_tile_once_exclude_all_examples_and_reopen_without_search(saved_reference,monkeypatch):
+    extras=add_examples(saved_reference)
+    _,value,dsm,key,identity=saved_reference
+    files=[value.rgb_path,value.thermal_path,dsm,value.folder/pv.STATE]
+    before={p:p.read_bytes() for p in files}
+    windows=[];original=service._read_inputs
+    def read(*a,**k):
+        windows.append(a[2]);return original(*a,**k)
+    monkeypatch.setattr(service,'_read_inputs',read)
+    output,record=run(saved_reference,whole_rgb=True,extra_references=extras)
+    assert len(record['references'])==4 and len(windows)==5  # four calibration windows + one tile
+    assert record['counts']['candidate_outlines']==8
+    assert record['diagnostics']['reference_search']['references_used']==4
+    assert record['diagnostics']['reference_search']['tile_reference_evaluations']==1*4
+    assert record['diagnostics']['reference_search']['cross_reference_duplicates']>0
+    assert all(0<=p['reference_index']<4 for p in record['proposals'])
+    assert {p:p.read_bytes() for p in files}==before
+    monkeypatch.setattr(service,'_read_inputs',lambda *a,**k:pytest.fail('No reads/search to reopen'))
+    assert service.read_result(value,output)==record
+    text=json.dumps(service.shareable_counts(record))
+    assert 'reference_id' not in text and 'polygon_px' not in text and identity not in text
+    assert all(str(p) not in text for p in files)
+    assert all(record[f] is False for f in service.FLAGS)
+
+
+@pytest.mark.parametrize('bad',['duplicate','too_many','shape','unreviewed','small_scope'])
+def test_invalid_additional_reference_choices_never_publish_a_report(saved_reference,bad):
+    extras=add_examples(saved_reference)
+    _,value,_,key,identity=saved_reference
+    if bad=='duplicate':extras=[(key,identity)]
+    elif bad=='too_many':extras=extras*2
+    elif bad=='shape':extras=['PRIVATE PATH']
+    elif bad=='unreviewed':
+        regions,_=pv.load_module_review(value);regions[key]['entries'][1]['status']='pending'
+        pv.save_module_review(value,regions,key)
+    with pytest.raises(ValueError):
+        run(saved_reference,whole_rgb=bad!='small_scope',extra_references=extras)
+    assert not list(value.folder.glob('dsm-reference-*.LOCAL.json'))
+
+
+@pytest.mark.parametrize('bad',['duplicate','polygon','index','count','extra_field','missing','scope','legacy_check','legacy_profile'])
+def test_forged_multi_reference_reports_are_rejected_after_resealing(saved_reference,bad):
+    extras=add_examples(saved_reference,(1,))
+    _,value,_,_,_=saved_reference
+    output,record=run(saved_reference,whole_rgb=True,extra_references=extras)
+    if bad=='duplicate':record['references'][1]=record['references'][0]
+    elif bad=='polygon':record['references'][1]['polygon_px'][0][0]+=1
+    elif bad=='index':record['proposals'][0]['reference_index']=2
+    elif bad=='count':record['diagnostics']['reference_search']['tile_reference_evaluations']+=1
+    elif bad=='extra_field':record['diagnostics']['reference_search']['private']='PRIVATE'
+    elif bad=='missing':del record['references']
+    elif bad=='scope':del record['scope']
+    elif bad=='legacy_check':record['check']=service.CHECK
+    elif bad=='legacy_profile':record['profile']=service.PROFILE
+    record['report_sha256']=service._seal(record);output.write_text(json.dumps(record),encoding='utf-8')
+    with pytest.raises(ValueError):service.read_result(value,output)
+
+
+def test_multiple_examples_abort_then_restart_preserve_sources_and_previous_report(saved_reference):
+    extras=add_examples(saved_reference,(1,))
+    _,value,_,_,_=saved_reference
+    old,_=run(saved_reference);before=old.read_bytes()
+    ticks=[]
+    with pytest.raises(KeyboardInterrupt):
+        run(saved_reference,'b'*32,whole_rgb=True,extra_references=extras,
+            should_cancel=lambda:bool(ticks),progress=lambda done,total:ticks.append((done,total)))
+    assert ticks and not (value.folder/f'dsm-reference-{"b"*32}.LOCAL.json').exists()
+    output,record=run(saved_reference,'c'*32,whole_rgb=True,extra_references=extras)
+    assert service.read_result(value,output)==record and old.read_bytes()==before
+
+
+def test_reference_groups_compare_physical_axes_independent_of_corner_order():
+    from types import SimpleNamespace
+    from mcm_solarcheck.services.dsm_reference_roof import _compatible_reference
+    p=np.asarray([[0,0],[100,0],[100,50],[0,50]])
+    first=SimpleNamespace(size=(2.,1.))
+    assert _compatible_reference(first,SimpleNamespace(size=(1.,2.)),p,np.roll(p,1,axis=0))
+    assert not _compatible_reference(first,SimpleNamespace(size=(2.5,1.)),p,p)
+    turned=p[:,::-1]
+    assert not _compatible_reference(first,first,p,turned)
+
+
+def test_multi_reference_shadow_glare_and_clipped_module_preserve_pixels_and_unknowns():
+    from mcm_solarcheck.services.dsm_reference_roof import search_roof
+    from mcm_solarcheck.vision.polygon_geometry import convex_polygon_iou
+    from test_dsm_reference_modules import TRANSFORM
+    rgb,z,valid,polygons=generated_scene()
+    rgb[:,210:] = rgb[:,210:]//2
+    # A bright reflection retains some edges; a clipped patch erases a whole module.
+    rgb[90:135,:210]=np.minimum(rgb[90:135,:210].astype(int)+55,255).astype(np.uint8)
+    x,y=map(int,polygons[-1][0]);rgb[y-5:y+46,x-5:x+86]=255
+    before=[a.copy() for a in (rgb,z,valid)]
+    def inputs(p):return rgb,z,valid,TRANSFORM,np.asarray(p)
+    def reader(window):
+        x,y,w,h=window
+        return rgb[y:y+h,x:x+w],z[y:y+h,x:x+w],valid[y:y+h,x:x+w],TRANSFORM,np.asarray(polygons[0])
+    found,diagnostic,scope=search_roof(rgb.shape[1],rgb.shape[0],reader,inputs(polygons[0]),polygons[0],
+        extra_references=[(inputs(polygons[2]),polygons[2])])
+    assert found and diagnostic['reference_search']['references_used']==2
+    assert all(max(convex_polygon_iou(p['polygon_px'],t) for t in polygons)>.9 for p in found)
+    assert all(convex_polygon_iou(p['polygon_px'],polygons[-1])<.2 for p in found)
+    assert all(np.array_equal(a,b) for a,b in zip(before,(rgb,z,valid)))
+    assert scope['tiles_processed']==scope['tiles_total']==1
+    with pytest.raises(ValueError):
+        search_roof(rgb.shape[1],rgb.shape[0],lambda w:pytest.fail('Bad example before tiles'),
+            inputs(polygons[0]),polygons[0],extra_references=[(inputs(polygons[-1]),polygons[-1])])
+
+
+def test_cross_reference_conflicts_stay_uncertain_and_scores_are_never_boosted():
+    from mcm_solarcheck.services.dsm_reference_roof import merge_proposals
+    first=dict(polygon_px=[[10,10],[110,10],[110,60],[10,60]],similarity=.8,
+        boundary_review_required=False,reference_index=0)
+    same=dict(first,similarity=.7,reference_index=1)
+    kept,duplicates=merge_proposals([first,same],lambda:False)
+    assert len(kept)==1 and kept[0]['similarity']==.8 and duplicates==1
+    assert kept[0]['boundary_review_required'] is False
+    shifted=dict(same,polygon_px=[[50,10],[150,10],[150,60],[50,60]])
+    kept,duplicates=merge_proposals([first,shifted],lambda:False)
+    assert len(kept)==1 and kept[0]['boundary_review_required'] is True
+    assert kept[0]['similarity']==.8 and first['boundary_review_required'] is False
+
+
+def test_extra_reference_in_another_saved_region_reuses_tiles_and_preserves_known_geometry(saved_roof):
+    from test_dsm_reference_modules import half_cell_scene
+    _,value,_,_,_=saved_roof
+    polygon=half_cell_scene(cols=16)[3][13]
+    window=(2000,0,728,360);key=pv.region_key(window)
+    region=pv.make_region(value,OrthophotoPVWindowResult((),window,'synthetic-only'))
+    region=pv.manual_module_outline(value,region,polygon);region['entries'][0]['status']='outline_ok'
+    regions,_=pv.load_module_review(value);regions[key]=region;pv.save_module_review(value,regions,key)
+    ticks=[]
+    output,record=run(saved_roof,whole_rgb=True,extra_references=[(key,region['entries'][0]['module_id'])],
+        progress=lambda done,total:ticks.append((done,total)))
+    assert record['counts']['candidate_outlines']==46
+    assert record['diagnostics']['reference_search']['tile_reference_evaluations']==10
+    assert ticks==[(i,5) for i in range(1,6)]
+    assert service.read_result(value,output)==record
+
+
+def test_shared_multi_profile_is_fixed_and_never_echoes_arbitrary_source_metadata(saved_reference):
+    extras=add_examples(saved_reference,(1,))
+    _,record=run(saved_reference,whole_rgb=True,extra_references=extras)
+    record['profile']='PRIVATE C:/customer/image.tif'
+    shared=service.shareable_counts(record)
+    assert shared['profile']==service.MULTI_PROFILE
+    assert 'PRIVATE' not in json.dumps(shared) and 'customer' not in json.dumps(shared)
+
+
+def test_review_change_while_collecting_multiple_examples_never_publishes_a_mixed_snapshot(saved_reference,monkeypatch):
+    extras=add_examples(saved_reference,(1,))
+    _,value,_,key,_=saved_reference
+    original=service._reference;touched=[]
+    def reference(*args):
+        result=original(*args)
+        if not touched:
+            regions,last=pv.load_module_review(value);regions[key]['entries'][0]['note']='Generated concurrent edit'
+            pv.save_module_review(value,regions,last);touched.append(True)
+        return result
+    monkeypatch.setattr(service,'_reference',reference)
+    with pytest.raises(service.SearchFailure) as error:
+        run(saved_reference,whole_rgb=True,extra_references=extras)
+    assert error.value.code=='SOURCE_CHANGED' and not list(value.folder.glob('dsm-reference-*.LOCAL.json'))

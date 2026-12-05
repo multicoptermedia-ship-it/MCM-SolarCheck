@@ -1,0 +1,49 @@
+{
+  "check": "solarcheck-dsm-multi-reference-synthetic-1",
+  "synthetic_only": true,
+  "source_code_sha256": {
+    "src/mcm_solarcheck/services/dsm_reference_roof.py": "8da520384c9e7068097ffc063fef4bc34a3613cb2a2d6b693ecb0fdac13524af",
+    "src/mcm_solarcheck/services/dsm_reference_comparison.py": "d50567e8bf40aee2372f877b7e1e8653bebfc3dc646a68c047bb6064cef46950",
+    "src/mcm_solarcheck/gui/dsm_reference_comparison.py": "9133ad2cf529e196750d3e676a2a4a7688f73ed525fc1fb688dd23cb828c622b",
+    "scripts/MCM_SolarCheck_DSM_REFERENZ.py": "f64949d4b64c1aebb50c4219538391b4da53bcd721d77799506d9feeebe4cf44"
+  },
+  "cases": [
+    {
+      "name": "four_examples_same_tile",
+      "source": "assertions in test_multiple_examples_read_each_tile_once_exclude_all_examples_and_reopen_without_search",
+      "generated_modules": 12,
+      "references": 4,
+      "candidates": 8,
+      "tile_reads": 1,
+      "calibration_reads": 4,
+      "cross_reference_duplicates": 24
+    },
+    {
+      "name": "examples_in_two_saved_regions",
+      "source": "assertions in test_extra_reference_in_another_saved_region_reuses_tiles_and_preserves_known_geometry",
+      "generated_modules": 48,
+      "references": 2,
+      "candidates": 46,
+      "tiles": 5,
+      "reference_evaluations": 10
+    },
+    {
+      "name": "shadow_bright_patch_and_erased_whole_module",
+      "references": 2,
+      "eligible_targets": 9,
+      "proposals": 9,
+      "matches_iou_090": 9,
+      "extra_outlines": 0,
+      "erased_module_proposals": 0,
+      "source_arrays_unchanged": true
+    }
+  ],
+  "accuracy_verified": false,
+  "coverage_verified": false,
+  "georeferencing_verified": false,
+  "temperature_verified": false,
+  "automatically_accepted": false,
+  "training_started": false,
+  "model_updated": false,
+  "notice": "Controlled generated images and explicit saved examples only. No natural field recall/precision, shadow/reflection quality or independent confirmation from reference agreement."
+}

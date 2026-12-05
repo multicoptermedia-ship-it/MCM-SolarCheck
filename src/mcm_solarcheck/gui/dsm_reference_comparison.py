@@ -9,8 +9,8 @@ import numpy as np
 import rasterio
 from rasterio.windows import Window
 from PySide6.QtCore import QProcess, QTimer, Qt
-from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QFileDialog,
-    QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout)
+from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
+    QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout)
 
 from .thermal_partial_exceptions import ProblemLocationView
 from .orthophoto_pv_review import _rgb_pixels
@@ -20,6 +20,87 @@ from ..services.orthophoto_layer_alignment import _rgb_band_indices
 from ..services.orthophoto_pv_modules import _rgb_valid_pixels
 
 ERRORS = (ValueError, KeyError, TypeError, OSError, RuntimeError)
+
+
+def _raster_stamp(path):
+    stat = path.stat()
+    return stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns
+
+
+class ReferencePicker(QDialog):
+    """Explicit saved-example selection with the same bounded native RGB viewer."""
+    def __init__(self, comparison, primary, chosen, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle('Zusätzliche ganze Referenzmodule wählen')
+        self.setWindowFlags(self.windowFlags() | Qt.WindowType.WindowMaximizeButtonHint)
+        self.comparison = comparison
+        self.rgb_stamp = _raster_stamp(comparison.rgb_path)
+        layout = QVBoxLayout(self)
+        label = QLabel(comparison.label+' · Bis zu drei zusätzliche, als „Umriss passt“ gespeicherte '
+            'ganze Module gleicher Größe und Ausrichtung wählen. Unterschiedliche Beleuchtung darf vorkommen. '
+            'Eintrag anklicken zeigt das Beispiel; Häkchen wählt es für die nächste Gesamtbildsuche.')
+        label.setWordWrap(True);layout.addWidget(label)
+        row = QHBoxLayout()
+        self.items = QListWidget();self.items.setMaximumWidth(330)
+        self.view = ProblemLocationView()
+        row.addWidget(self.items);row.addWidget(self.view,1);layout.addLayout(row,1)
+        for item in service.available_references(comparison):
+            pair = (item['region_key'],item['reference_id'])
+            if pair==primary:
+                continue
+            entry = QListWidgetItem(item['label'])
+            entry.setData(Qt.ItemDataRole.UserRole,pair)
+            entry.setCheckState(Qt.CheckState.Checked if pair in chosen else Qt.CheckState.Unchecked)
+            self.items.addItem(entry)
+        self.status = QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
+        row = QHBoxLayout()
+        for text,action in (('−',lambda:self.view.zoom_by(1/1.5)),
+                            ('+',lambda:self.view.zoom_by(1.5)),
+                            ('Ausschnittsübersicht',lambda:self.view.set_overview(True))):
+            button=QPushButton(text);button.clicked.connect(action);row.addWidget(button)
+        layout.addLayout(row)
+        self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        self.buttons.button(QDialogButtonBox.StandardButton.Ok).setText('Beispiele übernehmen')
+        self.buttons.button(QDialogButtonBox.StandardButton.Cancel).setText('Abbrechen')
+        self.buttons.accepted.connect(self.accept);self.buttons.rejected.connect(self.reject)
+        layout.addWidget(self.buttons)
+        self.items.itemChanged.connect(self._selection_changed)
+        self.items.currentItemChanged.connect(self._preview)
+        self._selection_changed()
+        self.items.setCurrentRow(0)
+        available=self.screen().availableGeometry()
+        self.resize(min(1000,available.width()-40),min(650,available.height()-40))
+
+    def selected(self):
+        return [tuple(self.items.item(i).data(Qt.ItemDataRole.UserRole)) for i in range(self.items.count())
+                if self.items.item(i).checkState()==Qt.CheckState.Checked]
+
+    def _selection_changed(self):
+        count = len(self.selected())
+        valid = count<service.MAX_REFERENCES
+        self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(valid)
+        self.status.setText(f'{count} zusätzliche Beispiele gewählt. Das ursprüngliche Beispiel bleibt dabei.'
+            if valid else 'Höchstens drei zusätzliche Beispiele wählen.')
+        if self.items.count()==0:
+            self.status.setText('Keine zusätzlichen passenden Beispiele gespeichert. Weitere ganze Module '
+                'in der Modulprüfung als „Umriss passt“ lokal speichern.')
+
+    def _preview(self, item, previous=None):
+        if item is None:
+            return
+        try:
+            if _raster_stamp(self.comparison.rgb_path)!=self.rgb_stamp:
+                raise ValueError('RGB veraendert.')
+            key,identity = item.data(Qt.ItemDataRole.UserRole)
+            region,seed = service._reference(self.comparison,key,identity)
+            with rasterio.open(self.comparison.rgb_path) as source:
+                pixels = _rgb_pixels(source,_rgb_band_indices(source),window=Window(*region['window']))
+            if _raster_stamp(self.comparison.rgb_path)!=self.rgb_stamp:
+                raise ValueError('RGB veraendert.')
+            self.view.show_location(pixels,region['window'],[],seed['proposal']['rgb_polygon_px'])
+        except ERRORS:
+            self.view.clear()
+            self.status.setText('Gespeichertes Beispiel nicht lesbar; Modulprüfung erneut öffnen.')
 
 
 class DSMReferenceDialog(QDialog):
@@ -37,6 +118,7 @@ class DSMReferenceDialog(QDialog):
         self.run_scope = 'saved_region'
         self.last_progress = (0,0)
         self.time_limit = 300
+        self.extra_references = []
         self.setWindowTitle('DSM-Modulsuche – Ausschnitt / Gesamtbild')
         self.setWindowFlags(self.windowFlags() | Qt.WindowType.WindowMaximizeButtonHint)
         self.setSizeGripEnabled(True)
@@ -90,11 +172,22 @@ class DSMReferenceDialog(QDialog):
         row.addWidget(self.run)
         row.addWidget(self.open)
         layout.addLayout(row)
+        row = QHBoxLayout()
+        self.references_button = QPushButton('Weitere Referenzmodule wählen …')
+        self.references_button.setObjectName('dsm_reference_examples')
+        self.references_button.clicked.connect(self._choose_references)
+        self.reference_status = QLabel('Nächste Gesamtbildsuche: 1 Beispielmodul')
+        self.reference_status.setWordWrap(True)
+        row.addWidget(self.references_button);row.addWidget(self.reference_status,1)
+        layout.addLayout(row)
         self.selection = QComboBox()
         self.selection.setObjectName('dsm_reference_result_selection')
         self.selection.setMaxVisibleItems(20)
         self.selection.currentIndexChanged.connect(self._locate)
         layout.addWidget(self.selection)
+        self.result_status = QLabel('Angezeigtes Ergebnis: Beispielmodul · noch kein Suchbericht geladen')
+        self.result_status.setWordWrap(True)
+        layout.addWidget(self.result_status)
         self.view = ProblemLocationView(neighbor_color=(0, 220, 255), neighbor_width=3, neighbor_halo=6)
         layout.addWidget(self.view, 1)
         row = QHBoxLayout()
@@ -142,9 +235,17 @@ class DSMReferenceDialog(QDialog):
     def _scope_changed(self):
         self.whole_limit.setEnabled(self.process is None and bool(self.scope.currentData()))
 
+    def _choose_references(self):
+        if self.process is not None:
+            return
+        picker = ReferencePicker(self.comparison,(self.key,self.reference_id),self.extra_references,self)
+        if picker.exec()==QDialog.DialogCode.Accepted:
+            self.extra_references = picker.selected()
+            self.reference_status.setText(f'Nächste Gesamtbildsuche: {1+len(self.extra_references)} Beispielmodule')
+        picker.deleteLater()
+
     def _source_stamp(self):
-        stat = self.comparison.rgb_path.stat()
-        return stat.st_dev,stat.st_ino,stat.st_size,stat.st_mtime_ns
+        return _raster_stamp(self.comparison.rgb_path)
 
     def _locate(self):
         try:
@@ -166,10 +267,13 @@ class DSMReferenceDialog(QDialog):
             raise ValueError('RGB-Datei verändert.')
         polygon = self.selection.currentData()
         if polygon is not None:
+            reference_count = len(self.report.get('references',[])) if self.report else 0
+            reference_count = reference_count or 1
             others = [self.selection.itemData(i) for i in range(self.selection.count())
                       if i != self.selection.currentIndex()]
-            labels = [('Beispiel' if i == 0 else
-                       ('?' if self.report and self.report['proposals'][i-1].get('boundary_review_required') else '')+f'V{i}')
+            labels = [(('Beispiel' if reference_count==1 else f'Beispiel {i+1}') if i < reference_count else
+                       ('?' if self.report and self.report['proposals'][i-reference_count].get('boundary_review_required') else '')
+                       +f'V{i-reference_count+1}')
                       for i in range(self.selection.count())
                       if i != self.selection.currentIndex()]
             pixels,window = self.pixels,self.display_window
@@ -216,11 +320,14 @@ class DSMReferenceDialog(QDialog):
             '--height-unit', 'm', '--run-token', token]
         if self.scope.currentData():
             arguments.append('--whole-rgb')
+            for key,identity in self.extra_references:
+                arguments.extend(['--extra-reference',key,identity])
         self.process.start(sys.executable,arguments)
         self.run.setText('Suche abbrechen')
         self.open.setEnabled(False)
         self.scope.setEnabled(False)
         self.whole_limit.setEnabled(False)
+        self.references_button.setEnabled(False)
         self.timer.start(self.time_limit*1000)
         area = 'Gesamtbild' if self.run_scope=='whole_rgb' else 'gespeicherter Ausschnitt'
         self.status.setText(f'Suche läuft · Suchbereich: {area} · Zeitlimit: {self.time_limit//60} Minuten. '
@@ -278,6 +385,7 @@ class DSMReferenceDialog(QDialog):
         self.run.setText('Ähnliche Module suchen')
         self.open.setEnabled(True)
         self.scope.setEnabled(True)
+        self.references_button.setEnabled(True)
         self._scope_changed()
         try:
             if self.cancelled:
@@ -323,6 +431,8 @@ class DSMReferenceDialog(QDialog):
         self.report = record
         self.failure = None
         self.reference_id = record['reference_id']
+        self.extra_references = [p for p in self.extra_references if p!=(self.key,self.reference_id)]
+        self.reference_status.setText(f'Nächste Gesamtbildsuche: {1+len(self.extra_references)} Beispielmodule')
         self.rgb_stat = stamp
         self.display_window = window
         self.whole_display = record.get('scope') is not None
@@ -331,12 +441,14 @@ class DSMReferenceDialog(QDialog):
         self.units.setCurrentIndex(1)
         self.selection.blockSignals(True)
         self.selection.clear()
-        self.selection.addItem('Beispielmodul', record['reference_polygon_px'])
+        examples = record.get('references') or [dict(polygon_px=record['reference_polygon_px'])]
+        for i,example in enumerate(examples,1):
+            self.selection.addItem('Beispielmodul' if len(examples)==1 else f'Beispielmodul {i}',example['polygon_px'])
         for index, p in enumerate(record['proposals'], 1):
             self.selection.addItem(f'Vorschlag {index} von {len(record["proposals"])} · '
                 +('Teilung unklar · ' if p.get('boundary_review_required') else '')
                 +f'Bildähnlichkeit {p["similarity"]:.2f}', p['polygon_px'])
-        self.selection.setCurrentIndex(1 if record['proposals'] else 0)
+        self.selection.setCurrentIndex(len(examples) if record['proposals'] else 0)
         self.selection.blockSignals(False)
         self.overview_button.setText(f'Alle {len(record["proposals"])} Vorschläge anzeigen'
             if record['proposals'] else 'Gesamten Ausschnitt anzeigen')
@@ -344,9 +456,12 @@ class DSMReferenceDialog(QDialog):
         counts = record['counts']
         a, b = record['diagnostics']['reference_surface_edges_m']
         kind = 'Gesamtbild' if self.whole_display else 'gespeicherter Ausschnitt'
-        self.status.setText(f'Geladenes Ergebnis: {kind} · {counts["candidate_outlines"]} Vorschläge ohne Beispielmodul; '
+        self.result_status.setText(f'Angezeigtes gespeichertes Ergebnis: {kind} · '
+            f'{counts["candidate_outlines"]} Vorschläge · {len(examples)} Beispielmodule')
+        example_word = 'Beispielmodule' if len(examples)>1 else 'Beispielmodul'
+        self.status.setText(f'Geladenes Ergebnis: {kind} · {counts["candidate_outlines"]} Vorschläge ohne {example_word}; '
             f'{counts["additional_vs_saved"]} zusätzlich zu gespeicherten Umrissen. '
-            f'Aus Referenz und DSM geschätzt: {a:.2f} × {b:.2f} m. '
+            f'Aus erster Referenz und DSM geschätzt: {a:.2f} × {b:.2f} m. '
             'Keine bestätigten Maße oder vollständige Modulzahl. Versuch separat lokal gespeichert; '
             'keine automatische Übernahme in die Modulprüfung. '
             'Bildähnlichkeit ist kein Zuverlässigkeitswert.')
@@ -354,6 +469,9 @@ class DSMReferenceDialog(QDialog):
             scope = record['scope']
             self.status.setText(self.status.text()+f" Gesamtbild: {scope['tiles_processed']} Abschnitte geprüft, "
                 +f"{scope['tiles_without_support']} ohne RGB-/DSM-Stützung. Keine automatische Dachmaske oder Vollständigkeitsfreigabe.")
+        if record.get('references'):
+            self.status.setText(self.status.text()+f' Gemeinsames Ergebnis aus {len(examples)} Beispielmodulen. '
+                'Dubletten zusammengeführt; übereinstimmende Beispiele sind keine unabhängige Qualitätsbestätigung.')
         whole = record['diagnostics'].get('whole_module_selection')
         if whole and whole['ambiguous_outlines']:
             self.status.setText(self.status.text()+f" {whole['ambiguous_outlines']} Vorschläge mit unklarer Teilung (?V): lokal prüfen.")

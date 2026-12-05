@@ -20,6 +20,7 @@ def main(argv=None):
     parser.add_argument('--height-unit', choices=('m',), required=True)
     parser.add_argument('--run-token', required=True)
     parser.add_argument('--whole-rgb', action='store_true')
+    parser.add_argument('--extra-reference', action='append', nargs=2, default=[], metavar=('REGION','MODUL'))
     args = parser.parse_args(argv)
     from mcm_solarcheck.services.dsm_reference_failure import SearchFailure, failure_record
     stage = 'DEPENDENCIES'
@@ -30,6 +31,7 @@ def main(argv=None):
         stage = 'SEARCH'
         compare_saved_region(args.source, args.dsm, args.region, args.reference,
             height_unit=args.height_unit, run_token=args.run_token, whole_rgb=args.whole_rgb,
+            extra_references=args.extra_reference,
             progress=lambda done,total: print(f'DSM_PROGRESS {done} {total}',flush=True))
         return 0
     except Exception as error:

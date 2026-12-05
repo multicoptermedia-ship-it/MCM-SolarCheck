@@ -26,10 +26,13 @@ from . import thermal_partial_pv as pv
 from .opensfm_dense_continuation import _digest
 from .orthophoto_layer_alignment import _rgb_band_indices
 from .orthophoto_pv_modules import _rgb_valid_pixels, _cancel
+from .dsm_reference_roof import MAX_REFERENCES
 from ..vision.dsm_reference_modules import detect_from_reference, PROFILE
 from ..vision.polygon_geometry import convex_polygon_iou
 
 CHECK = 'solarcheck-dsm-reference-comparison-1'
+CHECK_MULTI = 'solarcheck-dsm-reference-comparison-2'
+MULTI_PROFILE = 'rgb-multiple-examples-dsm-surface-size-1'
 REJECTIONS = ('nodata', 'frame', 'surface', 'reference', 'duplicates')
 FLAGS = ('accuracy_verified', 'coverage_verified', 'georeferencing_verified',
          'temperature_verified', 'pair_registered', 'automatically_accepted',
@@ -51,6 +54,34 @@ def _reference(comparison, key, module_id):
     if seed is None or seed['status'] != 'outline_ok' or len(seed['proposal']['rgb_polygon_px']) != 4:
         raise SearchFailure('SAVED_REFERENCE')
     return region, seed
+
+
+def available_references(comparison):
+    """Local approved whole outlines only; these labels never enter shared counts."""
+    regions, _ = pv.load_module_review(comparison)
+    return [dict(region_key=key,reference_id=e['module_id'],
+                 label=f'Ausschnitt {i} · {e["module_id"].rsplit(":",1)[-1]}')
+            for i,(key,region) in enumerate(regions.items(),1)
+            for e in pv.active_entries(region)
+            if e['status']=='outline_ok' and len(e['proposal']['rgb_polygon_px'])==4]
+
+
+def _references(comparison, key, module_id, extras):
+    if (not isinstance(extras,(tuple,list)) or len(extras)>=MAX_REFERENCES
+            or any(not isinstance(p,(tuple,list)) or len(p)!=2
+                   or any(not isinstance(s,str) for s in p) for p in extras)):
+        raise SearchFailure('REFERENCE_GROUP')
+    pairs = [(key,module_id),*(tuple(p) for p in extras)]
+    if len(set(pairs))!=len(pairs):
+        raise SearchFailure('REFERENCE_GROUP')
+    result = []
+    for k,identity in pairs:
+        region,seed = _reference(comparison,k,identity)
+        polygon = seed['proposal']['rgb_polygon_px']
+        if any(convex_polygon_iou(polygon,item[3]['proposal']['rgb_polygon_px'])>.5 for item in result):
+            raise SearchFailure('REFERENCE_GROUP')
+        result.append((k,identity,region,seed))
+    return result
 
 
 def _saved_polygons(comparison, region, whole_rgb):
@@ -125,7 +156,8 @@ def _read_inputs(rgb_path, dsm_path, window, seed, height_unit, *, allow_empty=F
 
 
 def compare_saved_region(source, dsm_path, key, module_id, *, height_unit, run_token,
-                         should_cancel=lambda: False, whole_rgb=False, progress=lambda done,total: None):
+                         should_cancel=lambda: False, whole_rgb=False, progress=lambda done,total: None,
+                         extra_references=()):
     """Publish a separate completed experiment only; preserve all saved decisions."""
     if type(whole_rgb) is not bool:
         raise SearchFailure('RGB_WINDOW')
@@ -134,8 +166,13 @@ def compare_saved_region(source, dsm_path, key, module_id, *, height_unit, run_t
     _cancel(should_cancel)
     comparison = open_partial_comparison(source)
     pv._ready(comparison)
-    region, seed = _reference(comparison, key, module_id)
     review_hash = pv.module_review_fingerprint(comparison)
+    references = _references(comparison,key,module_id,extra_references)
+    if pv.module_review_fingerprint(comparison)!=review_hash:
+        raise SearchFailure('SOURCE_CHANGED')
+    if len(references)>1 and not whole_rgb:
+        raise SearchFailure('REFERENCE_GROUP')
+    _,_,region,seed = references[0]
     try:
         dsm_path = _local(dsm_path)
     except ValueError:
@@ -155,10 +192,12 @@ def compare_saved_region(source, dsm_path, key, module_id, *, height_unit, run_t
         with rasterio.open(comparison.rgb_path) as dataset:
             width,height = dataset.width,dataset.height
         result_window = [0,0,width,height]
+        extra_inputs = [(_read_inputs(comparison.rgb_path,dsm_path,tuple(r['window']),s,height_unit),
+                         s['proposal']['rgb_polygon_px']) for _,_,r,s in references[1:]]
         proposals,diagnostics,scope = search_roof(width,height,
             lambda window: _read_inputs(comparison.rgb_path,dsm_path,window,seed,height_unit,allow_empty=True),
             (rgb,heights,valid,transform,polygon),seed['proposal']['rgb_polygon_px'],
-            should_cancel=should_cancel,progress=progress)
+            should_cancel=should_cancel,progress=progress,extra_references=extra_inputs)
     else:
         discoveries, diagnostics = detect_from_reference(rgb, heights, valid, transform, polygon,
             should_cancel=should_cancel)
@@ -190,6 +229,11 @@ def compare_saved_region(source, dsm_path, key, module_id, *, height_unit, run_t
         for name,path in (('roof',code.with_name('dsm_reference_roof.py')),
                           ('tiles',code.parents[1]/'vision/module_tiles.py')):
             record['source_sha256'][name] = sha256(path.read_bytes()).hexdigest()
+    if len(references)>1:
+        record['check'] = CHECK_MULTI
+        record['profile'] = MULTI_PROFILE
+        record['references'] = [dict(region_key=k,reference_id=identity,
+            polygon_px=[list(p) for p in s['proposal']['rgb_polygon_px']]) for k,identity,_,s in references]
     record['report_sha256'] = _seal(record)
     _cancel(should_cancel)
     target = comparison.folder/f'dsm-reference-{run_token}.LOCAL.json'
@@ -216,7 +260,9 @@ def read_result(comparison, path):
     if path.parent != comparison.folder or path.stat().st_size > 2_000_000:
         raise ValueError('Begrenzten lokalen DSM-Bericht dieses Vergleichs waehlen.')
     record = json.loads(path.read_text(encoding='utf-8'))
-    if (not isinstance(record, dict) or record.get('check') != CHECK or record.get('profile') != PROFILE
+    multi = isinstance(record,dict) and record.get('check')==CHECK_MULTI
+    if (not isinstance(record, dict) or record.get('check') not in (CHECK,CHECK_MULTI)
+            or record.get('profile') != (MULTI_PROFILE if multi else PROFILE)
             or record.get('report_sha256') != _seal(record) or record.get('label') != comparison.label
             or record.get('fingerprints') != comparison.fingerprints
             or any(record.get(f) is not False for f in FLAGS)
@@ -233,22 +279,39 @@ def read_result(comparison, path):
         raise ValueError('DSM-Bericht ohne gueltige Quell-/Laufzuordnung.')
     pv._ready(comparison)
     region, seed = _reference(comparison, record['region_key'], record['reference_id'])
+    examples = record.get('references')
+    if multi!=(examples is not None):
+        raise ValueError('Referenzauswahl und Berichtsversion passen nicht zusammen.')
+    if examples is not None:
+        if (scope is None or not isinstance(examples,list) or not 2<=len(examples)<=MAX_REFERENCES
+                or any(not isinstance(p,dict) or set(p)!={'region_key','reference_id','polygon_px'} for p in examples)
+                or examples[0]!=dict(region_key=record['region_key'],reference_id=record['reference_id'],
+                    polygon_px=record['reference_polygon_px'])):
+            raise ValueError('Ungueltige gemeinsame Referenzauswahl.')
+        selected = _references(comparison,record['region_key'],record['reference_id'],
+            [(p['region_key'],p['reference_id']) for p in examples[1:]])
+        if any(not np.array_equal(p['polygon_px'],s['proposal']['rgb_polygon_px'])
+               for p,(_,_,_,s) in zip(examples,selected)):
+            raise ValueError('Gespeicherte Referenzen veraendert.')
     expected_window = region['window']
     limit = 2000
     if scope is not None:
         from .dsm_reference_roof import roof_scope, SCOPE_KEYS, MAX_TILES
         with rasterio.open(comparison.rgb_path) as dataset:
             expected_window = [0,0,dataset.width,dataset.height]
-        _, expected_scope = roof_scope(*expected_window[2:],seed['proposal']['rgb_polygon_px'])
+        reference_polygon = (max((p['polygon_px'] for p in examples),
+            key=lambda p:float(np.ptp(np.asarray(p,float),axis=0).max()))
+            if examples else seed['proposal']['rgb_polygon_px'])
+        _, expected_scope = roof_scope(*expected_window[2:],reference_polygon)
         if (not isinstance(scope,dict) or set(scope)!=SCOPE_KEYS
                 or any(scope.get(k)!=expected_scope[k] for k in ('kind','tile_size','overlap_fraction','tiles_total'))
-                or any(type(scope[k]) is not int or not 0<=scope[k]<=2000*MAX_TILES
+                or any(type(scope[k]) is not int or not 0<=scope[k]<=2000*MAX_TILES*(len(examples) if examples else 1)
                        for k in SCOPE_KEYS-{'kind','overlap_fraction'})
                 or scope['tiles_processed']!=scope['tiles_total']
                 or scope['tiles_without_support']>scope['tiles_total']
                 or scope['cross_tile_duplicates']>20_000):
             raise ValueError('Unvollstaendiger oder ungueltiger Gesamtbildversuch.')
-        limit *= MAX_TILES
+        limit *= MAX_TILES*(len(examples) if examples else 1)
     if (record.get('review_sha256') != pv.module_review_fingerprint(comparison)
             or record.get('window') != expected_window
             or not np.array_equal(record.get('reference_polygon_px'), seed['proposal']['rgb_polygon_px'])
@@ -265,6 +328,12 @@ def read_result(comparison, path):
         if (type(score) not in (int, float) or not math.isfinite(score) or not 0 <= score <= 1
                 or convex_polygon_iou(item['polygon_px'], record['reference_polygon_px']) > .5):
             raise ValueError('Ungueltige DSM-Vorschlagszuordnung.')
+        if examples is not None:
+            if (type(item.get('reference_index')) is not int or not 0<=item['reference_index']<len(examples)
+                    or any(convex_polygon_iou(item['polygon_px'],p['polygon_px'])>.2 for p in examples)):
+                raise ValueError('Ungueltige gemeinsame Vorschlagszuordnung.')
+        elif 'reference_index' in item:
+            raise ValueError('Referenzauswahl fehlt.')
     existing = _saved_polygons(comparison,region,scope is not None)
     expected = dict(candidate_outlines=len(proposals), additional_vs_saved=sum(not any(
         convex_polygon_iou(p['polygon_px'], old) > .5 for old in existing) for p in proposals),
@@ -273,6 +342,20 @@ def read_result(comparison, path):
     if not isinstance(diagnostic, dict):
         raise ValueError('Ungueltige DSM-Diagnose.')
     rejections = diagnostic.get('rejected')
+    reference_search = diagnostic.get('reference_search')
+    if examples is not None:
+        if (not isinstance(reference_search,dict)
+                or set(reference_search)!={'references_used','tile_reference_evaluations','cross_reference_duplicates'}
+                or any(type(v) is not int for v in reference_search.values())
+                or reference_search['references_used']!=len(examples)
+                or reference_search['tile_reference_evaluations']!=(scope['tiles_processed']-scope['tiles_without_support'])*len(examples)
+                or not 0<=reference_search['cross_reference_duplicates']<=20_000
+                or not isinstance(rejections,dict)
+                or type(rejections.get('duplicates')) is not int
+                or reference_search['cross_reference_duplicates']>rejections['duplicates']):
+            raise ValueError('Ungueltige feste Mehrfachreferenz-Zaehler.')
+    elif reference_search is not None:
+        raise ValueError('Referenzauswahl fehlt.')
     if (type(diagnostic.get('image_peaks')) is not int or not 0 <= diagnostic['image_peaks'] <= limit
             or diagnostic.get('template_variants') != 9 or not isinstance(rejections, dict)
             or set(rejections) != set(REJECTIONS)
@@ -314,7 +397,8 @@ def read_result(comparison, path):
 
 def shareable_counts(record):
     """Fixed counters only: omit paths, coordinates, heights, dimensions and IDs."""
-    result = dict(check='solarcheck-dsm-reference-counts-1', profile=PROFILE,
+    result = dict(check='solarcheck-dsm-reference-counts-1',
+        profile=MULTI_PROFILE if record.get('check')==CHECK_MULTI else PROFILE,
         counts=record['counts'], image_peaks=record['diagnostics']['image_peaks'],
         rejected={k: int(record['diagnostics']['rejected'][k]) for k in REJECTIONS},
         similarity_kind='template_correlation_not_probability', **{f: False for f in FLAGS})
@@ -330,4 +414,7 @@ def shareable_counts(record):
     if record.get('scope') is not None:
         result['scope'] = {k:record['scope'][k] for k in ('kind','tiles_total','tiles_processed',
             'tiles_without_support','tile_edge_discarded','cross_tile_duplicates')}
+    if record.get('references') is not None:
+        result['reference_search'] = {k:int(record['diagnostics']['reference_search'][k])
+            for k in ('references_used','tile_reference_evaluations','cross_reference_duplicates')}
     return result
