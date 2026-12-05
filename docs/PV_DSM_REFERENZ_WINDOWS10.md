@@ -1,5 +1,18 @@
 # Module mit Beispielumriss und vorhandenem RGB-DSM suchen
 
+**05.12.2026 · Zeitlimit der Gesamtbildsuche wählbar (PV-DSM-WHOLE-TIME-01).**
+Der aktuelle Nutzerlauf wurde nach900Sekunden bei72von110Abschnitten automatisch beendet.
+Die neue Fassung bietet unter der Bereichswahl **„Zeitlimit für die Gesamtbildsuche“**:
+15,30,60oder120Minuten, Standard **60Minuten**. Für den nächsten110erLauf60Minuten verwenden.
+Rund23Minuten aus dem bisherigen Tempo sind nur eine Schätzung, keine Laufzeitgarantie.
+Eine neue Suche beginnt wieder beim ersten Abschnitt; keine Fortsetzung abAbschnitt73.
+Die Zeitwahl bleibt beim Öffnen gespeicherter Berichte erhalten, wird während der Suche
+gesperrt und ändert weder Erkennungsschwellen noch die Abschnittsaufteilung. Fortschritt
+und Abbruchdiagnose nennen das gewählte Limit. Kleine Ausschnittssuche bleibt5Minuten.
+111gezielte synthetische Tests/7zusätzliche Fälle grün: alle vier Limits, echte Qt-Timer,
+Stop/Neustart/Diagnose, alte Berichte und unveränderte kleine5Minuten-Suche. Sichtproben
+1200×780/900×650 lesbar. Quell-ZIP und abschließende CI siehe unten/PR9.
+
 **03.12.2026 · Abbruchdiagnose korrigiert (PV-DSM-RUN-DIAG-01).** Neuer Fenstertitel
 **„DSM-Modulsuche – Ausschnitt / Gesamtbild“** und expliziter „Suchbereich für die nächste
 Suche“. Ein alter geladener Ausschnittsbericht verändert diese gewählte Suche nicht mehr.
@@ -160,10 +173,12 @@ Enthält die Datei weitere Dächer oder Gelände, gehört das ebenfalls zum Such
    als passend gespeicherte **ganze** Beispielmodul auswählen.
 2. „Mit Referenzmodul und vorhandenem DSM suchen“ öffnen, dasselbe bestehende RGB-DSM
    wählen und dessen Höheneinheit Meter angeben.
-3. Die neue Gesamtbild-Option wählen und einmal „Ähnliche Module suchen“ anklicken.
+3. Die neue Gesamtbild-Option wählen. Unter **„Zeitlimit für die Gesamtbildsuche“**
+   **60Minuten** beibehalten, dann einmal „Ähnliche Module suchen“ anklicken.
    „Abschnitt … von … geprüft“ zeigt den Fortschritt. „Suche abbrechen“ beendet den
    eigenen Prozess. Nach Abbruch ist ein neuer Start möglich; halbe Ergebnisdateien
-   werden nicht als fertiger Versuch veröffentlicht. Höchstens15Minuten pro Lauf.
+   werden nicht als fertiger Versuch veröffentlicht. Das gewählte Limit gilt für den ganzen
+   Lauf, nicht pro Abschnitt; maximal120Minuten, jederzeit manuell abbrechbar.
 4. Nach Abschluss zunächst die Übersicht ansehen. Auswahl eines Vorschlags lädt seine
    Umgebung aus begrenzten Originalpixeln. „Alle … Vorschläge anzeigen“ kehrt zur
    Gesamtübersicht zurück. Deren Zoom vergrößert die verkleinerte Darstellung; für
@@ -190,7 +205,7 @@ bestätigt keine Gesamtanlage. Es wird keine neue Photogrammetrie oder KI-Traini
 gestartet. Bestehende RGB-/Thermal-/DSM-Dateien bleiben erhalten.
 
 Die native Verarbeitung lädt nie das ganze Orthofoto auf einmal. Maximal1024Abschnitte,
-2000Endvorschläge und15Minuten begrenzen diesen CPU-Versuch. Bei ausgeschöpftem Budget
+2000Endvorschläge und das gewählte Zeitlimit begrenzen diesen CPU-Versuch. Bei ausgeschöpftem Budget
 wird kein fertiger Teilbericht als Gesamtergebnis veröffentlicht. Die Übersicht ist
 auf maximal2048Pixel pro Achse begrenzt; das Auswahldetail liest maximal2048²Originalpixel.
 
@@ -234,8 +249,7 @@ Das Fenster dafür geöffnet lassen und nur diesen Text mitteilen:
 
 - `check: solarcheck-dsm-run-failure-1` bezeichnet den aktuellen fehlgeschlagenen Lauf.
 - `USER_CANCELLED`: Abbrechen/Schließen; `SEARCH_TIMEOUT`: Zeitlimit ausgelöst.
-  Die unveränderten Grenzen bleiben300Sekunden für einen Ausschnitt und900Sekunden
-  für das Gesamtbild.
+  Ausschnitt:300Sekunden. Gesamtbild:gewählte900/1800/3600/7200Sekunden, Standard3600.
 - `scope: whole_rgb` oder `saved_region` zeigt den beim Start gewählten Bereich.
 - `elapsed_seconds`, `processed_tiles`, `total_tiles` geben Laufzeit und letzte
   gemeldete Abschnittszähler an. `0/0` bedeutet noch keine Abschnittsrückmeldung,
@@ -258,5 +272,5 @@ alten Berichts erhalten, tatsächlicher Fortschritt1von5, Neustart mit anschlie�
 erfolgreichem Gesamtbericht, Vorschau-Ladefehler mit erhaltenem altem Bericht und
 Datenschutzprüfung. Die alten Fehler wurden zuvor synthetisch reproduziert.
 Sichtproben1200×780/900×650 mit erreichbarem Diagnoseknopf geprüft. Tatsächlicher früherer
-privater Abbruchgrund bleibt bis zu einer aktuellen Diagnose offen; Gesamtdachabnahme
-bleibt unbestätigt.
+privater Abbruchgrund war zunächst offen. Neue Diagnose05.12.bestätigt für den110erLauf
+SEARCH_TIMEOUT nach900Sekunden/72Abschnitten; Gesamtdachabnahme bleibt unbestätigt.

@@ -241,6 +241,11 @@ def test_current_run_diagnostic_never_serializes_unknown_failure_text_or_locatio
         changed=dict(values);changed[key]='PRIVATE C:/customer/image.tif'
         with pytest.raises(ValueError) as error:run_failure('SEARCH_TIMEOUT',**changed)
         assert 'PRIVATE' not in str(error.value) and 'customer' not in str(error.value)
+    for scope,limit in [('whole_rgb',300),('saved_region',900),('whole_rgb',1801),
+                        ('whole_rgb',86400),('whole_rgb',True),('whole_rgb','PRIVATE')]:
+        changed=dict(values,scope=scope,time_limit_seconds=limit)
+        with pytest.raises(ValueError) as error:run_failure('SEARCH_TIMEOUT',**changed)
+        assert 'PRIVATE' not in str(error.value)
 
 
 @pytest.fixture

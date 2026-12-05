@@ -137,14 +137,18 @@ def test_escape_stops_the_real_owned_worker_and_preserves_a_previous_report(save
 
 
 @pytest.mark.parametrize('stop',['button','timeout'])
-def test_stopped_search_copies_current_run_diagnosis_instead_of_the_previous_count(saved_reference,qapp,stop):
+@pytest.mark.parametrize('limit',[900,1800,3600,7200])
+def test_stopped_search_copies_current_run_diagnosis_instead_of_the_previous_count(saved_reference,qapp,stop,limit):
     _,value,_,key,identity=saved_reference
     output,record=run(saved_reference)
     before=output.read_bytes(),(value.folder/pv.STATE).read_bytes()
     dialog=DSMReferenceDialog(value,key,identity);dialog.show();dialog._load(output)
     dialog.scope.setCurrentIndex(1)
+    assert dialog.whole_limit.currentData()==3600 and dialog.whole_limit.isEnabled()
+    dialog.whole_limit.setCurrentIndex(dialog.whole_limit.findData(limit))
     dialog.run.click()
     assert dialog.process is not None and dialog.process.waitForStarted(1000)
+    assert dialog.timer.interval()==limit*1000 and not dialog.whole_limit.isEnabled()
     assert not dialog.copy.isEnabled()
     if stop=='button':dialog.run.click()
     else:
@@ -156,7 +160,8 @@ def test_stopped_search_copies_current_run_diagnosis_instead_of_the_previous_cou
     dialog.copy.click();shared=json.loads(qapp.clipboard().text())
     assert shared['check']=='solarcheck-dsm-run-failure-1'
     assert shared['error_code']==('USER_CANCELLED' if stop=='button' else 'SEARCH_TIMEOUT')
-    assert shared['scope']=='whole_rgb' and shared['time_limit_seconds']==900
+    assert shared['scope']=='whole_rgb' and shared['time_limit_seconds']==limit
+    assert dialog.whole_limit.isEnabled()
     assert shared['previous_result_displayed'] is True and shared['result_loaded'] is False
     assert 'counts' not in shared and str(value.rgb_path) not in qapp.clipboard().text()
     assert dialog.report==record and before==(output.read_bytes(),(value.folder/pv.STATE).read_bytes())
@@ -167,10 +172,35 @@ def test_loading_a_small_report_preserves_the_explicit_next_whole_roof_scope(sav
     _,value,_,key,identity=saved_reference
     output,_=run(saved_reference)
     dialog=DSMReferenceDialog(value,key,identity);dialog.show()
-    dialog.scope.setCurrentIndex(1);dialog._load(output)
+    dialog.scope.setCurrentIndex(1)
+    dialog.whole_limit.setCurrentIndex(dialog.whole_limit.findData(7200))
+    dialog._load(output)
     assert dialog.scope.currentData() is True
+    assert dialog.whole_limit.currentData()==7200 and dialog.whole_limit.isEnabled()
     assert 'gespeicherter Ausschnitt' in dialog.status.text()
     assert 'Suchbereich für die nächste Suche' in ' '.join(x.text() for x in dialog.findChildren(QLabel))
+    dialog.close()
+
+
+def test_small_search_keeps_five_minutes_after_selecting_a_larger_whole_limit(saved_reference,qapp):
+    _,value,dsm,key,identity=saved_reference
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show()
+    assert not dialog.whole_limit.isEnabled()
+    dialog.scope.setCurrentIndex(1)
+    dialog.whole_limit.setCurrentIndex(dialog.whole_limit.findData(7200))
+    dialog.scope.setCurrentIndex(0)
+    assert not dialog.whole_limit.isEnabled()
+    dialog.dsm.setText(str(dsm));dialog.units.setCurrentIndex(1)
+    dialog.run.click()
+    assert dialog.process.waitForStarted(1000)
+    assert dialog.timer.interval()==300000 and '5 Minuten' in dialog.status.text()
+    dialog.run.click()
+    deadline=time.monotonic()+10
+    while dialog.process is not None and time.monotonic()<deadline:
+        QTest.qWait(20);qapp.processEvents()
+    dialog.copy.click();shared=json.loads(qapp.clipboard().text())
+    assert shared['scope']=='saved_region' and shared['time_limit_seconds']==300
+    assert not dialog.whole_limit.isEnabled()
     dialog.close()
 
 

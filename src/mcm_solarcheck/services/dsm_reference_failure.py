@@ -1,6 +1,8 @@
 """Fixed DSM failure protocol: never serialize exceptions, paths or source values."""
 import json
 
+RUN_LIMITS = {'saved_region': (300,), 'whole_rgb': (900, 1800, 3600, 7200)}
+
 MESSAGES = {'REFERENCE_CORNERS': 'Vier vollstaendige konvexe Ecken innerhalb des Ausschnitts erforderlich.',
  'REFERENCE_NODATA': 'DSM oder RGB im ganzen Modul unvollstaendig.',
  'DSM_SUPPORT': 'Zu wenig DSM-Stuetzung im Modulinneren.',
@@ -65,7 +67,7 @@ def run_failure(code, *, scope, processed_tiles, total_tiles, elapsed_seconds,
             or any(type(v) is not int or not 0<=v<=1024 for v in (processed_tiles,total_tiles))
             or processed_tiles>total_tiles or type(elapsed_seconds) is not int
             or not 0<=elapsed_seconds<=86400 or type(time_limit_seconds) is not int
-            or time_limit_seconds not in (300,900) or type(previous_result_displayed) is not bool):
+            or time_limit_seconds not in RUN_LIMITS[scope] or type(previous_result_displayed) is not bool):
         raise ValueError('Nur feste Suchlaufzaehler und bekannte Bereiche sind erlaubt.')
     record = failure_record(code)
     del record['result_created']

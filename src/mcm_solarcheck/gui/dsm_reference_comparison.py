@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QFileDialog,
 
 from .thermal_partial_exceptions import ProblemLocationView
 from .orthophoto_pv_review import _rgb_pixels
-from ..services.dsm_reference_failure import parse_failure, run_failure, MESSAGES
+from ..services.dsm_reference_failure import parse_failure, run_failure, MESSAGES, RUN_LIMITS
 from ..services import dsm_reference_comparison as service
 from ..services.orthophoto_layer_alignment import _rgb_band_indices
 from ..services.orthophoto_pv_modules import _rgb_valid_pixels
@@ -72,6 +72,17 @@ class DSMReferenceDialog(QDialog):
         self.scope.addItem('Gesamtes RGB-Orthofoto abschnittsweise prüfen · gleiche Modulausrichtung',True)
         layout.addWidget(self.scope)
         row = QHBoxLayout()
+        row.addWidget(QLabel('Zeitlimit für die Gesamtbildsuche'))
+        self.whole_limit = QComboBox()
+        self.whole_limit.setObjectName('dsm_reference_whole_time_limit')
+        for seconds in RUN_LIMITS['whole_rgb']:
+            self.whole_limit.addItem(f'{seconds//60} Minuten', seconds)
+        self.whole_limit.setCurrentIndex(self.whole_limit.findData(3600))
+        self.whole_limit.setEnabled(False)
+        self.scope.currentIndexChanged.connect(self._scope_changed)
+        row.addWidget(self.whole_limit, 1)
+        layout.addLayout(row)
+        row = QHBoxLayout()
         self.run = QPushButton('Ähnliche Module suchen')
         self.run.clicked.connect(self._run)
         self.open = QPushButton('Gespeicherten DSM-Versuch öffnen')
@@ -127,6 +138,9 @@ class DSMReferenceDialog(QDialog):
             str(self.comparison.rgb_path.parent/'dsm.tif'), 'DSM-GeoTIFF (*.tif *.tiff)')
         if path:
             self.dsm.setText(path)
+
+    def _scope_changed(self):
+        self.whole_limit.setEnabled(self.process is None and bool(self.scope.currentData()))
 
     def _source_stamp(self):
         stat = self.comparison.rgb_path.stat()
@@ -186,7 +200,7 @@ class DSMReferenceDialog(QDialog):
         self.started_at = time.monotonic()
         self.run_scope = 'whole_rgb' if self.scope.currentData() else 'saved_region'
         self.last_progress = (0,0)
-        self.time_limit = 900 if self.scope.currentData() else 300
+        self.time_limit = self.whole_limit.currentData() if self.scope.currentData() else 300
         self.output = b''
         self.copy.setEnabled(self.failure is not None)
         if self.failure is not None:
@@ -206,6 +220,7 @@ class DSMReferenceDialog(QDialog):
         self.run.setText('Suche abbrechen')
         self.open.setEnabled(False)
         self.scope.setEnabled(False)
+        self.whole_limit.setEnabled(False)
         self.timer.start(self.time_limit*1000)
         area = 'Gesamtbild' if self.run_scope=='whole_rgb' else 'gespeicherter Ausschnitt'
         self.status.setText(f'Suche läuft · Suchbereich: {area} · Zeitlimit: {self.time_limit//60} Minuten. '
@@ -223,7 +238,7 @@ class DSMReferenceDialog(QDialog):
                     if 1<=done<=total<=1024:
                         self.last_progress = done,total
                         self.status.setText(f'Abschnitt {done} von {total} geprüft. '
-                            'Schatten und Quellen bleiben unverändert; Abschluss abwarten oder Suche abbrechen.')
+                            f'Zeitlimit: {self.time_limit//60} Minuten. Abschluss abwarten oder Suche abbrechen.')
                 except ValueError:
                     pass
 
@@ -263,6 +278,7 @@ class DSMReferenceDialog(QDialog):
         self.run.setText('Ähnliche Module suchen')
         self.open.setEnabled(True)
         self.scope.setEnabled(True)
+        self._scope_changed()
         try:
             if self.cancelled:
                 self._diagnose(self.cancel_code or 'USER_CANCELLED')
