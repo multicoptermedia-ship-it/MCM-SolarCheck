@@ -39,12 +39,12 @@ Der Dateidialog startet neben dem bereits ausgewählten RGB-Orthofoto und schlä
 
 ## Lokal ausprobieren
 
-Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`0fd658a1d192c0702970d776afd65e1d5728c7d0`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/0fd658a1d192c0702970d776afd65e1d5728c7d0) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
+Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`8844a9f3876919bdfca26f7751b9165e8854ba68`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/8844a9f3876919bdfca26f7751b9165e8854ba68) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
 
-- ZIP: **3786466Bytes**.
-- SHA256: `f476cae5c11b2abdbc545d0cc7b8dad19564995df9bef1e810656c70da11d0a1`.
+- ZIP: **3788649Bytes**.
+- SHA256: `eb1ee0a857cd47795f2fb0d88372fd9d86972df73056a6fb47310bd94f1bef26`.
 - Alle1763versionierten Dateien einschließlich727Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
-- Abbruch-/Lade-/Speicherweg:104gezielte synthetische Tests/7neue Fälle grün; vorher175Gesamtbild-Regressionen grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
+- Zeitwahl-/Abbruch-/Lade-/Speicherweg:111gezielte synthetische Tests/7zusätzliche Fälle grün; vorher175Gesamtbild-Regressionen grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
 
 Falls die bisher geöffnete Ansicht noch aus einem älteren Quellordner stammt, mit PowerShell die neue entpackte Quelle öffnen:
 
