@@ -48,10 +48,10 @@ Der Dateidialog startet neben dem bereits ausgewählten RGB-Orthofoto und schlä
 
 ## Lokal ausprobieren
 
-Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`fed0420cef846e0d2b5bbdccb499aeaacdc89e0b`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/fed0420cef846e0d2b5bbdccb499aeaacdc89e0b) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
+Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`818b95e8739c8e1ac29b6c689d9218b981ddfd7e`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/818b95e8739c8e1ac29b6c689d9218b981ddfd7e) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
 
-- ZIP: **3800109Bytes**.
-- SHA256: `4841ab6af00f6ec85c279a93f60a9a145da6c24364685329ea750a157c597a27`.
+- ZIP: **3800576Bytes**.
+- SHA256: `0747085b9aa90c28a1e7e605fb7878ee96ac7157dae62365531efeece75d204d`.
 - Alle1764versionierten Dateien einschließlich727Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
 - Mehrfachreferenz-/Such-/Abbruch-/Lade-/Speicherweg:205gezielte synthetische Tests/26neue Fälle grün; vorher175Gesamtbild-Regressionen grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
 
