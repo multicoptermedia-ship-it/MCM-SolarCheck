@@ -109,6 +109,7 @@ class DSMReferenceDialog(QDialog):
         self.comparison, self.key, self.reference_id = comparison, key, module_id
         self.process = None
         self.report = None
+        self.loaded_path = None
         self.failure = None
         self.pending = None
         self.cancelled = False
@@ -179,6 +180,10 @@ class DSMReferenceDialog(QDialog):
         self.reference_status = QLabel('Nächste Gesamtbildsuche: 1 Beispielmodul')
         self.reference_status.setWordWrap(True)
         row.addWidget(self.references_button);row.addWidget(self.reference_status,1)
+        self.refine_button = QPushButton('Gespeicherte Vorschläge an Rahmen prüfen')
+        self.refine_button.setEnabled(False)
+        self.refine_button.clicked.connect(lambda:self._run(refine_report=True))
+        row.addWidget(self.refine_button)
         layout.addLayout(row)
         self.selection = QComboBox()
         self.selection.setObjectName('dsm_reference_result_selection')
@@ -290,12 +295,17 @@ class DSMReferenceDialog(QDialog):
                 raise ValueError('RGB-Datei verändert.')
             self.view.show_location(pixels,window,others,polygon,neighbor_labels=labels)
 
-    def _run(self):
+    def _run(self, *, refine_report=False):
         if self.process is not None:
             self._cancel()
             return
         if not self.dsm.text() or self.units.currentData() != 'm':
             self.status.setText('Vorhandenes DSM auswählen und dessen Höheneinheit bewusst als Meter angeben.')
+            return
+        if refine_report and (self.report is None or self.loaded_path is None
+                or self.report['check']=='solarcheck-dsm-frame-alignment-1'
+                or self.dsm.text()!=self.report['dsm_path']):
+            self.status.setText('Einen ursprünglichen gespeicherten DSM-Bericht mit dessen DSM zur Rahmenprüfung laden.')
             return
         token = uuid4().hex
         self.pending = self.comparison.folder/f'dsm-reference-{token}.LOCAL.json'
@@ -303,8 +313,10 @@ class DSMReferenceDialog(QDialog):
         self.cancel_code = None
         self.started_at = time.monotonic()
         self.run_scope = 'whole_rgb' if self.scope.currentData() else 'saved_region'
+        if refine_report:self.run_scope='proposal_refinement'
         self.last_progress = (0,0)
         self.time_limit = self.whole_limit.currentData() if self.scope.currentData() else 300
+        if refine_report:self.time_limit=self.whole_limit.currentData() if self.report.get('scope') else 300
         self.output = b''
         self.copy.setEnabled(self.failure is not None)
         if self.failure is not None:
@@ -318,19 +330,23 @@ class DSMReferenceDialog(QDialog):
         arguments = [str(script), '--source', str(self.comparison.source_path),
             '--dsm', self.dsm.text(), '--region', self.key, '--reference', self.reference_id,
             '--height-unit', 'm', '--run-token', token]
-        if self.scope.currentData():
+        if refine_report:
+            arguments.extend(['--refine-report',str(self.loaded_path)])
+        elif self.scope.currentData():
             arguments.append('--whole-rgb')
             for key,identity in self.extra_references:
                 arguments.extend(['--extra-reference',key,identity])
         self.process.start(sys.executable,arguments)
-        self.run.setText('Suche abbrechen')
+        self.run.setText('Rahmenprüfung abbrechen' if refine_report else 'Suche abbrechen')
+        self.refine_button.setEnabled(False)
         self.open.setEnabled(False)
         self.scope.setEnabled(False)
         self.whole_limit.setEnabled(False)
         self.references_button.setEnabled(False)
         self.timer.start(self.time_limit*1000)
         area = 'Gesamtbild' if self.run_scope=='whole_rgb' else 'gespeicherter Ausschnitt'
-        self.status.setText(f'Suche läuft · Suchbereich: {area} · Zeitlimit: {self.time_limit//60} Minuten. '
+        if refine_report:area='gespeicherte Vorschläge · keine neue Dachsuche'
+        self.status.setText(f'{"Rahmenprüfung" if refine_report else "Suche"} läuft · Bereich: {area} · Zeitlimit: {self.time_limit//60} Minuten. '
             'Ein zuvor geladenes Ergebnis gehört zum vorherigen Lauf.')
 
     def _progress(self):
@@ -342,9 +358,9 @@ class DSMReferenceDialog(QDialog):
                 try:
                     _,done,total = line.split()
                     done,total = int(done),int(total)
-                    if 1<=done<=total<=1024:
+                    if 1<=done<=total<=(2000 if self.run_scope=='proposal_refinement' else 1024):
                         self.last_progress = done,total
-                        self.status.setText(f'Abschnitt {done} von {total} geprüft. '
+                        self.status.setText(f'{"Vorschlag" if self.run_scope=="proposal_refinement" else "Abschnitt"} {done} von {total} geprüft. '
                             f'Zeitlimit: {self.time_limit//60} Minuten. Abschluss abwarten oder Suche abbrechen.')
                 except ValueError:
                     pass
@@ -386,6 +402,8 @@ class DSMReferenceDialog(QDialog):
         self.open.setEnabled(True)
         self.scope.setEnabled(True)
         self.references_button.setEnabled(True)
+        self.refine_button.setEnabled(self.report is not None and self.report['check']!='solarcheck-dsm-frame-alignment-1'
+            and bool(self.report['diagnostics'].get('whole_module_selection')))
         self._scope_changed()
         try:
             if self.cancelled:
@@ -429,6 +447,7 @@ class DSMReferenceDialog(QDialog):
         if self._source_stamp()!=stamp:
             raise ValueError('RGB-Datei verändert.')
         self.report = record
+        self.loaded_path = Path(path)
         self.failure = None
         self.reference_id = record['reference_id']
         self.extra_references = [p for p in self.extra_references if p!=(self.key,self.reference_id)]
@@ -446,8 +465,9 @@ class DSMReferenceDialog(QDialog):
             self.selection.addItem('Beispielmodul' if len(examples)==1 else f'Beispielmodul {i}',example['polygon_px'])
         for index, p in enumerate(record['proposals'], 1):
             self.selection.addItem(f'Vorschlag {index} von {len(record["proposals"])} · '
+                +(f'Ausgangs-V{p["source_proposal_index"]+1} · ' if record.get('frame_alignment') else '')
                 +('Teilung unklar · ' if p.get('boundary_review_required') else '')
-                +f'Bildähnlichkeit {p["similarity"]:.2f}', p['polygon_px'])
+                +f'{"Ursprüngliche Bildähnlichkeit" if record.get("frame_alignment") else "Bildähnlichkeit"} {p["similarity"]:.2f}', p['polygon_px'])
         self.selection.setCurrentIndex(len(examples) if record['proposals'] else 0)
         self.selection.blockSignals(False)
         self.overview_button.setText(f'Alle {len(record["proposals"])} Vorschläge anzeigen'
@@ -480,6 +500,13 @@ class DSMReferenceDialog(QDialog):
                 if len(examples)>1 else ' Die Rahmenzusatzsuche war für dieses Beispiel nicht ausreichend gestützt.'))
         self.copy.setText('Kennzahlen kopieren (ohne Bilder und Pfade)')
         self.copy.setEnabled(True)
+        self.refine_button.setEnabled(record['check']!='solarcheck-dsm-frame-alignment-1'
+            and bool(record['diagnostics'].get('whole_module_selection')))
+        if record.get('frame_alignment'):
+            c=record['frame_alignment']
+            self.status.setText(self.status.text()+f' Rahmenprüfung: {c["moved"]} Umrisse nachgeführt, '
+                f'{c["rejected_internal"]} innere Teilungen verworfen, {c["duplicates"]} Überlappungen bereinigt. '
+                'Ursprünglicher Bericht und Modulprüfung bleiben erhalten.')
 
     def _copy(self):
         if self.process is not None and self.failure is None:

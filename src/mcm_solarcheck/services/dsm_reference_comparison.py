@@ -260,6 +260,9 @@ def read_result(comparison, path):
     if path.parent != comparison.folder or path.stat().st_size > 2_000_000:
         raise ValueError('Begrenzten lokalen DSM-Bericht dieses Vergleichs waehlen.')
     record = json.loads(path.read_text(encoding='utf-8'))
+    if isinstance(record,dict) and record.get('check')=='solarcheck-dsm-frame-alignment-1':
+        from .dsm_reference_frame_alignment import read_result as read_aligned
+        return read_aligned(comparison,path,record)
     multi = isinstance(record,dict) and record.get('check')==CHECK_MULTI
     if (not isinstance(record, dict) or record.get('check') not in (CHECK,CHECK_MULTI)
             or record.get('profile') != (MULTI_PROFILE if multi else PROFILE)
@@ -398,7 +401,8 @@ def read_result(comparison, path):
 def shareable_counts(record):
     """Fixed counters only: omit paths, coordinates, heights, dimensions and IDs."""
     result = dict(check='solarcheck-dsm-reference-counts-1',
-        profile=MULTI_PROFILE if record.get('check')==CHECK_MULTI else PROFILE,
+        profile=('rgb-example-dsm-native-frame-alignment-1' if record.get('check')=='solarcheck-dsm-frame-alignment-1'
+                 else MULTI_PROFILE if record.get('check')==CHECK_MULTI else PROFILE),
         counts=record['counts'], image_peaks=record['diagnostics']['image_peaks'],
         rejected={k: int(record['diagnostics']['rejected'][k]) for k in REJECTIONS},
         similarity_kind='template_correlation_not_probability', **{f: False for f in FLAGS})
@@ -417,4 +421,7 @@ def shareable_counts(record):
     if record.get('references') is not None:
         result['reference_search'] = {k:int(record['diagnostics']['reference_search'][k])
             for k in ('references_used','tile_reference_evaluations','cross_reference_duplicates')}
+    if record.get('check')=='solarcheck-dsm-frame-alignment-1':
+        from .dsm_reference_frame_alignment import COUNTERS
+        result['frame_alignment']={k:int(record['frame_alignment'][k]) for k in COUNTERS}
     return result

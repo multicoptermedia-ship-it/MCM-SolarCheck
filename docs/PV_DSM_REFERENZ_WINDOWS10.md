@@ -1,5 +1,13 @@
 # Module mit Beispielumriss und vorhandenem RGB-DSM suchen
 
+**06.12.2026 · Vorhandene Vorschläge an sichtbaren Rahmen prüfen (PV-DSM-FRAME-ALIGN-01).**
+Der Vierer-Lauf liefert616Vorschläge/205Teilungswarnungen. Nutzerbeispiele zeigen versetzte
+Umrisse und Teilüberlappungen. Die neue Rahmenprüfung arbeitet auf einem gültigen gespeicherten
+Suchbericht und dessen Originalpixeln. Sie startet keine erneute Suche über das gesamte Dach.
+231gezielte Tests/16neue Fälle grün, einschließlich echtem Qt-/CLI-/Speicher-/Abbruchweg.
+Sichtproben1200×780/900×650 lesbar; [synthetischer Beleg](evidence/pv-dsm-frame-alignment-synthetic-2026-12-06.json).
+Feste neue Testquelle und Abschluss-CI werden vor Übergabe aktualisiert.
+
 **05.12.2026 · Mehrere Referenzmodule für unterschiedliche Beleuchtung (PV-DSM-MULTI-REFERENCE-01).**
 Zwei lokale Gesamtbildläufe sind vollständig:404Vorschläge/41unklare Teilungen und574/149.
 Das zweite Ergebnis zeigt rechts mehr Umrisse. Mehr Vorschläge belegen keine höhere Genauigkeit.
@@ -355,3 +363,47 @@ finden46weitere unter48erzeugten Modulen über fünf Kacheln/zehn Referenzprüfu
 und Überstrahlungsgegenprobe sowie Abbruch/Neustart/Quelländerung/Schema-Manipulation/Datenschutz
 und tatsächlicher Qt-/CLI-Speicher-/Wiederöffnungsweg geprüft. Dies ist keine natürliche
 Erkennungsquote. [Numerischer Beleg](evidence/pv-dsm-multi-reference-synthetic-2026-12-05.json).
+
+
+## Gespeicherte Vorschläge an Rahmen prüfen · FRAME-ALIGN-01
+
+1. Im DSM-Fenster **„Gespeicherten DSM-Versuch öffnen“** und den ursprünglichen616er-Bericht
+   auswählen. Es müssen616Vorschläge und vier Beispielmodule als angezeigtes Ergebnis erscheinen.
+2. **„Gespeicherte Vorschläge an Rahmen prüfen“** anklicken. Die Prüfung verwendet das DSM und
+   die Referenzen dieses Berichts. Sie liest begrenzte native Umgebungen der vorhandenen Umrisse;
+   es werden keine neuen Modulpositionen gesucht oder Rasterplätze aufgefüllt.
+3. Fortschritt erfolgt je **Vorschlag**, nicht je Dachabschnitt. Der vorhandene Abbruchknopf und
+   die gewählte Zeitgrenze bleiben wirksam. Das bisherige Ergebnis bleibt währenddessen sichtbar.
+4. Nach Abschluss bekannte versetzte Stellen vergleichen. Die Auswahl enthält **„Ausgangs-V…“**,
+   damit sich beispielsweise der bisherigeV18 wiederfinden lässt. Die Bildähnlichkeit bleibt der
+   unveränderte Wert der Ausgangssuche; sie wird durch eine neue Kontur nicht erhöht.
+5. Kennzahlen kopieren. Das Profil lautet `rgb-example-dsm-native-frame-alignment-1` und der Text
+   enthält `frame_alignment`. Danach schließen und das neue Ergebnis wieder öffnen; Wiederöffnung
+   führt keine erneute Analyse aus.
+
+Die vorhandene Standard-OpenCV-Liniennachführung darf eine Kontur nur in begrenzter Umgebung
+ändern: Radius höchstens24Pixel bzw.20Prozent der kurzen Kante, Ecke höchstens1,7Radien bewegt,
+Flächenverhältnis0,7bis1,3. Neue Positionen brauchen vier sichtbare RGB-Rahmen, vollständige gültige
+Pixel, passende DSM-Oberflächenmaße und bildlich gestützte äußere Endprofile. Zwei klar innere
+Endprofile können einen falschen Teilumriss ausschließen. Fehlende/überstrahlte Grenzen bleiben
+unklar. Es gibt keine blinde Ausrichtung an einem rechnerischen Raster oder Übernahme von
+benachbarten Modulpositionen. Die ursprünglichen gespeicherten Referenzumrisse bleiben unverändert.
+
+Nach der Bildprüfung wird auch eine Teilflächenüberlappung von mehr als15Prozent der kleineren
+Fläche berücksichtigt. Die frühere alleinigeIoU-Grenze0,2 kann bei gleich großen Rechtecken
+Überlappungen bis etwa einem Drittel ihrer Fläche zulassen. Bildlich stark gestützte Konturen
+haben Vorrang vor schwächeren versetzten Alternativen; gleichwertige konkurrierende Grenzen
+bleiben ausdrücklich unklar. Eine wegfallende Warnung ist keine fachliche Modulfreigabe.
+
+Die festen Zähler unter `frame_alignment` beschreiben Eingabe, bewegte/unveränderte Vorschläge,
+verworfene innere Teilungen, ausgeschlossene Referenzüberlappungen, bereinigte Dubletten,
+verbleibende Vorschläge/unklare Grenzen und aufgelöste Warnungen. Bewegte/unveränderte Vorschläge
+werden vor der anschließenden Dublettenbereinigung gezählt. Die normalen Suchzähler und110Kacheln
+stammen weiterhin aus dem ursprünglichen Suchlauf. Sie bedeuten keine neue Dachsuche.
+
+Ein eigener Parent-gebundener Bericht (`solarcheck-dsm-frame-alignment-1`) speichert das Ergebnis.
+Ursprünglicher Bericht, RGB/Thermal/DSM, Modulprüfung, IDs und Notizen bleiben erhalten. Parent-
+Dateiname und Siegel, Quellen-/Reviewstand, ursprünglicher Vorschlagsindex/Score sowie die begrenzte
+Geometriebewegung werden bei Wiederöffnung geprüft. Der Parent muss lokal erhalten bleiben.
+Keine verkettete Nachführung bereits nachgeführter Berichte. Eine ältere Anwendung sperrt den neuen
+Berichtstyp. Fachflags bleibenfalse; keine neue Photogrammetrie, Installation oder Trainingsrunde.

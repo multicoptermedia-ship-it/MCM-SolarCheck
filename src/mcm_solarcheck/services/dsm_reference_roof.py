@@ -23,7 +23,7 @@ def roof_scope(width, height, reference):
         tile_edge_discarded=0, cross_tile_duplicates=0)
 
 
-def merge_proposals(rows, should_cancel):
+def merge_proposals(rows, should_cancel, *, frame_evidence=False):
     """Spatial NMS of native polygons; confidence is never boosted by repeats."""
     kept, bins = [], {}
     duplicates = 0
@@ -35,11 +35,20 @@ def merge_proposals(rows, should_cancel):
         cells = [(x,y) for y in range(lo[1],hi[1]+1) for x in range(lo[0],hi[0]+1)]
         nearby = sorted({i for cell in cells for i in bins.get(cell,())})
         conflicts = [(i,convex_polygon_iou(row['polygon_px'],kept[i]['polygon_px'])) for i in nearby]
-        conflicts = [(i,v) for i,v in conflicts if v>.2]
+        def conflict(i,overlap):
+            if overlap>.2:return True
+            if not frame_evidence:return False
+            def area(p):
+                p=np.asarray(p,float)
+                return abs(float(np.sum(p[:,0]*np.roll(p[:,1],-1)-p[:,1]*np.roll(p[:,0],-1))))/2
+            a,b=area(row['polygon_px']),area(kept[i]['polygon_px'])
+            return overlap*(a+b)/(1+overlap)>min(a,b)*.15
+        conflicts = [(i,v) for i,v in conflicts if conflict(i,v)]
         if conflicts:
             duplicates += 1
             for i, overlap in conflicts:
-                if overlap < .65 or row['boundary_review_required']:
+                if ((not frame_evidence and (overlap < .65 or row['boundary_review_required']))
+                        or (frame_evidence and overlap<.65 and (kept[i]['boundary_review_required'] or not row['boundary_review_required']))):
                     kept[i]['boundary_review_required'] = True
             continue
         if len(kept) >= MAX_PROPOSALS:
