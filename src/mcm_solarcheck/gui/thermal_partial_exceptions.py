@@ -25,8 +25,9 @@ class ProblemLocationView(QWidget):
     """Read-only, bounded RGB locator; selection never edits native geometry."""
     view_changed = Signal()
 
-    def __init__(self, *, neighbor_color=(210, 210, 210), neighbor_width=1, neighbor_halo=0):
+    def __init__(self, *, neighbor_color=(210, 210, 210), neighbor_width=1, neighbor_halo=0, max_zoom=32):
         super().__init__()
+        self.max_zoom = max_zoom
         self.neighbor_color = neighbor_color
         self.neighbor_width = neighbor_width
         self.neighbor_halo = neighbor_halo
@@ -63,8 +64,8 @@ class ProblemLocationView(QWidget):
         self.view_changed.emit()
 
     def _bounded_source(self, source):
-        width = max(self.base.width()/32, min(self.base.width(), source.width()))
-        height = max(self.base.height()/32, min(self.base.height(), source.height()))
+        width = max(self.base.width()/self.max_zoom, min(self.base.width(), source.width()))
+        height = max(self.base.height()/self.max_zoom, min(self.base.height(), source.height()))
         return QRectF(max(0., min(self.base.width()-width, source.left())),
             max(0., min(self.base.height()-height, source.top())), width, height)
 
@@ -89,7 +90,7 @@ class ProblemLocationView(QWidget):
             y = sum(p[1] for p in self.polygon)/len(self.polygon)
             center = QPointF((x-col+.5)*self.base.width()/width, (y-row+.5)*self.base.height()/height)
         if factor > 1:
-            factor = min(factor, 32/self.zoom_factor())
+            factor = min(factor, self.max_zoom/self.zoom_factor())
         width, height = source.width()/factor, source.height()/factor
         self._view = self._bounded_source(QRectF(center.x()-rx*width, center.y()-ry*height, width, height))
         self.update()
@@ -154,6 +155,9 @@ class ProblemLocationView(QWidget):
         return QPointF(target.left()+(x-source.left())*target.width()/source.width(),
             target.top()+(y-source.top())*target.height()/source.height())
 
+    def paint_image(self, painter, source, target):
+        painter.drawPixmap(target, self.base, source)
+
     def paintEvent(self, event):
         painter = QPainter(self)
         try:
@@ -165,7 +169,8 @@ class ProblemLocationView(QWidget):
             painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
             source, target = self.image_rects()
             painter.setClipRect(target)
-            painter.drawPixmap(target, self.base, source)
+            if self.paint_image(painter, source, target) is False:
+                return
             for index, polygon in enumerate(self.neighbors):
                 outline = QPolygonF([self.display_point(p) for p in polygon])
                 if self.neighbor_halo:

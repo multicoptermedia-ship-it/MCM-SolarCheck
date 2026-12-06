@@ -454,8 +454,9 @@ def test_real_whole_roof_worker_native_detail_overview_and_reopen(saved_roof,qap
     assert dialog.scope.isEnabled() and dialog.whole_display
     assert dialog.view.window==[0,0,2728,360] and dialog.view.base.width()==2048
     dialog.selection.setCurrentIndex(dialog.selection.count()-1);qapp.processEvents()
-    assert max(dialog.view.window[2:])<=2048 and dialog.view.window[0]>0
-    assert dialog.view.base.width()==dialog.view.window[2]
+    assert dialog.view.window==[0,0,2728,360] and dialog.view.reader is not None
+    assert max(dialog.view._tile.width(),dialog.view._tile.height())<=2048
+    assert dialog.view._tile_key[0][0]>0
     dialog.overview_button.click();qapp.processEvents()
     assert dialog.view.window==[0,0,2728,360] and dialog.view.overview
     dialog.copy.click();shared=json.loads(qapp.clipboard().text())

@@ -1,5 +1,12 @@
 # Module mit Beispielumriss und vorhandenem RGB-DSM suchen
 
+**06.12.2026 · Gesamtübersicht frei und scharf zoomen (PV-DSM-ROOF-ZOOM-01).**
+Die Rahmenprüfung liefert lokal578Vorschläge,219unklar; Nutzer allgemein besser/wenige Restversätze.
+Die neue Ansicht nutzt beim Zoomen die Fensterbreite und lädt den sichtbaren Bereich aus dem
+Original-RGB nach. Die Erkennung und gespeicherten Berichte bleiben unverändert.85gezielte Tests/4neue Fälle grün;
+Sichtproben1200×780/900×650 und1200×440 lesbar. [Synthetischer Beleg](evidence/pv-dsm-roof-zoom-synthetic-2026-12-06.json).
+
+
 **06.12.2026 · Vorhandene Vorschläge an sichtbaren Rahmen prüfen (PV-DSM-FRAME-ALIGN-01).**
 Der Vierer-Lauf liefert616Vorschläge/205Teilungswarnungen. Nutzerbeispiele zeigen versetzte
 Umrisse und Teilüberlappungen. Die neue Rahmenprüfung arbeitet auf einem gültigen gespeicherten
@@ -407,3 +414,21 @@ Dateiname und Siegel, Quellen-/Reviewstand, ursprünglicher Vorschlagsindex/Scor
 Geometriebewegung werden bei Wiederöffnung geprüft. Der Parent muss lokal erhalten bleiben.
 Keine verkettete Nachführung bereits nachgeführter Berichte. Eine ältere Anwendung sperrt den neuen
 Berichtstyp. Fachflags bleibenfalse; keine neue Photogrammetrie, Installation oder Trainingsrunde.
+
+## Gesamtübersicht zoomen und das Dach verschieben
+
+1. Den gespeicherten578er-Bericht über **„Gespeicherten DSM-Versuch öffnen“** laden.
+2. **„Alle578Vorschläge anzeigen“** führt zur vollständigen Übersicht.
+3. Mit **+** hineinzoomen oder **Strg+Mausrad** über der gewünschten Stelle verwenden.
+   Die vergrößerte Ansicht nutzt die verfügbare Bildfläche; sie bleibt kein schmaler Dachstreifen.
+4. Mit gedrückter **linker Maustaste** das Dach verschieben. Auch nach einer Modulauswahl
+   bleibt das ganze RGB-Raster erreichbar. Der sichtbare Bereich wird nachgeladen.
+5. **−** verkleinert; **„Alle578Vorschläge anzeigen“** stellt die Übersicht wieder her.
+
+Die Gesamtübersicht bleibt eine begrenzte Vorschau. Detailfenster stammen aus dem vorhandenen
+RGB-GeoTIFF, mit höchstens2048Ausgabepixeln pro Achse; große Fenster werden durch GDAL verkleinert,
+bei genügend Zoom native Pixel verwendet. Weitere Vergrößerung erzeugt keine neuen Bilddetails.
+Es bleibt jeweils nur ein Detailfenster im Cache. Vor jeder Anzeige wird die unveränderte Quelle
+geprüft, auch beim Cachetreffer. Keine neue Modul-/DSM-Suche, Retusche oder Photogrammetrie.
+Gespeicherte Geometrie, Zuordnung, Bildähnlichkeit und Fachflags bleiben unverändert. Die gezeigten
+Restversätze sind weiterhin gesondert lokal zu prüfen; der Zoom korrigiert sie nicht.

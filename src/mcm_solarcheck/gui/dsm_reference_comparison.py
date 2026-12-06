@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBo
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout)
 
 from .thermal_partial_exceptions import ProblemLocationView
+from .dsm_result_view import DSMResultView
 from .orthophoto_pv_review import _rgb_pixels
 from ..services.dsm_reference_failure import parse_failure, run_failure, MESSAGES, RUN_LIMITS
 from ..services import dsm_reference_comparison as service
@@ -193,7 +194,8 @@ class DSMReferenceDialog(QDialog):
         self.result_status = QLabel('Angezeigtes Ergebnis: Beispielmodul · noch kein Suchbericht geladen')
         self.result_status.setWordWrap(True)
         layout.addWidget(self.result_status)
-        self.view = ProblemLocationView(neighbor_color=(0, 220, 255), neighbor_width=3, neighbor_halo=6)
+        self.view = DSMResultView()
+        self.view.source_failed.connect(lambda:self.status.setText('RGB-Datei verändert oder nicht lesbar; Vergleich erneut bewusst öffnen.'))
         layout.addWidget(self.view, 1)
         row = QHBoxLayout()
         for text, action in (('−', lambda: self.view.zoom_by(1/1.5)),
@@ -252,6 +254,19 @@ class DSMReferenceDialog(QDialog):
     def _source_stamp(self):
         return _raster_stamp(self.comparison.rgb_path)
 
+    def _check_display_source(self):
+        if self._source_stamp()!=self.rgb_stat:
+            raise ValueError('RGB-Datei verändert.')
+
+    def _read_viewport(self, window, shape):
+        self._check_display_source()
+        if max(shape)>2048:
+            raise ValueError('Begrenzte Bildansicht erforderlich.')
+        with rasterio.open(self.comparison.rgb_path) as source:
+            pixels = _rgb_pixels(source,_rgb_band_indices(source),window=Window(*window),out_shape=shape)
+        self._check_display_source()
+        return pixels
+
     def _locate(self):
         try:
             self._show_location(False)
@@ -282,15 +297,8 @@ class DSMReferenceDialog(QDialog):
                       for i in range(self.selection.count())
                       if i != self.selection.currentIndex()]
             pixels,window = self.pixels,self.display_window
-            if self.whole_display and not overview:
-                p = np.asarray(polygon)
-                margin = max(64,float(np.ptp(p,axis=0).max())*.65)
-                with rasterio.open(self.comparison.rgb_path) as source:
-                    lo = np.maximum(0,np.floor(p.min(0)-margin).astype(int))
-                    hi = np.minimum([source.width,source.height],np.ceil(p.max(0)+margin).astype(int)+1)
-                    extent = np.minimum(hi-lo,2048)
-                    window = tuple(map(int,(*lo,*extent)))
-                    pixels = _rgb_pixels(source,_rgb_band_indices(source),window=Window(*window))
+            self.view.configure_raster(self._read_viewport if self.whole_display else None,
+                self._check_display_source if self.whole_display else None)
             if self._source_stamp()!=self.rgb_stat:
                 raise ValueError('RGB-Datei verändert.')
             self.view.show_location(pixels,window,others,polygon,neighbor_labels=labels)

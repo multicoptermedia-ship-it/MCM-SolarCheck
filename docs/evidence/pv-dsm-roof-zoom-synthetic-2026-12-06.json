@@ -1,0 +1,35 @@
+{
+  "check": "solarcheck-dsm-roof-zoom-synthetic-1",
+  "synthetic_only": true,
+  "source_code_sha256": {
+    "src/mcm_solarcheck/gui/dsm_result_view.py": "3163f5e6c82ca23943a4759171c99f8396687e7ff07de6a9150a6a3f08e03a40",
+    "src/mcm_solarcheck/gui/dsm_reference_comparison.py": "1331e30106feca4c5a55bab5e85cb6483efa349a107c94317b4394d66fda3f41",
+    "src/mcm_solarcheck/gui/thermal_partial_exceptions.py": "8ac28a460cfa0e1c4e85fb571d30c16a86c9496442ef2e9136090b61b4b4fe1b"
+  },
+  "portrait_raster_size": [
+    512,
+    2048
+  ],
+  "zoomed_widget_size": [
+    1200,
+    440
+  ],
+  "zoomed_target_size": [
+    1200.0,
+    440.0
+  ],
+  "native_window_read": [
+    85,
+    1201,
+    342,
+    126
+  ],
+  "output_shape": [
+    126,
+    342
+  ],
+  "geometry_changed": false,
+  "accuracy_verified": false,
+  "model_updated": false,
+  "notice": "Generated RGB, ordinary Qt rendering, original-pixel windows. No customer raster or natural module accuracy."
+}
