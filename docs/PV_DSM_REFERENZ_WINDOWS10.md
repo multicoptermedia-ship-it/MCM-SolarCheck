@@ -6,7 +6,7 @@ Umrisse und Teilüberlappungen. Die neue Rahmenprüfung arbeitet auf einem gült
 Suchbericht und dessen Originalpixeln. Sie startet keine erneute Suche über das gesamte Dach.
 231gezielte Tests/16neue Fälle grün, einschließlich echtem Qt-/CLI-/Speicher-/Abbruchweg.
 Sichtproben1200×780/900×650 lesbar; [synthetischer Beleg](evidence/pv-dsm-frame-alignment-synthetic-2026-12-06.json).
-Feste neue Testquelle und Abschluss-CI werden vor Übergabe aktualisiert.
+Feste Testquelle und Abschluss-CI siehe Downloadabschnitt/PR9.
 
 **05.12.2026 · Mehrere Referenzmodule für unterschiedliche Beleuchtung (PV-DSM-MULTI-REFERENCE-01).**
 Zwei lokale Gesamtbildläufe sind vollständig:404Vorschläge/41unklare Teilungen und574/149.
@@ -56,12 +56,12 @@ Der Dateidialog startet neben dem bereits ausgewählten RGB-Orthofoto und schlä
 
 ## Lokal ausprobieren
 
-Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`818b95e8739c8e1ac29b6c689d9218b981ddfd7e`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/818b95e8739c8e1ac29b6c689d9218b981ddfd7e) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
+Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`7a18324370a74aecd9ca873781a47cb9f8f31bd2`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/7a18324370a74aecd9ca873781a47cb9f8f31bd2) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
 
-- ZIP: **3800576Bytes**.
-- SHA256: `0747085b9aa90c28a1e7e605fb7878ee96ac7157dae62365531efeece75d204d`.
-- Alle1764versionierten Dateien einschließlich727Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
-- Mehrfachreferenz-/Such-/Abbruch-/Lade-/Speicherweg:205gezielte synthetische Tests/26neue Fälle grün; vorher175Gesamtbild-Regressionen grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
+- ZIP: **3812840Bytes**.
+- SHA256: `edd7284590d5eb2ef7be1a18d6c7814f0789378ca446dbe5adca2e0bc7313ff0`.
+- Alle1767versionierten Dateien einschließlich728Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
+- Rahmenprüfung/Such-/Abbruch-/Lade-/Speicherweg:231gezielte synthetische Tests/16neue Rahmenprüffälle grün; vorher205Mehrfachreferenz-Regressionen grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
 
 Falls die bisher geöffnete Ansicht noch aus einem älteren Quellordner stammt, mit PowerShell die neue entpackte Quelle öffnen:
 
