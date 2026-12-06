@@ -1,0 +1,177 @@
+{
+  "check": "solarcheck-dsm-whole-module-synthetic-1",
+  "baseline_source_commit": "9052a064c8031ebd73a2928a5cd33e8fbc77f5e0",
+  "synthetic_only": true,
+  "reference_excluded_from_evaluation": true,
+  "cases": [
+    {
+      "case": "gap4",
+      "provided_whole_examples": 1,
+      "expected_other_supported_modules": 11,
+      "unresolved_modules": 0,
+      "old": {
+        "matched": 11,
+        "additional": 9,
+        "missing": 0
+      },
+      "new": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "whole_module_selection": {
+        "profiles_available": true,
+        "overlap_suppressed": 9,
+        "ambiguous_outlines": 0
+      },
+      "seconds": 0.5608
+    },
+    {
+      "case": "gap6",
+      "provided_whole_examples": 1,
+      "expected_other_supported_modules": 11,
+      "unresolved_modules": 0,
+      "old": {
+        "matched": 11,
+        "additional": 9,
+        "missing": 0
+      },
+      "new": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "whole_module_selection": {
+        "profiles_available": true,
+        "overlap_suppressed": 9,
+        "ambiguous_outlines": 0
+      },
+      "seconds": 0.4701
+    },
+    {
+      "case": "gap8",
+      "provided_whole_examples": 1,
+      "expected_other_supported_modules": 11,
+      "unresolved_modules": 0,
+      "old": {
+        "matched": 11,
+        "additional": 9,
+        "missing": 0
+      },
+      "new": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "whole_module_selection": {
+        "profiles_available": true,
+        "overlap_suppressed": 9,
+        "ambiguous_outlines": 0
+      },
+      "seconds": 0.5214
+    },
+    {
+      "case": "gap10",
+      "provided_whole_examples": 1,
+      "expected_other_supported_modules": 11,
+      "unresolved_modules": 0,
+      "old": {
+        "matched": 11,
+        "additional": 9,
+        "missing": 0
+      },
+      "new": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "whole_module_selection": {
+        "profiles_available": true,
+        "overlap_suppressed": 9,
+        "ambiguous_outlines": 0
+      },
+      "seconds": 0.5676
+    },
+    {
+      "case": "swapped_halves",
+      "provided_whole_examples": 1,
+      "expected_other_supported_modules": 11,
+      "unresolved_modules": 0,
+      "old": {
+        "matched": 11,
+        "additional": 9,
+        "missing": 0
+      },
+      "new": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "whole_module_selection": {
+        "profiles_available": true,
+        "overlap_suppressed": 9,
+        "ambiguous_outlines": 0
+      },
+      "seconds": 0.3869
+    },
+    {
+      "case": "indistinguishable",
+      "provided_whole_examples": 1,
+      "expected_other_supported_modules": 11,
+      "unresolved_modules": 0,
+      "old": {
+        "matched": 11,
+        "additional": 9,
+        "missing": 0
+      },
+      "new": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "whole_module_selection": {
+        "profiles_available": true,
+        "overlap_suppressed": 9,
+        "ambiguous_outlines": 8
+      },
+      "seconds": 0.6564
+    },
+    {
+      "case": "missing_half",
+      "provided_whole_examples": 1,
+      "expected_other_supported_modules": 10,
+      "unresolved_modules": 1,
+      "old": {
+        "matched": 10,
+        "additional": 8,
+        "missing": 0
+      },
+      "new": {
+        "matched": 10,
+        "additional": 0,
+        "missing": 0
+      },
+      "whole_module_selection": {
+        "profiles_available": true,
+        "overlap_suppressed": 8,
+        "ambiguous_outlines": 0
+      },
+      "seconds": 0.4507
+    }
+  ],
+  "source_sha256": {
+    "src/mcm_solarcheck/vision/dsm_reference_modules.py": "330b949386edf908b675893c14a9803bcbc6522419a1b7310f436a02bb816df8",
+    "src/mcm_solarcheck/services/dsm_reference_comparison.py": "d120747dab7e02aceb6153bf0b7205d6a7dd06af14a643520254f118680971eb",
+    "src/mcm_solarcheck/gui/dsm_reference_comparison.py": "74c196a82e785383d38338c7954d07cdad06263d74ad378071e9e3dce9bb7dc7"
+  },
+  "customer_images_read": false,
+  "training_started": false,
+  "model_updated": false,
+  "coverage_verified": false,
+  "accuracy_verified": false,
+  "georeferencing_verified": false,
+  "temperature_verified": false,
+  "pair_registered": false,
+  "automatically_accepted": false,
+  "notice": "Synthetic engineering counterexamples only. Whole-example dimensions are preserved, no adjacent module boxes are joined. Visually ambiguous boundary conflicts remain flagged. No natural PV or physical-ID approval."
+}

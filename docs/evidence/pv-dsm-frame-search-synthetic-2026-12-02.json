@@ -1,0 +1,149 @@
+{
+  "check": "solarcheck-dsm-frame-search-synthetic-1",
+  "baseline_source_commit": "26a73d26cb25fa5b0e7f5902a570f0fa254ae465",
+  "synthetic_only": true,
+  "reference_excluded_from_evaluation": true,
+  "cases": [
+    {
+      "case": "noise",
+      "provided_examples": 1,
+      "expected_other_supported_modules": 11,
+      "unresolved_modules": 0,
+      "old": {
+        "matched": 0,
+        "additional": 0,
+        "missing": 11
+      },
+      "new": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "search_counts": {
+        "appearance_peaks": 8,
+        "frame_peaks": 276
+      },
+      "seconds": 0.3808
+    },
+    {
+      "case": "inverse",
+      "provided_examples": 1,
+      "expected_other_supported_modules": 11,
+      "unresolved_modules": 0,
+      "old": {
+        "matched": 0,
+        "additional": 0,
+        "missing": 11
+      },
+      "new": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "search_counts": {
+        "appearance_peaks": 8,
+        "frame_peaks": 158
+      },
+      "seconds": 0.3671
+    },
+    {
+      "case": "stripes",
+      "provided_examples": 1,
+      "expected_other_supported_modules": 11,
+      "unresolved_modules": 0,
+      "old": {
+        "matched": 0,
+        "additional": 0,
+        "missing": 11
+      },
+      "new": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "search_counts": {
+        "appearance_peaks": 8,
+        "frame_peaks": 170
+      },
+      "seconds": 0.2811
+    },
+    {
+      "case": "blocks",
+      "provided_examples": 1,
+      "expected_other_supported_modules": 11,
+      "unresolved_modules": 0,
+      "old": {
+        "matched": 6,
+        "additional": 0,
+        "missing": 5
+      },
+      "new": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "search_counts": {
+        "appearance_peaks": 14,
+        "frame_peaks": 128
+      },
+      "seconds": 0.3019
+    },
+    {
+      "case": "empty_position",
+      "provided_examples": 1,
+      "expected_other_supported_modules": 10,
+      "unresolved_modules": 0,
+      "old": {
+        "matched": 0,
+        "additional": 0,
+        "missing": 10
+      },
+      "new": {
+        "matched": 10,
+        "additional": 0,
+        "missing": 0
+      },
+      "search_counts": {
+        "appearance_peaks": 8,
+        "frame_peaks": 222
+      },
+      "seconds": 0.3471
+    },
+    {
+      "case": "dsm_hole",
+      "provided_examples": 1,
+      "expected_other_supported_modules": 10,
+      "unresolved_modules": 1,
+      "old": {
+        "matched": 0,
+        "additional": 0,
+        "missing": 10
+      },
+      "new": {
+        "matched": 10,
+        "additional": 0,
+        "missing": 0
+      },
+      "search_counts": {
+        "appearance_peaks": 8,
+        "frame_peaks": 276
+      },
+      "seconds": 0.393
+    }
+  ],
+  "source_sha256": {
+    "src/mcm_solarcheck/vision/dsm_reference_modules.py": "37f2def7149e21b0fb027c4ef7dbcd144f31818cb4267cab31b26a05de8dc466",
+    "src/mcm_solarcheck/services/dsm_reference_comparison.py": "82e14a8817bc19d01b01c6878330f19e9be7de4ea3bf91301809d3627a289d67",
+    "src/mcm_solarcheck/gui/dsm_reference_comparison.py": "22a5f5d286c91de2ae2b2918d0bad501dcdbe77671b8f9af09a42c22c7f9a720"
+  },
+  "customer_images_read": false,
+  "training_started": false,
+  "model_updated": false,
+  "coverage_verified": false,
+  "accuracy_verified": false,
+  "georeferencing_verified": false,
+  "temperature_verified": false,
+  "pair_registered": false,
+  "automatically_accepted": false,
+  "notice": "Synthetic reference-assisted engineering check, not natural PV accuracy. Shape proposals still require native four-frame support, DSM size and valid pixels. Appearance scores retain their original meaning; threshold not lowered. No source pixels or saved corners modified."
+}
