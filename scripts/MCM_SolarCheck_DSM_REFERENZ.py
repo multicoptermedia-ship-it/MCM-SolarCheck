@@ -20,7 +20,9 @@ def main(argv=None):
     parser.add_argument('--height-unit', choices=('m',), required=True)
     parser.add_argument('--run-token', required=True)
     parser.add_argument('--whole-rgb', action='store_true')
-    parser.add_argument('--refine-report')
+    refinement = parser.add_mutually_exclusive_group()
+    refinement.add_argument('--refine-report')
+    refinement.add_argument('--fine-report')
     parser.add_argument('--extra-reference', action='append', nargs=2, default=[], metavar=('REGION','MODUL'))
     args = parser.parse_args(argv)
     from mcm_solarcheck.services.dsm_reference_failure import SearchFailure, failure_record
@@ -30,6 +32,11 @@ def main(argv=None):
         cv2.setNumThreads(2)
         from mcm_solarcheck.services.dsm_reference_comparison import compare_saved_region
         stage = 'SEARCH'
+        if args.fine_report:
+            from mcm_solarcheck.services.dsm_frame_fine_alignment import fine_saved_report
+            fine_saved_report(args.source,args.fine_report,run_token=args.run_token,
+                progress=lambda done,total: print(f'DSM_PROGRESS {done} {total}',flush=True))
+            return 0
         if args.refine_report:
             from mcm_solarcheck.services.dsm_reference_frame_alignment import align_saved_report
             align_saved_report(args.source,args.refine_report,run_token=args.run_token,

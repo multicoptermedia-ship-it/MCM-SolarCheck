@@ -6,7 +6,7 @@ RUN_LIMITS['proposal_refinement'] = (300,900,1800,3600,7200)
 
 MESSAGES = {'REFERENCE_CORNERS': 'Vier vollstaendige konvexe Ecken innerhalb des Ausschnitts erforderlich.',
  'REFERENCE_GROUP': 'Ein bis vier verschiedene gespeicherte ganze Beispiele gleicher Groesse und Ausrichtung waehlen; Zusatzbeispiele gelten fuer die Gesamtbildsuche.',
- 'FRAME_PARENT': 'Einen unveraenderten urspruenglichen DSM-Suchbericht zur Rahmenpruefung laden.',
+ 'FRAME_PARENT': 'Einen passenden unveraenderten DSM-Bericht fuer den gewaehlten Pruefschritt laden.',
  'REFERENCE_NODATA': 'DSM oder RGB im ganzen Modul unvollstaendig.',
  'DSM_SUPPORT': 'Zu wenig DSM-Stuetzung im Modulinneren.',
  'DSM_NONFINITE': 'Ungueltige DSM-Hoehen.',

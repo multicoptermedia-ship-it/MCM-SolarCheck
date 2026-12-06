@@ -1,5 +1,13 @@
 # Module mit Beispielumriss und vorhandenem RGB-DSM suchen
 
+**06.12.2026 · Kleine Restabweichungen örtlich feinjustieren (PV-DSM-FRAME-FINE-01).**
+Der Nutzer bestätigt den breiten Zoom und allgemein passende Konturen, mit wenigen kleinen
+Restversätzen. Eine eigene Feinjustierung arbeitet auf der gespeicherten Rahmenprüfung.
+Anzahl, Reihenfolge und Ausgangsnummern bleiben erhalten.197gezielte Tests/24neue Fälle grün,
+echter Qt-/CLI-/Abbruch-/Speicherweg; Sichtproben1200×780/900×650 lesbar.
+[Synthetischer Beleg](evidence/pv-dsm-frame-fine-synthetic-2026-12-06.json); neue Downloads/CI siehe unten/PR9.
+
+
 **06.12.2026 · Gesamtübersicht frei und scharf zoomen (PV-DSM-ROOF-ZOOM-01).**
 Die Rahmenprüfung liefert lokal578Vorschläge,219unklar; Nutzer allgemein besser/wenige Restversätze.
 Die neue Ansicht nutzt beim Zoomen die Fensterbreite und lädt den sichtbaren Bereich aus dem
@@ -432,3 +440,34 @@ Es bleibt jeweils nur ein Detailfenster im Cache. Vor jeder Anzeige wird die unv
 geprüft, auch beim Cachetreffer. Keine neue Modul-/DSM-Suche, Retusche oder Photogrammetrie.
 Gespeicherte Geometrie, Zuordnung, Bildähnlichkeit und Fachflags bleiben unverändert. Die gezeigten
 Restversätze sind weiterhin gesondert lokal zu prüfen; der Zoom korrigiert sie nicht.
+
+## Kleine Restabweichungen örtlich feinjustieren
+
+1. Den gespeicherten **578er-Bericht der Rahmenprüfung** öffnen. Suchbereich und nächste
+   Referenzauswahl verändern diesen gespeicherten Bericht nicht.
+2. DSM-Höheneinheit **Meter** wählen und **„Umrisse örtlich feinjustieren“** anklicken.
+3. Fortschritt je Vorschlag und vorhandenen Abbruchknopf verwenden. Der Prozess arbeitet auf
+   vorhandenen RGB-/DSM-Fenstern, ohne erneute Suche über das Dach oder neues Training.
+4. Nach Abschluss bekannte kleine Restversätze ansehen. Anzahl, Reihenfolge, ursprüngliche
+   Vorschlagsnummern und ursprüngliche Bildähnlichkeit bleiben erhalten. Die Kennzahlen tragen
+   das Profil `rgb-example-dsm-native-frame-fine-1` und den neuen Block `frame_fine_alignment`.
+5. Schließen und den neuen separaten Bericht wieder öffnen. Die ursprüngliche Suche, ihre
+   Rahmenprüfung und alle Quellen bleiben lokal erhalten; beide Vorberichte werden zum
+   Wiederöffnen benötigt. Keine weitere Feinjustierung auf dem bereits feinjustierten Ergebnis.
+
+Die ursprüngliche OpenCV-Liniennachführung verlangt standardmäßig mindestens zwei geänderte
+Kanten. Nur in diesem eigenen Feinweg darf eine einzelne bildlich gestützte Kante geändert
+werden. Danach werden helle Rahmenmitten aus nativen Pixeln mit Standard-OpenCV-Huber-Linienfit
+nachgeführt. Vier zentrierte Rahmen, gültige Originalpixel, passende DSM-Maße sowie äußere statt
+innere Endprofile bleiben erforderlich. Bewegung je Ecke höchstens8Pixel bzw.10Prozent der
+kurzen Kante, Winkeländerung höchstens3Grad, Flächenverhältnis0,85bis1,15. Neue starke
+Überlappungen von mehr als15Prozent der kleineren Fläche werden gesperrt; bestehende
+konkurrierende Grenzen bleiben unklar. Es werden keine neuen Instanzen ergänzt oder entfernt.
+Fehlende oder überstrahlte Rahmen werden nicht erfunden und Originalpixel nicht retuschiert.
+
+`frame_alignment` bleibt der historische Block der ersten Rahmenprüfung. Der neue Block
+`frame_fine_alignment` nennt Eingabe, bewegte/unveränderte Umrisse, wegen Überlappung gesperrte
+Bewegungen, verbleibende unklare Umrisse und aufgelöste Warnungen. Die aktuellen Teilungswarnungen
+stehen ebenfalls unter `whole_module_selection`. Kachel-/Suchzähler gehören weiterhin zum
+ursprünglichen Suchlauf. Eine geringere Warnzahl ist keine Fachfreigabe. Größere Versätze und
+sichtbare Module ohne Vorschlag sind separat zu prüfen; dieser Schritt füllt kein Raster.

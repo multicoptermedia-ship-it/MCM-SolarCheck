@@ -12,7 +12,7 @@ from .module_tiles import _supported
 
 PROFILE = 'native-rgb-module-frame-lines-1'
 
-def _refine(rgb, polygon, lsd):
+def _refine(rgb, polygon, lsd, minimum_supported_edges=2):
  p=np.array(polygon,dtype=np.float32);edges=np.roll(p,-1,axis=0)-p;lengths=np.linalg.norm(edges,axis=1);radius=min(24.,float(lengths.min())*.2)
  if radius<2:return polygon
  lo=np.floor(p.min(0)-radius-4).astype(int);hi=np.ceil(p.max(0)+radius+5).astype(int);lo=np.maximum(0,lo);hi=np.minimum([rgb.shape[1],rgb.shape[0]],hi)
@@ -46,7 +46,7 @@ def _refine(rgb, polygon, lsd):
     if cov>=.65 and score>bestscore+3 and score>22:bestscore=score;best=(start,end)
   if best is not (a,b) and not np.array_equal(best[0],a):supported+=1
   v=best[1]-best[0];normal=np.array([-v[1],v[0]]);normal/=np.linalg.norm(normal);newlines.append((normal,float(np.dot(normal,best[0]))))
- if supported<2:return polygon
+ if supported<minimum_supported_edges:return polygon
  corners=[]
  for i in range(4):
   n1,d1=newlines[(i-1)%4];n2,d2=newlines[i]
@@ -56,14 +56,17 @@ def _refine(rgb, polygon, lsd):
  if not cv2.isContourConvex(q) or not .7<=ratio<=1.3 or np.max(np.linalg.norm(q-p,axis=1))>radius*1.7:return polygon
  return tuple(tuple(map(float,x)) for x in q)
 
-def refine_frames(rgb, detections, *, valid_pixels=None, should_cancel=lambda: False):
+def refine_frames(rgb, detections, *, valid_pixels=None, should_cancel=lambda: False, minimum_supported_edges=2):
     """Return same ordered proposals/confidences with bounded frame corrections.
 
     Callers must pass the source validity mask for rasters with NoData. Detection
     coordinates are native pixel centers; no resize, reprojection or matching.
     Cancellation returns no partial list and never changes inputs.
+    The optional one-edge mode is reserved for callers that independently
+    verify four centered rails, validity, physical size and small movement.
     """
-    if (not isinstance(rgb,np.ndarray) or rgb.dtype!=np.uint8 or rgb.ndim!=3
+    if (type(minimum_supported_edges) is not int or minimum_supported_edges not in (1,2)
+            or not isinstance(rgb,np.ndarray) or rgb.dtype!=np.uint8 or rgb.ndim!=3
             or rgb.shape[2]!=3 or not 1<=rgb.shape[0]*rgb.shape[1]<=25_000_000
             or not isinstance(detections,tuple) or len(detections)>5000):
         raise ValueError('Bounded native RGB and ordered proposal tuple required')
@@ -78,7 +81,7 @@ def refine_frames(rgb, detections, *, valid_pixels=None, should_cancel=lambda: F
         if (p.shape!=(4,2) or not np.isfinite(p).all() or not is_valid_module_polygon(p)
                 or np.any(p<0) or np.any(p[:,0]>=rgb.shape[1]) or np.any(p[:,1]>=rgb.shape[0])):
             raise ValueError('Finite native convex quadrilateral required')
-        polygon=_refine(rgb,detection.polygon_px,lsd)
+        polygon=_refine(rgb,detection.polygon_px,lsd,minimum_supported_edges)
         q=np.asarray(polygon,dtype=np.float32)
         if (np.max(np.linalg.norm(q-p,axis=1))<.25
                 or np.any(q<0) or np.any(q[:,0]>=rgb.shape[1]) or np.any(q[:,1]>=rgb.shape[0])):

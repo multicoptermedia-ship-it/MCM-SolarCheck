@@ -1,0 +1,53 @@
+{
+  "check": "solarcheck-dsm-frame-fine-synthetic-1",
+  "synthetic_only": true,
+  "source_code_sha256": {
+    "src/mcm_solarcheck/services/dsm_frame_fine_alignment.py": "e24930200c3bea0d558a87a8860a5a117848d08efc230aa2dd6bc4b5b32d0ef2",
+    "src/mcm_solarcheck/vision/module_frames.py": "ccba836d9bf2bbf07c71fd9cd568f8ba1e6c24145d471601db26bbdf0fc7e0c4"
+  },
+  "controlled_cases": [
+    {
+      "case": "one_end_3px",
+      "before_iou": 0.963855421686747,
+      "after_iou": 0.9998790887179857,
+      "exactly_unchanged": false
+    },
+    {
+      "case": "one_side_3px",
+      "before_iou": 0.925,
+      "after_iou": 0.9955377225860708,
+      "exactly_unchanged": false
+    },
+    {
+      "case": "angle_1degree",
+      "before_iou": 0.9787130496984212,
+      "after_iou": 0.9996012192242608,
+      "exactly_unchanged": false
+    },
+    {
+      "case": "scale_097",
+      "before_iou": 0.9408999637378394,
+      "after_iou": 0.9938161451797544,
+      "exactly_unchanged": false
+    },
+    {
+      "case": "exact",
+      "before_iou": 1.0,
+      "after_iou": 1.0,
+      "exactly_unchanged": true
+    }
+  ],
+  "derived_counts": {
+    "input_proposals": 8,
+    "moved": 2,
+    "unchanged": 6,
+    "overlap_blocked": 0,
+    "ambiguous_outlines": 0,
+    "resolved_warnings": 1
+  },
+  "source_files_and_parents_unchanged": true,
+  "proposal_count_order_scores_preserved": true,
+  "accuracy_verified": false,
+  "model_updated": false,
+  "notice": "Generated RGB/DSM and deliberately perturbed synthetic proposals. No customer raster or natural module accuracy."
+}

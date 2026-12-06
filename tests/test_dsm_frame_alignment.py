@@ -109,7 +109,7 @@ def test_gui_saved_report_to_owned_refinement_worker_and_reopen(saved_reference,
     deadline=time.monotonic()+40
     while dialog.process is not None and time.monotonic()<deadline:QTest.qWait(20);qapp.processEvents()
     assert dialog.process is None and dialog.report['check']==alignment.CHECK,dialog.status.text()
-    assert not dialog.refine_button.isEnabled()
+    assert dialog.refine_button.isEnabled() and 'feinjustieren' in dialog.refine_button.text()
     dialog.copy.click();shared=json.loads(qapp.clipboard().text())
     assert shared['frame_alignment']['moved']>=1 and shared['profile']==alignment.PROFILE
     dialog.close()

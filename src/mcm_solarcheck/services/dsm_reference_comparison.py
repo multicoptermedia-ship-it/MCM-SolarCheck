@@ -260,6 +260,9 @@ def read_result(comparison, path):
     if path.parent != comparison.folder or path.stat().st_size > 2_000_000:
         raise ValueError('Begrenzten lokalen DSM-Bericht dieses Vergleichs waehlen.')
     record = json.loads(path.read_text(encoding='utf-8'))
+    if isinstance(record,dict) and record.get('check')=='solarcheck-dsm-frame-fine-alignment-1':
+        from .dsm_frame_fine_alignment import read_result as read_fine
+        return read_fine(comparison,path,record)
     if isinstance(record,dict) and record.get('check')=='solarcheck-dsm-frame-alignment-1':
         from .dsm_reference_frame_alignment import read_result as read_aligned
         return read_aligned(comparison,path,record)
@@ -401,7 +404,8 @@ def read_result(comparison, path):
 def shareable_counts(record):
     """Fixed counters only: omit paths, coordinates, heights, dimensions and IDs."""
     result = dict(check='solarcheck-dsm-reference-counts-1',
-        profile=('rgb-example-dsm-native-frame-alignment-1' if record.get('check')=='solarcheck-dsm-frame-alignment-1'
+        profile=('rgb-example-dsm-native-frame-fine-1' if record.get('check')=='solarcheck-dsm-frame-fine-alignment-1'
+                 else 'rgb-example-dsm-native-frame-alignment-1' if record.get('check')=='solarcheck-dsm-frame-alignment-1'
                  else MULTI_PROFILE if record.get('check')==CHECK_MULTI else PROFILE),
         counts=record['counts'], image_peaks=record['diagnostics']['image_peaks'],
         rejected={k: int(record['diagnostics']['rejected'][k]) for k in REJECTIONS},
@@ -421,7 +425,10 @@ def shareable_counts(record):
     if record.get('references') is not None:
         result['reference_search'] = {k:int(record['diagnostics']['reference_search'][k])
             for k in ('references_used','tile_reference_evaluations','cross_reference_duplicates')}
-    if record.get('check')=='solarcheck-dsm-frame-alignment-1':
+    if record.get('check') in ('solarcheck-dsm-frame-alignment-1','solarcheck-dsm-frame-fine-alignment-1'):
         from .dsm_reference_frame_alignment import COUNTERS
         result['frame_alignment']={k:int(record['frame_alignment'][k]) for k in COUNTERS}
+    if record.get('check')=='solarcheck-dsm-frame-fine-alignment-1':
+        from .dsm_frame_fine_alignment import COUNTERS as FINE_COUNTERS
+        result['frame_fine_alignment']={k:int(record['frame_fine_alignment'][k]) for k in FINE_COUNTERS}
     return result

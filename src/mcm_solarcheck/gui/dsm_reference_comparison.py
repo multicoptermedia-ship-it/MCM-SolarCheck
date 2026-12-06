@@ -267,6 +267,13 @@ class DSMReferenceDialog(QDialog):
         self._check_display_source()
         return pixels
 
+    def _refinement_state(self):
+        fine = self.report is not None and self.report['check'] in ('solarcheck-dsm-frame-alignment-1','solarcheck-dsm-frame-fine-alignment-1')
+        self.refine_button.setText('Umrisse örtlich feinjustieren' if fine else 'Gespeicherte Vorschläge an Rahmen prüfen')
+        self.refine_button.setEnabled(self.process is None and self.report is not None
+            and self.report['check']!='solarcheck-dsm-frame-fine-alignment-1'
+            and bool(self.report['diagnostics'].get('whole_module_selection')))
+
     def _locate(self):
         try:
             self._show_location(False)
@@ -311,10 +318,11 @@ class DSMReferenceDialog(QDialog):
             self.status.setText('Vorhandenes DSM auswählen und dessen Höheneinheit bewusst als Meter angeben.')
             return
         if refine_report and (self.report is None or self.loaded_path is None
-                or self.report['check']=='solarcheck-dsm-frame-alignment-1'
+                or self.report['check']=='solarcheck-dsm-frame-fine-alignment-1'
                 or self.dsm.text()!=self.report['dsm_path']):
-            self.status.setText('Einen ursprünglichen gespeicherten DSM-Bericht mit dessen DSM zur Rahmenprüfung laden.')
+            self.status.setText('Einen ursprünglichen Suchbericht oder dessen Rahmenprüfung mit passendem DSM laden.')
             return
+        fine = refine_report and self.report['check']=='solarcheck-dsm-frame-alignment-1'
         token = uuid4().hex
         self.pending = self.comparison.folder/f'dsm-reference-{token}.LOCAL.json'
         self.cancelled = False
@@ -339,13 +347,13 @@ class DSMReferenceDialog(QDialog):
             '--dsm', self.dsm.text(), '--region', self.key, '--reference', self.reference_id,
             '--height-unit', 'm', '--run-token', token]
         if refine_report:
-            arguments.extend(['--refine-report',str(self.loaded_path)])
+            arguments.extend(['--fine-report' if fine else '--refine-report',str(self.loaded_path)])
         elif self.scope.currentData():
             arguments.append('--whole-rgb')
             for key,identity in self.extra_references:
                 arguments.extend(['--extra-reference',key,identity])
         self.process.start(sys.executable,arguments)
-        self.run.setText('Rahmenprüfung abbrechen' if refine_report else 'Suche abbrechen')
+        self.run.setText('Feinjustierung abbrechen' if fine else 'Rahmenprüfung abbrechen' if refine_report else 'Suche abbrechen')
         self.refine_button.setEnabled(False)
         self.open.setEnabled(False)
         self.scope.setEnabled(False)
@@ -354,7 +362,7 @@ class DSMReferenceDialog(QDialog):
         self.timer.start(self.time_limit*1000)
         area = 'Gesamtbild' if self.run_scope=='whole_rgb' else 'gespeicherter Ausschnitt'
         if refine_report:area='gespeicherte Vorschläge · keine neue Dachsuche'
-        self.status.setText(f'{"Rahmenprüfung" if refine_report else "Suche"} läuft · Bereich: {area} · Zeitlimit: {self.time_limit//60} Minuten. '
+        self.status.setText(f'{"Feinjustierung" if fine else "Rahmenprüfung" if refine_report else "Suche"} läuft · Bereich: {area} · Zeitlimit: {self.time_limit//60} Minuten. '
             'Ein zuvor geladenes Ergebnis gehört zum vorherigen Lauf.')
 
     def _progress(self):
@@ -410,8 +418,7 @@ class DSMReferenceDialog(QDialog):
         self.open.setEnabled(True)
         self.scope.setEnabled(True)
         self.references_button.setEnabled(True)
-        self.refine_button.setEnabled(self.report is not None and self.report['check']!='solarcheck-dsm-frame-alignment-1'
-            and bool(self.report['diagnostics'].get('whole_module_selection')))
+        self._refinement_state()
         self._scope_changed()
         try:
             if self.cancelled:
@@ -508,13 +515,16 @@ class DSMReferenceDialog(QDialog):
                 if len(examples)>1 else ' Die Rahmenzusatzsuche war für dieses Beispiel nicht ausreichend gestützt.'))
         self.copy.setText('Kennzahlen kopieren (ohne Bilder und Pfade)')
         self.copy.setEnabled(True)
-        self.refine_button.setEnabled(record['check']!='solarcheck-dsm-frame-alignment-1'
-            and bool(record['diagnostics'].get('whole_module_selection')))
+        self._refinement_state()
         if record.get('frame_alignment'):
             c=record['frame_alignment']
             self.status.setText(self.status.text()+f' Rahmenprüfung: {c["moved"]} Umrisse nachgeführt, '
                 f'{c["rejected_internal"]} innere Teilungen verworfen, {c["duplicates"]} Überlappungen bereinigt. '
                 'Ursprünglicher Bericht und Modulprüfung bleiben erhalten.')
+        if record.get('frame_fine_alignment'):
+            c=record['frame_fine_alignment']
+            self.status.setText(self.status.text()+f' Örtliche Feinjustierung: {c["moved"]} Umrisse nachgeführt, '
+                f'{c["overlap_blocked"]} Bewegungen wegen Überlappung gesperrt. Vorschlagsnummern und Anzahl bleiben erhalten.')
 
     def _copy(self):
         if self.process is not None and self.failure is None:

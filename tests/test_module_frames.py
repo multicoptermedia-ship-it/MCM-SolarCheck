@@ -35,14 +35,14 @@ def test_without_rails_original_polygon_remains_exactly_unchanged():
 
 def test_nodata_blocks_proposed_movement_and_preserves_input_order(monkeypatch):
     rgb,_=fixture();old=detection();valid=np.ones(rgb.shape[:2],bool);valid[:,190:]=False
-    monkeypatch.setattr(frames,'_refine',lambda rgb,p,lsd:tuple((x+10,y) for x,y in p))
+    monkeypatch.setattr(frames,'_refine',lambda rgb,p,lsd,minimum_supported_edges=2:tuple((x+10,y) for x,y in p))
     result,diag=frames.refine_frames(rgb,(old,),valid_pixels=valid)
     assert result==(old,) and diag['rejected_nodata']==1
 
 
 def test_outside_image_movement_falls_back_to_original(monkeypatch):
     rgb,_=fixture();old=detection()
-    monkeypatch.setattr(frames,'_refine',lambda rgb,p,lsd:tuple((x+100,y) for x,y in p))
+    monkeypatch.setattr(frames,'_refine',lambda rgb,p,lsd,minimum_supported_edges=2:tuple((x+100,y) for x,y in p))
     assert frames.refine_frames(rgb,(old,))[0]==(old,)
 
 
