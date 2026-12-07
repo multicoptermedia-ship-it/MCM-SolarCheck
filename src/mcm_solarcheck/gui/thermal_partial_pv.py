@@ -6,10 +6,10 @@ from uuid import uuid4
 import rasterio
 from rasterio.windows import Window
 from PySide6.QtCore import QPointF, QRectF, QTimer, QProcess, Qt, Signal
-from PySide6.QtGui import QPainter, QColor, QPen, QPolygonF
+from PySide6.QtGui import QPainter, QColor, QPen, QPolygonF, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QLabel, QComboBox, QDialog, QVBoxLayout, QPushButton, QTableWidget, QTableWidgetItem,
-    QAbstractItemView, QScrollArea, QHBoxLayout, QSplitter, QWidget, QFileDialog,
+    QAbstractItemView, QScrollArea, QHBoxLayout, QSplitter, QWidget, QFileDialog, QCheckBox, QSpinBox,
 )
 
 from .orthophoto_pv_review import OrthophotoPVReviewDialog, _rgb_pixels
@@ -37,7 +37,7 @@ class ModuleCornerImage(QLabel):
     zoom_requested = Signal(float)
     pan_requested = Signal(float, float)
 
-    def __init__(self, pixels, window, previous=None, module_label=''):
+    def __init__(self, pixels, window, previous=None, module_label='', *, module_guides=False, guide=None):
         super().__init__()
         self.setObjectName('partial_pv_corner_image')
         self.base = _pixmap_from_rgb(pixels)
@@ -47,6 +47,13 @@ class ModuleCornerImage(QLabel):
         self.corners = []
         self.zoom = 1.
         self._pan_origin = None
+        self.module_guides = module_guides
+        self.grid_visible, self.grid_snap, self.grid_spacing = module_guides, False, 10
+        self.guide = previous or guide or ()
+        self.cursor_point, self.cursor_snapped = None, False
+        self._drag_index = self._drag_basis = None
+        self._history = []
+        self.setMouseTracking(module_guides)
         self.setFixedSize(self.base.size())
         self.setCursor(Qt.CursorShape.CrossCursor)
 
@@ -64,20 +71,85 @@ class ModuleCornerImage(QLabel):
 
     def set_zoom(self, zoom):
         self.zoom = max(.25, min(8., float(zoom)))
+        self.cursor_point,self.cursor_snapped = None,False
         self.setFixedSize(max(1, round(self.base.width()*self.zoom)),
             max(1, round(self.base.height()*self.zoom)))
         self.update()
+
+    def set_grid(self, visible, snap, spacing):
+        self.grid_visible, self.grid_snap, self.grid_spacing = bool(visible), bool(snap), max(1, int(spacing))
+        self.cursor_point,self.cursor_snapped = None,False
+        self.update()
+
+    def _grid_basis(self):
+        if self._drag_basis is not None:
+            return self._drag_basis
+        origin = np.asarray(self.corners[0] if self.corners else self.guide[0] if self.guide else self.native_window[:2], float)
+        edge = np.asarray(self.corners[1], float)-origin if len(self.corners)>1 else (
+            np.asarray(self.guide[1], float)-self.guide[0] if self.guide else np.array([1., 0.]))
+        length = np.linalg.norm(edge)
+        u = edge/length if length>0 else np.array([1., 0.])
+        return origin, u, np.array([-u[1], u[0]])
+
+    def _grid_step(self):
+        # Thin out the displayed grid at low zoom; snapping uses the same visible intersections.
+        scale = min(self.width()/self.base.width(), self.height()/self.base.height())
+        return self.grid_spacing*max(1, int(np.ceil(8/(self.grid_spacing*scale))))
+
+    def _point_at(self, position, modifiers=Qt.KeyboardModifier.NoModifier):
+        raw = self.native_point(position)
+        if not (self.module_guides and self.grid_visible and self.grid_snap) or modifiers & Qt.KeyboardModifier.ShiftModifier:
+            return raw, False
+        origin, u, v = self._grid_basis()
+        delta = np.asarray(raw)-origin
+        step = self._grid_step()
+        target = origin+round(np.dot(delta,u)/step)*step*u+round(np.dot(delta,v)/step)*step*v
+        target = tuple(map(int, np.rint(target)))
+        x,y,w,h = self.native_window
+        if (x<=target[0]<x+w and y<=target[1]<y+h
+                and np.linalg.norm(np.asarray(target)-raw)<=4
+                and (self.display_point(target)-position).manhattanLength()<=10):
+            return target, True
+        return raw, False
+
+    def _corner_at(self, position):
+        if not self.module_guides or not self.corners:
+            return None
+        distances = [(self.display_point(p)-position).manhattanLength() for p in self.corners]
+        index = int(np.argmin(distances))
+        return index if distances[index]<=8 else None
+
+    def _grid_lines(self, exposed):
+        origin,u,v = self._grid_basis()
+        corners = np.array([self.native_point(p) for p in (exposed.topLeft(), exposed.topRight(), exposed.bottomLeft(), exposed.bottomRight())])
+        uv = (corners-origin) @ np.array([u,v]).T
+        step = self._grid_step()
+        lo = np.floor(uv.min(0)/step).astype(int)-1
+        hi = np.ceil(uv.max(0)/step).astype(int)+1
+        for axis in (0,1):
+            a,b = (u,v) if axis==0 else (v,u)
+            other = 1-axis
+            for index in range(lo[axis],hi[axis]+1):
+                yield (origin+a*index*step+b*lo[other]*step, origin+a*index*step+b*hi[other]*step)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.MiddleButton:
             self._pan_origin = event.globalPosition()
             self.setCursor(Qt.CursorShape.ClosedHandCursor)
             event.accept()
-        elif event.button() == Qt.MouseButton.LeftButton and len(self.corners) < 4:
+        elif event.button() == Qt.MouseButton.LeftButton:
             if self.rect().contains(event.position().toPoint()):
-                self.corners.append(self.native_point(event.position()))
-                self.update()
-                self.changed.emit()
+                index = self._corner_at(event.position())
+                if index is not None:
+                    self._drag_before = list(self.corners)
+                    self._drag_basis = self._grid_basis()
+                    self._drag_index = index
+                elif len(self.corners)<4:
+                    self._history.append(list(self.corners))
+                    self._history = self._history[-64:]
+                    self.corners.append(self._point_at(event.position(),event.modifiers())[0])
+                    self.update()
+                    self.changed.emit()
             event.accept()
         else:
             super().mousePressEvent(event)
@@ -89,6 +161,13 @@ class ModuleCornerImage(QLabel):
             self.pan_requested.emit(delta.x(), delta.y())
             event.accept()
         else:
+            if self.module_guides:
+                self.cursor_point,self.cursor_snapped = self._point_at(event.position(),event.modifiers())
+                if self._drag_index is not None:
+                    self.corners[self._drag_index] = self.cursor_point
+                    self.changed.emit()
+                self.setCursor(Qt.CursorShape.SizeAllCursor if self._corner_at(event.position()) is not None else Qt.CursorShape.CrossCursor)
+                self.update()
             super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
@@ -96,8 +175,23 @@ class ModuleCornerImage(QLabel):
             self._pan_origin = None
             self.setCursor(Qt.CursorShape.CrossCursor)
             event.accept()
+        elif event.button() == Qt.MouseButton.LeftButton and self._drag_index is not None:
+            self.cursor_point,self.cursor_snapped = self._point_at(event.position(),event.modifiers())
+            self.corners[self._drag_index] = self.cursor_point
+            if self.corners != self._drag_before:
+                self._history.append(self._drag_before)
+                self._history = self._history[-64:]
+            self._drag_index = self._drag_basis = None
+            self.update()
+            self.changed.emit()
+            event.accept()
         else:
             super().mouseReleaseEvent(event)
+
+    def leaveEvent(self, event):
+        self.cursor_point = None
+        self.update()
+        super().leaveEvent(event)
 
     def wheelEvent(self, event):
         if event.modifiers() & Qt.KeyboardModifier.ControlModifier and event.angleDelta().y():
@@ -107,8 +201,13 @@ class ModuleCornerImage(QLabel):
             super().wheelEvent(event)
 
     def undo(self):
-        if self.corners:
-            self.corners.pop()
+        if self._drag_index is not None or self._history or self.corners:
+            if self._drag_index is not None:
+                self.corners = self._drag_before
+                self._drag_index = self._drag_basis = None
+            else:
+                self.corners = self._history.pop() if self._history else self.corners[:-1]
+            self.cursor_point = None
             self.update()
             self.changed.emit()
 
@@ -121,6 +220,10 @@ class ModuleCornerImage(QLabel):
             painter.drawPixmap(QRectF(self.rect()), self.base, QRectF(self.base.rect()))
             def points(values):
                 return QPolygonF([self.display_point(point) for point in values])
+            if self.module_guides and self.grid_visible:
+                painter.setPen(QPen(QColor(220,240,255,90),1,Qt.PenStyle.DotLine))
+                for a,b in self._grid_lines(QRectF(event.rect())):
+                    painter.drawLine(self.display_point(a),self.display_point(b))
             painter.setPen(QPen(QColor(255, 200, 0), 3, Qt.PenStyle.DashLine))
             if self.previous:
                 painter.drawPolygon(points(self.previous))
@@ -133,8 +236,19 @@ class ModuleCornerImage(QLabel):
                 if len(self.corners) == 4:
                     painter.drawLine(ring[-1], ring[0])
                 for index, point in enumerate(ring, 1):
-                    painter.drawEllipse(point, 3, 3)
+                    painter.drawEllipse(point, 5 if self.module_guides else 3, 5 if self.module_guides else 3)
                     painter.drawText(point+QPointF(5, -5), str(index))
+            if self.module_guides and self.cursor_point is not None and self._pan_origin is None:
+                point = self.display_point(self.cursor_point)
+                painter.setPen(QPen(QColor(255,255,255),1,Qt.PenStyle.DashLine))
+                painter.drawLine(QPointF(event.rect().left(),point.y()),QPointF(event.rect().right(),point.y()))
+                painter.drawLine(QPointF(point.x(),event.rect().top()),QPointF(point.x(),event.rect().bottom()))
+                if self.corners and len(self.corners)<4 and self._drag_index is None:
+                    painter.drawLine(self.display_point(self.corners[-1]),point)
+                    if len(self.corners)==3:
+                        painter.drawLine(point,self.display_point(self.corners[0]))
+                painter.setPen(QPen(QColor(255,160,0) if self.cursor_snapped else QColor(255,255,255),2))
+                painter.drawEllipse(point,6,6)
         finally:
             painter.end()
 
@@ -191,8 +305,38 @@ class ManualModuleOutlineDialog(QDialog):
                 'Bisheriger Umriss und Beurteilung bleiben lokal in der Historie erhalten.')
             previous.setWordWrap(True)
             layout.addWidget(previous)
+        module_guides = not (self.learning_ignore or review_area)
+        guide = next((e['proposal']['rgb_polygon_px'] for e in active_entries(region) if e['status']=='outline_ok'), None) if module_guides else None
         self.image = ModuleCornerImage(pixels, result.rgb_window,
-            old['proposal']['rgb_polygon_px'] if old else None, module_id.split(':')[-1] if module_id else '')
+            old['proposal']['rgb_polygon_px'] if old else None, module_id.split(':')[-1] if module_id else '',
+            module_guides=module_guides, guide=guide)
+        if module_guides:
+            help_text = QLabel('Grüne Ecken zum Korrigieren ziehen. Fadenkreuz und gestrichelte Kanten zeigen die nächste Ecke. '
+                'Raster folgt dem bisherigen Modul oder der ersten neuen Kante; es ist nur eine Zeichenhilfe.')
+            help_text.setWordWrap(True)
+            layout.addWidget(help_text)
+            aids = QHBoxLayout()
+            self.grid = QCheckBox('Zeichenraster')
+            self.grid.setObjectName('partial_pv_drawing_grid')
+            self.grid.setChecked(True)
+            self.snap = QCheckBox('An Rasterkreuzungen einrasten')
+            self.snap.setObjectName('partial_pv_drawing_snap')
+            self.snap.setToolTip('Nur nahe Kreuzungen. Umschalttaste gedrückt halten: frei setzen oder verschieben. Orange: Fangpunkt.')
+            self.spacing = QSpinBox()
+            self.spacing.setObjectName('partial_pv_drawing_spacing')
+            self.spacing.setRange(1,100)
+            self.spacing.setValue(10)
+            self.spacing.setSuffix(' px')
+            self.spacing.setToolTip('Abstand in Originalpixeln. Bei kleiner Ansicht wird das Raster ausgedünnt; nur sichtbare Kreuzungen fangen.')
+            aids.addWidget(self.grid)
+            aids.addWidget(self.snap)
+            aids.addWidget(QLabel('Rasterabstand:'))
+            aids.addWidget(self.spacing)
+            aids.addStretch(1)
+            layout.addLayout(aids)
+            self.grid.toggled.connect(self._grid_changed)
+            self.snap.toggled.connect(self._grid_changed)
+            self.spacing.valueChanged.connect(self._grid_changed)
         toolbar = QHBoxLayout()
         for title, name, action in (
                 ('−', 'zoom_out', lambda: self._zoom_relative(.8)),
@@ -223,9 +367,11 @@ class ManualModuleOutlineDialog(QDialog):
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         buttons = QHBoxLayout()
-        undo = QPushButton('Letzte Ecke zurück')
+        undo = QPushButton('Letzte Änderung zurück' if module_guides else 'Letzte Ecke zurück')
         undo.setObjectName('partial_pv_corner_undo')
         undo.clicked.connect(self.image.undo)
+        self.undo_shortcut = QShortcut(QKeySequence.StandardKey.Undo,self)
+        self.undo_shortcut.activated.connect(self.image.undo)
         buttons.addWidget(undo)
         self.apply = QPushButton('Umriss als offenen Entwurf übernehmen')
         if learning_ignore:
@@ -256,6 +402,11 @@ class ManualModuleOutlineDialog(QDialog):
     def _pan(self, dx, dy):
         self.scroll.horizontalScrollBar().setValue(self.scroll.horizontalScrollBar().value()-round(dx))
         self.scroll.verticalScrollBar().setValue(self.scroll.verticalScrollBar().value()-round(dy))
+
+    def _grid_changed(self):
+        self.snap.setEnabled(self.grid.isChecked())
+        self.spacing.setEnabled(self.grid.isChecked())
+        self.image.set_grid(self.grid.isChecked(),self.snap.isChecked(),self.spacing.value())
 
     def _zoom_relative(self, factor):
         self._set_zoom(self.image.zoom*factor)

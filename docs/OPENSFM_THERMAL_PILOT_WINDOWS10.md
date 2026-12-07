@@ -1,5 +1,35 @@
 # Thermal-Orthofoto mit der vorhandenen OpenSfM-Umgebung
 
+
+## Ecken mit Zeichenraster genauer setzen · 07.12.2026
+
+Im vorhandenen **„Ausgewählten Umriss korrigieren“** oder **„Modul manuell ergänzen“**:
+
+1. Das **„Zeichenraster“** ist zunächst sichtbar und lässt sich ausschalten. **„Rasterabstand“**
+   stellt1–100Originalpixel ein, Standard10. Das Raster folgt dem bisherigen beziehungsweise
+   passend geprüften Nachbarmodul; nach zwei neuen Punkten folgt es der ersten neuen Kante.
+   Ohne solches Beispiel beginnt es an den Bildachsen. Es ist eine Zeichenhilfe und kein Nachweis echter Modulgrenzen.
+2. Fadenkreuz und gestrichelte Kantenvorschau zeigen die nächste Ecke vor dem Klick.
+   Vier Ecken weiterhin entlang des ganzen Modulrandes setzen. Erst bei vier Punkten lässt sich übernehmen.
+3. Bei Bedarf **„An Rasterkreuzungen einrasten“** einschalten. Ein orangefarbener Ring zeigt einen
+   Fangpunkt. Mit gedrückter **Umschalttaste** frei setzen oder verschieben. Gefangen wird nur
+   nahe einer sichtbaren Kreuzung; das Raster erkennt keine Bildkante. Bei kleiner Ansicht wird
+   es ausgedünnt. Rasterabstand und Zoom ändern keine bereits gesetzten Punkte.
+4. Eine **grüne Ecke mit der linken Maustaste ziehen**, um sie einzeln zu berichtigen.
+   **„Letzte Änderung zurück“** oder **Strg+Z** nimmt einen Klick beziehungsweise eine Verschiebung zurück.
+   Mittlere Maustaste und Scrollleisten verschieben weiterhin die Ansicht.
+5. **„Umriss als offenen Entwurf übernehmen“**, anschließend prüfen und im Hauptfenster
+   **„Modul-Entwürfe und Prüfung lokal speichern“**. Danach schließen und wieder öffnen.
+   **„Abbrechen“** verwirft die Zeichnung; ungültige oder sich kreuzende Umrisse bleiben gesperrt.
+
+Raster/Fadenkreuz sind nur Darstellung, Einrasten und Ziehen ändern den noch ungespeicherten Entwurf.
+Vorhandene Quellen, IDs, Notizen und Korrekturhistorie bleiben im bestehenden Speicherweg erhalten.
+Lern- und Problemstellen-Bereichsmarkierungen erhalten diese Modul-Zeichenhilfe nicht.104gezielte
+Regressionen/10neue Fälle und20Editorfälle nach letzter Vorschaukorrektur grün; Sichtproben1200×780/900×650.
+[Synthetischer Beleg](evidence/pv-manual-corner-grid-synthetic-2026-12-07.json).
+Neue feste Quellfassung und vollständiger Startweg im [DSM-Handbuch](PV_DSM_REFERENZ_WINDOWS10.md#lokal-ausprobieren).
+
+
 > **28.11.2026 · Gespeicherte Problemstellen lokal prüfen:** Neue Version → gespeicherten RGB-/Thermal-Vergleich und gespeicherte PV-Entwürfe öffnen → „Problemstellen gezielt prüfen“. Bestehenden Zoom-/Korrektur-/Ergänzungs-/Löschweg verwenden, unklare Bereiche auch ohne Kandidaten markieren, Beurteilung/Notiz lokal speichern/wiederöffnen. Kein neuer Engine-/Matching-/Detektionslauf oder Installer. [Schritte, Schema4 und Grenzen](PV_PROBLEMSTELLEN_LOKAL_WINDOWS10.md).
 
 > **Neuer zusätzlicher KI-Pilot17.11.:** Der Nutzer hat die getrennte PV-Hawk-CPU-Einrichtung bestätigt. [Eigene Installation und begrenzter Modellvergleich](PV_HAWK_CPU_PILOT_WINDOWS10.md). Dieser Thermal-Starter bleibt für vorhandene Läufe/Überlagerung; keine neue Bildrekonstruktion nötig.
@@ -33,7 +63,7 @@ Die bisherige Umrandungsansicht war laut Nutzer zu klein und das gewünschte Mod
 2. Das PV-Fenster über das **Quadrat oben rechts maximieren**, per Doppelklick auf die Titelleiste oder an Rand/Ecke größer ziehen. Die **Trennlinien zwischen Übersicht, Ergebnisbild und Tabelle** verschieben, um dem Ergebnisbild mehr Platz zu geben; die Übersicht lässt sich zusammenschieben.
 3. **Ausgewählten Umriss korrigieren** öffnen. Der Editor zeigt das gewählte Modul direkt **vergrößert und zentriert mit Umgebung**, gelbem bisherigem Umriss und Entwurfs-ID. Auch dieses Fenster lässt sich maximieren und frei vergrößern.
 4. Mit **+ / −** oder **Strg + Mausrad** zoomen(25–800%). **100 %** zeigt Originalpixelgröße; **Ausschnitt einpassen** zeigt den ganzen gewählten Bereich. **Ausgewähltes Modul zeigen** führt jederzeit zurück zum bisherigen Modul. Mit **gedrückter mittlerer Maustaste** oder Scrollleisten verschieben.
-5. Vier Ecken des ganzen Moduls entlang des Randes anklicken. Zoom/Verschieben ändern bereits gesetzte Ecken nicht. **Letzte Ecke zurück** bei Fehlklick, dann übernehmen → prüfen/RGB-Thermal vergleichen → **Modul-Entwürfe und Prüfung lokal speichern** → schließen/wiederöffnen. IDs, Notizen und Korrekturhistorie bleiben erhalten; der korrigierte Entwurf steht zunächst wieder auf Offen.
+5. Vier Ecken des ganzen Moduls entlang des Randes anklicken. Zoom/Verschieben ändern bereits gesetzte Ecken nicht. **Letzte Änderung zurück** bei Fehlklick, dann übernehmen → prüfen/RGB-Thermal vergleichen → **Modul-Entwürfe und Prüfung lokal speichern** → schließen/wiederöffnen. IDs, Notizen und Korrekturhistorie bleiben erhalten; der korrigierte Entwurf steht zunächst wieder auf Offen.
 
 Zoom ändert nur die Anzeige; gespeichert werden weiterhin die ursprünglichen RGB-Pixelpositionen. Originale/Raster/GeoTIFF-Tags unverändert, keine neue Erkennung oder Lagekorrektur. Dauerlabel **unvollständig: 280 von 287 Bildern**, Paarimport-Sperre und fehlende vollständige Abdeckungs-/Geometrie-/Celsiusfreigabe bleiben bestehen. Kundendaten bleiben lokal.111gezielte synthetische Tests grün; Sichtprüfung der neuen Bedienung beim Nutzer noch offen. Quellfassung **d0d62fe0925b80ad62b93d181ab5a66ce45d8f79**, ZIP3011755Bytes/SHA256 im Startblock; alle677Python-Dateien unter src/scripts bytegenau geprüft. Nachfolgenden Dokumentations-HEAD separat in CI prüfen.
 
@@ -43,7 +73,7 @@ Zoom ändert nur die Anzeige; gespeichert werden weiterhin die ursprünglichen R
 Der Nutzer hat den begrenzten Vorschlags-/Prüfweg einschließlich Speicherung und Wiederöffnung bestätigt: zehn Vorschläge, einer nur als Teilfläche erkannt. Das bestätigt keine vollständige Anlagenerkennung. Mit der **neuen festen Startfassung unten** denselben Lauf **13.11.2026,18:58:37,oh9ptgy5** laden → **RGB vergleichen** → **PV-Modulgrenzen und Entwurfs-IDs prüfen**. Gespeicherte Ausschnitte und Beurteilungen öffnen sich ohne neue Detektion. Falls der PV-Knopf grau ist: passende Beurteilung wählen und **Sichtvergleich lokal speichern**.
 
 1. Im gespeicherten Ausschnitt die betroffene Zeile(z.B. **A1:M-0007**) wählen → **Ausgewählten Umriss korrigieren**. Für ein fehlendes Modul **Modul manuell ergänzen** wählen; dafür genügt auch ein neu markierter begrenzter RGB-Ausschnitt ohne Detektionslauf.
-2. Im Editor die **vier Ecken eines ganzen Moduls der Reihe nach entlang des Randes** anklicken. Das gewählte Modul erscheint automatisch vergrößert; mit100%zur Originalpixelgröße wechseln, mit+/−zoomen oder mit mittlerer Maustaste/Scrollleisten verschieben. Gelb zeigt den bisherigen Umriss, grün den neuen. **Letzte Ecke zurück** korrigiert einen Klick; **Abbrechen** verwirft die Zeichnung.
+2. Im Editor die **vier Ecken eines ganzen Moduls der Reihe nach entlang des Randes** anklicken. Das gewählte Modul erscheint automatisch vergrößert; mit100%zur Originalpixelgröße wechseln, mit+/−zoomen oder mit mittlerer Maustaste/Scrollleisten verschieben. Gelb zeigt den bisherigen Umriss, grün den neuen. **Letzte Änderung zurück** korrigiert einen Klick; **Abbrechen** verwirft die Zeichnung.
 3. **Umriss als offenen Entwurf übernehmen**. Kreuzende/entartete Ecken, RGB-Lücken und weitgehend überlappende aktive Duplikate werden abgewiesen; im Editor nachbessern. Bei Korrektur bleibt die ID erhalten, alter Umriss/Status/Notiz bleiben in lokaler Historie; der neue Umriss steht wieder auf **Offen**, die Notiz bleibt erhalten. Ergänzungen bekommen eine neue lokale Entwurfs-ID. Frühere Beurteilungen stehen im Tooltip der ID-Zelle. Maximal20Korrekturen je Entwurf.
 4. Den neuen Umriss prüfen und über **Ausgewähltes Modul in RGB / Thermal vergleichen** sichten. Dann **Umriss passt** oder **Verwerfen**, Notiz anpassen, **Modul-Entwürfe und Prüfung lokal speichern**. Schließen und erneut öffnen: Umriss, ID, Status und Notiz sollen wie gespeichert erscheinen. Übernehmen allein speichert noch nicht; Schließen ohne Speichern lässt den letzten gespeicherten Stand erhalten.
 

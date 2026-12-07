@@ -1,5 +1,13 @@
 # Module mit Beispielumriss und vorhandenem RGB-DSM suchen
 
+
+**07.12.2026 · Zeichenhilfe für manuelle Modulecken.** Im vorhandenen Umrisseditor gibt es ein
+abschaltbares Zeichenraster, optionales Einrasten mit Shift-Umgehung, Fadenkreuz/Kantenvorschau
+und einzeln verschiebbare grüne Ecken mit Rückgängig/Strg+Z.
+[Bedienung](OPENSFM_THERMAL_PILOT_WINDOWS10.md#ecken-mit-zeichenraster-genauer-setzen--07122026).
+Der lokale fine-2-Versuch am578er-Bericht bleibt weiterhin offen; diese Änderung startet keine neue Suche.
+
+
 **07.12.2026 · Dünne und weich abgebildete Rahmen (PV-DSM-FINE-SOFT-RAIL-01).**
 Der reale Feinlauf blieb bei578Umrissen/0Bewegungen/219unklarenTeilungen. Eine synthetisch
 nachgestellte Schwachstelle war die bisher verlangte flache Rahmenspitze. Die neue Fassung
@@ -88,7 +96,7 @@ Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Daten
 - ZIP: **3839666Bytes**.
 - SHA256: `1cc973da48bb91b9b5f8fff11984e2e82b45610ae0a694e7e7c550aa3b576cf3`.
 - Alle1774versionierten Dateien einschließlich730Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
-- Feinjustierung/Rahmenprüfung/Auswahl-/Abbruch-/Lade-/Speicherweg:197gezielte synthetische Tests/24neue Feinprüffälle grün; vorher85Zoom-Regressionen grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
+- Zeichenhilfe:104gezielte Regressionen/10neue Fälle und20Editorfälle nach letzter Vorschaukorrektur grün; vorherige DSM-Feinjustierung213gezielte Tests grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
 
 Falls die bisher geöffnete Ansicht noch aus einem älteren Quellordner stammt, mit PowerShell die neue entpackte Quelle öffnen:
 

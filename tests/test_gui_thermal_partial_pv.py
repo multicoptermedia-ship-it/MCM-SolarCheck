@@ -417,3 +417,151 @@ def test_delete_all_close_without_save_then_save_empty_and_restore(module_scene,
     assert reopened.table.rowCount() == 1
     assert reopened.table.item(0, 0).data(Qt.ItemDataRole.UserRole) == restored_id
     reopened.close()
+
+
+@pytest.mark.parametrize('zoom',[.25,2.,8.])
+def test_drawing_grid_snap_shift_and_free_clicks_keep_native_centres(qapp,zoom):
+    import numpy as np
+    from PySide6.QtCore import QPoint
+    from PySide6.QtTest import QTest
+    from mcm_solarcheck.gui.thermal_partial_pv import ModuleCornerImage
+    guide=((102,102),(262,102),(262,182),(102,182))
+    image=ModuleCornerImage(np.zeros((300,300,3),np.uint8),(100,100,300,300),module_guides=True,guide=guide)
+    image.set_zoom(zoom);image.set_grid(True,True,10);image.show()
+    target=(142,142);point=image.display_point(target).toPoint()+QPoint(max(1,round(zoom)),0)
+    raw=image.native_point(point)
+    assert raw!=target
+    QTest.mouseMove(image,point);qapp.processEvents()
+    assert image.cursor_snapped and image.cursor_point==target and image.corners==[]
+    image.set_zoom(zoom)
+    assert image.cursor_point is None and image.corners==[]
+    QTest.mouseClick(image,Qt.MouseButton.LeftButton,Qt.KeyboardModifier.ShiftModifier,pos=point)
+    assert image.corners==[raw]
+    image.undo()
+    QTest.mouseClick(image,Qt.MouseButton.LeftButton,pos=point)
+    assert image.corners==[target]
+    image.undo();image.set_grid(False,True,10)
+    QTest.mouseClick(image,Qt.MouseButton.LeftButton,pos=point)
+    assert image.corners==[raw]  # Hiding the grid also disables its snap.
+    image.close()
+
+
+def test_rotated_grid_preview_and_corner_drag_undo_do_not_change_source(qapp):
+    import numpy as np
+    from PySide6.QtTest import QTest
+    from mcm_solarcheck.gui.thermal_partial_pv import ModuleCornerImage
+    guide=((100,100),(180,160),(150,200),(70,140))
+    image=ModuleCornerImage(np.zeros((300,300,3),np.uint8),(20,20,300,300),module_guides=True,guide=guide)
+    image.set_grid(True,True,10);image.show();before=image.base.toImage()
+    point=image.display_point((111,120)).toPoint()
+    QTest.mouseMove(image,point);qapp.processEvents()
+    assert image.cursor_point==(110,120) and image.cursor_snapped
+    QTest.mouseClick(image,Qt.MouseButton.LeftButton,pos=point)
+    image.set_grid(True,False,10)
+    polygon=((110,120),(190,180),(160,220),(80,160))
+    for p in polygon[1:]:QTest.mouseClick(image,Qt.MouseButton.LeftButton,pos=image.display_point(p).toPoint())
+    assert image.corners==list(polygon)
+    a=image.display_point(polygon[2]).toPoint();b=image.display_point((162,221)).toPoint()
+    QTest.mousePress(image,Qt.MouseButton.LeftButton,pos=a)
+    QTest.mouseMove(image,b);QTest.mouseRelease(image,Qt.MouseButton.LeftButton,pos=b)
+    assert image.corners==[polygon[0],polygon[1],(162,221),polygon[3]]
+    image.undo();assert image.corners==list(polygon)
+    image.undo();assert image.corners==list(polygon[:3])
+    QTest.mouseMove(image,image.display_point((90,175)).toPoint());qapp.processEvents()
+    assert len(image.corners)==3 and image.cursor_point==(90,175)
+    assert image.base.toImage()==before
+    image.close()
+
+
+def test_grid_painting_at_large_zoom_is_viewport_bounded(qapp):
+    import numpy as np
+    from PySide6.QtCore import QRectF
+    from mcm_solarcheck.gui.thermal_partial_pv import ModuleCornerImage
+    image=ModuleCornerImage(np.zeros((2048,2048,3),np.uint8),(100,200,2048,2048),module_guides=True)
+    image.set_grid(True,True,1);image.set_zoom(8)
+    lines=list(image._grid_lines(QRectF(10000,10000,800,600)))
+    assert 100<len(lines)<200 and image.base.width()==2048 and image.width()==16384
+    assert image.corners==[]
+    image.close()
+
+
+def test_grid_drag_validation_cancel_save_and_reopen_use_existing_manual_path(module_scene,qapp,monkeypatch):
+    from PySide6.QtWidgets import QCheckBox,QSpinBox
+    from PySide6.QtTest import QTest
+    from test_thermal_partial_pv import MANUAL
+    _,value=module_scene
+    originals={p:p.read_bytes() for p in (value.rgb_path,value.thermal_path)}
+    dialog=PartialThermalPVReviewDialog(value);dialog.show()
+    dialog._select_window((20,20,760,560));dialog._run.click();dialog._save()
+    saved=(value.folder/pv.STATE).read_bytes()
+    identity=dialog.table.item(0,0).data(Qt.ItemDataRole.UserRole)
+    dialog.table.selectRow(0);dialog.correct.click();editor=dialog._editor_dialog
+    assert editor.findChild(QCheckBox,'partial_pv_drawing_grid').isChecked()
+    assert not editor.findChild(QCheckBox,'partial_pv_drawing_snap').isChecked()
+    editor.findChild(QSpinBox,'partial_pv_drawing_spacing').setValue(5)
+    editor.grid.setChecked(False)
+    assert not editor.snap.isEnabled() and not editor.spacing.isEnabled()
+    editor.grid.setChecked(True)
+    _corners(editor,MANUAL)
+    old=list(editor.image.corners);editor._set_zoom(2.)
+    def move(index,destination):
+        a=editor.image.display_point(editor.image.corners[index]).toPoint();b=editor.image.display_point(destination).toPoint()
+        QTest.mousePress(editor.image,Qt.MouseButton.LeftButton,pos=a)
+        QTest.mouseMove(editor.image,b);QTest.mouseRelease(editor.image,Qt.MouseButton.LeftButton,pos=b)
+    move(2,MANUAL[0]);editor.apply.click()
+    assert editor.isVisible() and 'Nicht übernommen' in editor.status.text()
+    assert (value.folder/pv.STATE).read_bytes()==saved
+    editor.activateWindow();editor.image.setFocus();qapp.processEvents()
+    QTest.keyClick(editor.image,Qt.Key.Key_Z,Qt.KeyboardModifier.ControlModifier)
+    qapp.processEvents();assert editor.image.corners==old
+    destination=(MANUAL[2][0]+2,MANUAL[2][1]+1);move(2,destination)
+    expected=tuple(tuple(p) for p in editor.image.corners)
+    assert len(expected)==4 and expected[2]==destination
+    assert (value.folder/pv.STATE).read_bytes()==saved
+    editor.apply.click();dialog._save();dialog.close()
+    monkeypatch.setattr(PartialThermalPVReviewDialog,'_detect',lambda *a:pytest.fail('No detection on reopen'))
+    reopened=PartialThermalPVReviewDialog(value)
+    entry=reopened.regions[reopened.current_region]['entries'][0]
+    assert entry['module_id']==identity and entry['proposal']['rgb_polygon_px']==expected
+    assert entry['status']=='pending' and len(entry['history'])==1
+    assert all(p.read_bytes()==b for p,b in originals.items())
+    latest=(value.folder/pv.STATE).read_bytes()
+    reopened.table.selectRow(0);reopened.correct.click();cancelled=reopened._editor_dialog
+    _corners(cancelled,expected)
+    a=cancelled.image.display_point(expected[0]).toPoint();b=cancelled.image.display_point((expected[0][0]+2,expected[0][1])).toPoint()
+    QTest.mousePress(cancelled.image,Qt.MouseButton.LeftButton,pos=a)
+    QTest.mouseMove(cancelled.image,b);QTest.mouseRelease(cancelled.image,Qt.MouseButton.LeftButton,pos=b)
+    cancelled.reject()
+    assert (value.folder/pv.STATE).read_bytes()==latest
+    reopened.close()
+
+
+@pytest.mark.parametrize('mode',['learning_ignore','learning_scope','review_area'])
+def test_area_editors_keep_free_coordinates_without_module_grid(module_scene,qapp,mode):
+    from PySide6.QtWidgets import QCheckBox
+    from mcm_solarcheck.gui.thermal_partial_pv import ManualModuleOutlineDialog
+    _,value=module_scene
+    dialog=PartialThermalPVReviewDialog(value);dialog._select_window((20,20,760,560));dialog._run.click()
+    region=dialog.regions[dialog.current_region]
+    editor=ManualModuleOutlineDialog(value,region,**{mode:True});editor.show()
+    assert editor.findChild(QCheckBox,'partial_pv_drawing_grid') is None
+    assert not editor.image.module_guides and not editor.image.grid_visible
+    polygon=((73,87),(183,93),(179,177),(69,173))
+    editor._set_zoom(1.)
+    _corners(editor,polygon);assert editor.image.corners==list(polygon)
+    editor.reject();dialog.close()
+
+
+def test_undo_during_corner_drag_restores_corner_without_removing_it(qapp):
+    import numpy as np
+    from PySide6.QtTest import QTest
+    from mcm_solarcheck.gui.thermal_partial_pv import ModuleCornerImage
+    image=ModuleCornerImage(np.zeros((200,200,3),np.uint8),(0,0,200,200),module_guides=True)
+    image.show();polygon=((30,30),(150,30),(150,100),(30,100))
+    for p in polygon:QTest.mouseClick(image,Qt.MouseButton.LeftButton,pos=image.display_point(p).toPoint())
+    a=image.display_point(polygon[2]).toPoint();b=image.display_point((154,101)).toPoint()
+    QTest.mousePress(image,Qt.MouseButton.LeftButton,pos=a);QTest.mouseMove(image,b)
+    image.undo();QTest.mouseRelease(image,Qt.MouseButton.LeftButton,pos=b)
+    assert image.corners==list(polygon)
+    image.undo();assert image.corners==list(polygon[:3])
+    image.close()

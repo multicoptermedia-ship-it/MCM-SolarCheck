@@ -1,0 +1,24 @@
+{
+  "check": "solarcheck-manual-corner-grid-synthetic-1",
+  "synthetic_only": true,
+  "source_code_sha256": {
+    "src/mcm_solarcheck/gui/thermal_partial_pv.py": "cef6f3a92b54584f45441c3bcb560987ad7def3d94a47480647769061bb48adc"
+  },
+  "visual_sizes": [
+    [
+      1200,
+      780
+    ],
+    [
+      900,
+      650
+    ]
+  ],
+  "preview_does_not_add_corner": true,
+  "drag_and_undo_preserve_other_corners": true,
+  "source_and_saved_review_unchanged": true,
+  "grid_is_drawing_aid_not_image_edge_detector": true,
+  "automatic_acceptance": false,
+  "accuracy_verified": false,
+  "model_updated": false
+}
