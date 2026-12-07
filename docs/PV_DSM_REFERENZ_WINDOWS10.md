@@ -1,11 +1,23 @@
 # Module mit Beispielumriss und vorhandenem RGB-DSM suchen
 
 
+**07.12.2026 · Feinjustierung am ursprünglichen Umriss beginnen (PV-DSM-FINE-LOCAL-ORIGIN-01).**
+Der reale fine-2-Lauf hat98von578Vorschlägen nachgeführt;480blieben unverändert,218Teilungswarnungen.
+325Fälle endeten an Bewegungs-/Winkel-/Flächengrenzen,112ohne Rahmenfit,40an Außenprofilen.
+Das sind keine bestätigten richtigen beziehungsweise falschen Module. Zwei synthetische Fälle zeigen
+einen vermeidbaren Umweg: die Liniennachführung springt zu einer helleren Nachbarkante, obwohl eine
+zulässige Feinbewegung am ursprünglichen Umriss möglich ist. Die neue Fassung prüft deshalb zuerst
+den ursprünglichen Umriss und nutzt den bisherigen Linienstart bei Bedarf. Alle bisherigen Prüfungen
+und Bewegungsgrenzen bleiben erhalten. Kein Beleg, dass dies alle325realen Ablehnungen erklärt.
+230gezielte Regressionen/7neue Fälle grün, einschließlich47Feinfällen; [synthetischer Beleg](evidence/pv-dsm-fine-local-origin-synthetic-2026-12-07.json).
+
+
+
 **07.12.2026 · Zeichenhilfe für manuelle Modulecken.** Im vorhandenen Umrisseditor gibt es ein
 abschaltbares Zeichenraster, optionales Einrasten mit Shift-Umgehung, Fadenkreuz/Kantenvorschau
 und einzeln verschiebbare grüne Ecken mit Rückgängig/Strg+Z.
 [Bedienung](OPENSFM_THERMAL_PILOT_WINDOWS10.md#ecken-mit-zeichenraster-genauer-setzen--07122026).
-Der lokale fine-2-Versuch am578er-Bericht bleibt weiterhin offen; diese Änderung startet keine neue Suche.
+Der lokale fine-2-Versuch wurde inzwischen mit98Nachführungen gemeldet; neue Feinprüfung siehe oben.
 
 
 **07.12.2026 · Dünne und weich abgebildete Rahmen (PV-DSM-FINE-SOFT-RAIL-01).**
@@ -463,18 +475,18 @@ Restversätze sind weiterhin gesondert lokal zu prüfen; der Zoom korrigiert sie
 
 ## Kleine Restabweichungen örtlich feinjustieren
 
-1. Den gespeicherten **578er-Bericht der Rahmenprüfung oder den alten Feinbericht mit0Bewegungen** öffnen. Suchbereich und nächste
+1. Den gespeicherten **578er-Bericht der Rahmenprüfung oder einen vorhandenen fine-1/fine-2-Bericht (auch mit98Nachführungen)** öffnen. Suchbereich und nächste
    Referenzauswahl verändern diesen gespeicherten Bericht nicht.
 2. DSM-Höheneinheit **Meter** wählen und **„Umrisse örtlich feinjustieren“** anklicken.
 3. Fortschritt je Vorschlag und vorhandenen Abbruchknopf verwenden. Der Prozess arbeitet auf
    vorhandenen RGB-/DSM-Fenstern, ohne erneute Suche über das Dach oder neues Training.
 4. Nach Abschluss bekannte kleine Restversätze ansehen. Anzahl, Reihenfolge, ursprüngliche
    Vorschlagsnummern und ursprüngliche Bildähnlichkeit bleiben erhalten. Die Kennzahlen tragen
-   das Profil `rgb-example-dsm-native-frame-fine-2` und die Blöcke `frame_fine_alignment` und `fine_gate_counts`.
+   das Profil `rgb-example-dsm-native-frame-fine-3` und die Blöcke `frame_fine_alignment` und `fine_gate_counts`.
 5. Schließen und den neuen separaten Bericht wieder öffnen. Die ursprüngliche Suche, ihre
    Rahmenprüfung und alle Quellen bleiben lokal erhalten; beide Vorberichte werden zum
-   Wiederöffnen benötigt. Der alte fine-1-Bericht wird bei erneuter Prüfung nicht als Geometriequelle genutzt;
-   der Knopf verwendet seinen ursprünglichen Rahmenbericht. Ein neues fine-2-Ergebnis bleibt
+   Wiederöffnen benötigt. Ein alter fine-1/fine-2-Bericht wird bei erneuter Prüfung nicht als Geometriequelle genutzt;
+   der Knopf verwendet seinen ursprünglichen Rahmenbericht. Ein neues fine-3-Ergebnis bleibt
    gegen wiederholtes Nachführen gesperrt. Alle bisherigen Berichte erhalten.
 
 Die ursprüngliche OpenCV-Liniennachführung verlangt standardmäßig mindestens zwei geänderte
@@ -495,7 +507,7 @@ ursprünglichen Suchlauf. Eine geringere Warnzahl ist keine Fachfreigabe. Größ
 sichtbare Module ohne Vorschlag sind separat zu prüfen; dieser Schritt füllt kein Raster.
 
 
-## Prüfstufen der Feinjustierung · fine-2
+## Prüfstufen der Feinjustierung · fine-2/fine-3
 
 `fine_gate_counts` zählt für jeden Eingabeumriss genau einen Endpunkt der Prüfung.
 `no_ridge_fit`: nicht genügend beidseitig gestützte Rahmenmitten; `already_centered`:
@@ -515,3 +527,18 @@ Vier-Rahmen-/DSM-/NoData-/Außenprofil-/Überlappungsprüfungen bleiben erforder
 dünne/geglättete Rahmenfälle verbessern die Umrissüberdeckung von0,9756 auf0,9977–0,9996;
 dies ist eine synthetische Gegenprobe und keine Feldquote. Starke Unschärfe, fehlende Rahmen,
 größere Versätze und fehlende Module bleiben gesonderte Aufgaben.
+
+
+Bei fine-3 läuft zunächst dieselbe örtliche Rahmenmittenprüfung direkt am ursprünglichen Umriss.
+Eine Bewegung unter0,25Pixel lässt den Umriss unverändert. Ohne zulässigen direkten Fit folgt der
+bisherige Linienstart mit identischen Prüfungen gegen den ursprünglichen Umriss. Ein bereits
+nachgeführter fine-2-Bericht wird zum Auffinden der ursprünglichen Rahmenprüfung benutzt; seine
+98Bewegungen werden nicht als neue Ausgangsgeometrie aufaddiert. Der eigene neue Bericht trägt
+Profilfine-3, Vorgänger und Quellen bleiben erhalten. Fine-1/2 sind weiter lesbar; alte Apps sperren fine-3.
+
+Die Prüfstufenzähler nennen pro Vorschlag einen endgültigen Ausgang, keine Summe beider Versuche.
+`already_centered` bezeichnet weiterhin nur eine vorgeschlagene Bewegung unter0,25Pixel und bestätigt
+keine physische Modulgrenze. Große Restversätze, vollständig überstrahlte/fehlende Rahmen und Module
+ohne Vorschlag werden durch diese Feinjustierung nicht ergänzt. Nach dem nächsten lokalen Versuch
+Profilfine-3, `frame_fine_alignment`, `fine_gate_counts` und einen kurzen Sichtbefund vergleichen.
+Für diesen Vergleich gespeicherte Referenzen und Modulprüfungen zunächst unverändert lassen.

@@ -404,7 +404,8 @@ def read_result(comparison, path):
 def shareable_counts(record):
     """Fixed counters only: omit paths, coordinates, heights, dimensions and IDs."""
     result = dict(check='solarcheck-dsm-reference-counts-1',
-        profile=(('rgb-example-dsm-native-frame-fine-2' if record.get('profile')=='rgb-example-dsm-native-frame-fine-2'
+        profile=(('rgb-example-dsm-native-frame-fine-3' if record.get('profile')=='rgb-example-dsm-native-frame-fine-3'
+                  else 'rgb-example-dsm-native-frame-fine-2' if record.get('profile')=='rgb-example-dsm-native-frame-fine-2'
                   else 'rgb-example-dsm-native-frame-fine-1') if record.get('check')=='solarcheck-dsm-frame-fine-alignment-1'
                  else 'rgb-example-dsm-native-frame-alignment-1' if record.get('check')=='solarcheck-dsm-frame-alignment-1'
                  else MULTI_PROFILE if record.get('check')==CHECK_MULTI else PROFILE),

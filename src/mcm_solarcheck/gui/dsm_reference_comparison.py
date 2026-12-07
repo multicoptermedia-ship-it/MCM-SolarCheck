@@ -269,7 +269,7 @@ class DSMReferenceDialog(QDialog):
 
     def _refinement_state(self):
         fine = self.report is not None and self.report['check'] in ('solarcheck-dsm-frame-alignment-1','solarcheck-dsm-frame-fine-alignment-1')
-        legacy = self.report is not None and self.report.get('profile')=='rgb-example-dsm-native-frame-fine-1'
+        legacy = self.report is not None and self.report.get('profile') in ('rgb-example-dsm-native-frame-fine-1','rgb-example-dsm-native-frame-fine-2')
         self.refine_button.setText('Umrisse örtlich feinjustieren' if fine else 'Gespeicherte Vorschläge an Rahmen prüfen')
         self.refine_button.setToolTip('Erneute Prüfung aus dem ursprünglichen Rahmenbericht; das angezeigte Ergebnis bleibt erhalten.' if legacy else '')
         self.refine_button.setEnabled(self.process is None and self.report is not None
@@ -319,7 +319,7 @@ class DSMReferenceDialog(QDialog):
         if not self.dsm.text() or self.units.currentData() != 'm':
             self.status.setText('Vorhandenes DSM auswählen und dessen Höheneinheit bewusst als Meter angeben.')
             return
-        legacy = refine_report and self.report is not None and self.report.get('profile')=='rgb-example-dsm-native-frame-fine-1'
+        legacy = refine_report and self.report is not None and self.report.get('profile') in ('rgb-example-dsm-native-frame-fine-1','rgb-example-dsm-native-frame-fine-2')
         if refine_report and (self.report is None or self.loaded_path is None
                 or (self.report['check']=='solarcheck-dsm-frame-fine-alignment-1' and not legacy)
                 or self.dsm.text()!=self.report['dsm_path']):

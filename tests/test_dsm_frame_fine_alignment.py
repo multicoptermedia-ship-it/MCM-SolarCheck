@@ -248,3 +248,80 @@ def test_gui_reruns_legacy_zero_result_from_its_original_frame_parent(saved_refe
     assert shared['profile']==fine.PROFILE and sum(shared['fine_gate_counts'].values())==len(record['proposals'])
     assert 'parent_file' not in json.dumps(shared) and str(value.rgb_path) not in json.dumps(shared)
     dialog.close()
+
+
+@pytest.mark.parametrize('distance,error',[(8,1),(9,2)])
+def test_original_outline_fit_avoids_a_brighter_neighbour_before_line_search(distance,error,monkeypatch):
+    rgb,z,valid,ps=generated_scene();truth=np.asarray(ps[5],float)
+    cv2.line(rgb,(200,91),(200,129),(130,)*3,3)
+    cv2.line(rgb,(200+distance,85),(200+distance,135),(255,)*3,1)
+    context=prepare_reference(rgb,z,valid,TRANSFORM,ps[0]);old=truth+[[0,0],[error,0],[error,0],[0,0]]
+    from mcm_solarcheck.vision.detection import ModuleDetection
+    broad,_=fine.refine_frames(rgb,(ModuleDetection(tuple(map(tuple,old)),.8),),valid_pixels=valid,minimum_supported_edges=1)
+    old_fit=fine._rail_centres(cv2.cvtColor(rgb,cv2.COLOR_RGB2GRAY),valid,broad[0].polygon_px)
+    assert old_fit is not None and not fine.bounded_change(old,old_fit)
+    monkeypatch.setattr(fine,'refine_frames',lambda *a,**kw:pytest.fail('A fully validated original-local fit needs no broader line search'))
+    before=[a.copy() for a in (rgb,z,valid)];gates=dict.fromkeys(fine.GATES,0)
+    q=fine.fine_candidate(rgb,z,valid,TRANSFORM,old,context,.8,lambda:False,gates=gates)
+    assert convex_polygon_iou(q,truth)>.999 and convex_polygon_iou(q,truth)>convex_polygon_iou(old,truth)
+    assert fine.bounded_change(old,q) and gates['candidate_proposed']==1 and sum(gates.values())==1
+    assert all(np.array_equal(a,b) for a,b in zip(before,(rgb,z,valid)))
+
+
+def test_centered_outline_is_not_sent_towards_a_brighter_neighbour(monkeypatch):
+    rgb,z,valid,ps=generated_scene();truth=ps[5]
+    cv2.line(rgb,(200,91),(200,129),(130,)*3,3);cv2.line(rgb,(208,85),(208,135),(255,)*3,1)
+    context=prepare_reference(rgb,z,valid,TRANSFORM,ps[0]);gates=dict.fromkeys(fine.GATES,0)
+    monkeypatch.setattr(fine,'refine_frames',lambda *a,**kw:pytest.fail('Keep the original centered outline'))
+    assert fine.fine_candidate(rgb,z,valid,TRANSFORM,truth,context,.8,lambda:False,gates=gates)==truth
+    assert gates['already_centered']==1 and sum(gates.values())==1
+
+
+@pytest.mark.parametrize('cancel',[False,True])
+def test_original_fit_failure_keeps_line_fallback_and_cancellation(monkeypatch,cancel):
+    rgb,z,valid,ps=generated_scene();truth=np.asarray(ps[5],float);old=truth+[[0,0],[3,0],[3,0],[0,0]]
+    context=prepare_reference(rgb,z,valid,TRANSFORM,ps[0]);original=fine._rail_centres;calls=[]
+    def fit(*args):
+        calls.append(True)
+        return None if len(calls)==1 else original(*args)
+    monkeypatch.setattr(fine,'_rail_centres',fit);gates=dict.fromkeys(fine.GATES,0)
+    if cancel:
+        with pytest.raises(KeyboardInterrupt):fine.fine_candidate(rgb,z,valid,TRANSFORM,old,context,.8,lambda:bool(calls),gates=gates)
+        assert sum(gates.values())==0
+    else:
+        q=fine.fine_candidate(rgb,z,valid,TRANSFORM,old,context,.8,lambda:False,gates=gates)
+        assert convex_polygon_iou(q,truth)>.99 and gates['candidate_proposed']==1 and sum(gates.values())==1
+
+
+def previous_moved_result(saved):
+    source,value,_,_,_=saved;_,parent,_,_=fine_parent(saved)
+    path,record=fine.fine_saved_report(source,parent,run_token='c'*32)
+    assert record['frame_fine_alignment']['moved']>=1
+    record['profile']=fine.PREVIOUS_PROFILE;record['report_sha256']=base._seal(record)
+    path.write_text(json.dumps(record),encoding='utf-8');assert base.read_result(value,path)==record
+    return parent,path,record
+
+
+def test_previous_nonzero_fine_result_remains_readable_without_new_analysis(saved_reference,monkeypatch):
+    _,value,_,_,_=saved_reference;_,path,record=previous_moved_result(saved_reference)
+    monkeypatch.setattr(base,'_read_inputs',lambda *a,**kw:pytest.fail('No decoder on old reopen'))
+    assert base.read_result(value,path)==record
+    shared=base.shareable_counts(record)
+    assert shared['profile']==fine.PREVIOUS_PROFILE and shared['fine_gate_counts']==record['fine_gate_counts']
+
+
+def test_gui_reruns_previous_nonzero_fine_result_from_original_frame_geometry(saved_reference,qapp):
+    from mcm_solarcheck.gui.dsm_reference_comparison import DSMReferenceDialog
+    _,value,_,key,identity=saved_reference;parent,path,record=previous_moved_result(saved_reference);before=path.read_bytes()
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show();dialog._load(path)
+    assert dialog.refine_button.isEnabled() and 'ursprünglichen Rahmenbericht' in dialog.refine_button.toolTip()
+    dialog.refine_button.click();deadline=time.monotonic()+40
+    while dialog.process is not None and time.monotonic()<deadline:QTest.qWait(20);qapp.processEvents()
+    assert dialog.process is None and dialog.report['profile']==fine.PROFILE,dialog.status.text()
+    assert dialog.report['parent_file']==parent.name and dialog.report['parent_file']!=path.name
+    assert dialog.report['proposals']==record['proposals'] and path.read_bytes()==before
+    assert not dialog.refine_button.isEnabled()
+    dialog.copy.click();shared=json.loads(qapp.clipboard().text())
+    assert shared['profile']==fine.PROFILE and sum(shared['fine_gate_counts'].values())==len(record['proposals'])
+    dialog._load(dialog.loaded_path);assert dialog.report['profile']==fine.PROFILE
+    dialog.close()

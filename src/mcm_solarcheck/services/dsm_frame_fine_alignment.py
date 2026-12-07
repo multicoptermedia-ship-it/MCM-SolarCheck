@@ -23,7 +23,8 @@ from ..vision.polygon_geometry import convex_polygon_iou
 
 CHECK='solarcheck-dsm-frame-fine-alignment-1'
 LEGACY_PROFILE='rgb-example-dsm-native-frame-fine-1'
-PROFILE='rgb-example-dsm-native-frame-fine-2'
+PREVIOUS_PROFILE='rgb-example-dsm-native-frame-fine-2'
+PROFILE='rgb-example-dsm-native-frame-fine-3'
 COUNTERS=('input_proposals','moved','unchanged','overlap_blocked','ambiguous_outlines','resolved_warnings')
 GATES=('no_ridge_fit','already_centered','outside_limits','unsupported_frame','dsm_size',
        'outer_profile','uncentered_frame','invalid_local_geometry','outside_report_window','candidate_proposed')
@@ -90,33 +91,37 @@ def bounded_change(old,new):
 
 def fine_candidate(rgb,heights,valid,transform,polygon,context,confidence,should_cancel,*,gates=None):
     old=ModuleDetection(tuple(map(tuple,polygon)),confidence)
-    def finish(reason,polygon=old.polygon_px):
-        if gates is not None:gates[reason]+=1
-        return polygon
-    candidates,_=refine_frames(rgb,(old,),valid_pixels=valid,should_cancel=should_cancel,minimum_supported_edges=1)
     gray=cv2.cvtColor(rgb,cv2.COLOR_RGB2GRAY)
-    q=_rail_centres(gray,valid,candidates[0].polygon_px)
-    if should_cancel():raise KeyboardInterrupt
-    if q is None:return finish('no_ridge_fit')
-    if np.max(np.linalg.norm(np.asarray(q)-old.polygon_px,axis=1))<.25:return finish('already_centered')
-    if not bounded_change(old.polygon_px,q):return finish('outside_limits')
-    try:
-        p=_quad(q,rgb.shape[:2])
-        if not _supported(q,valid) or not _rails(gray,p):return finish('unsupported_frame')
-        size,_=surface_size(p,heights,valid,transform)
-        if max(abs(a/b-1) for a,b in zip(size,context.size))>.15:return finish('dsm_size')
-        strong,internal=alignment.boundary_evidence(gray,p,context,valid)
-        if not strong or internal:return finish('outer_profile')
-        # All four candidate lines must sit on a ridge themselves, rather
-        # than pass only because another rail exists within the ±6px gate.
-        for a,b in zip(p,np.roll(p,-1,axis=0)):
-            sample=_boundary_profile(gray,a,b,p.mean(0),valid)
-            if sample is None:return finish('unsupported_frame')
-            center=sample[17:20].mean()
-            if min(center-sample[12:15].mean(),center-sample[22:25].mean())<=10:return finish('uncentered_frame')
-        return finish('candidate_proposed',q)
-    except ValueError:
-        return finish('invalid_local_geometry')
+    def checked(seed):
+        q=_rail_centres(gray,valid,seed)
+        if should_cancel():raise KeyboardInterrupt
+        if q is None:return 'no_ridge_fit',old.polygon_px
+        if np.max(np.linalg.norm(np.asarray(q)-old.polygon_px,axis=1))<.25:return 'already_centered',old.polygon_px
+        if not bounded_change(old.polygon_px,q):return 'outside_limits',old.polygon_px
+        try:
+            p=_quad(q,rgb.shape[:2])
+            if not _supported(q,valid) or not _rails(gray,p):return 'unsupported_frame',old.polygon_px
+            size,_=surface_size(p,heights,valid,transform)
+            if max(abs(a/b-1) for a,b in zip(size,context.size))>.15:return 'dsm_size',old.polygon_px
+            strong,internal=alignment.boundary_evidence(gray,p,context,valid)
+            if not strong or internal:return 'outer_profile',old.polygon_px
+            # All four lines must sit on ridges, not merely near another rail.
+            for a,b in zip(p,np.roll(p,-1,axis=0)):
+                sample=_boundary_profile(gray,a,b,p.mean(0),valid)
+                if sample is None:return 'unsupported_frame',old.polygon_px
+                center=sample[17:20].mean()
+                if min(center-sample[12:15].mean(),center-sample[22:25].mean())<=10:return 'uncentered_frame',old.polygon_px
+            return 'candidate_proposed',q
+        except ValueError:
+            return 'invalid_local_geometry',old.polygon_px
+    # A wider line search can jump to a brighter neighbour before fine fitting.
+    # Prefer the original outline; both starts use the same original-relative gates.
+    reason,q=checked(old.polygon_px)
+    if reason not in ('candidate_proposed','already_centered'):
+        candidates,_=refine_frames(rgb,(old,),valid_pixels=valid,should_cancel=should_cancel,minimum_supported_edges=1)
+        reason,q=checked(candidates[0].polygon_px)
+    if gates is not None:gates[reason]+=1
+    return q
 
 
 def _conflicts(polygon,original,index,polygons):
@@ -197,7 +202,7 @@ def fine_saved_report(source,report_path,*,run_token,should_cancel=lambda:False,
 
 
 def read_result(comparison,path,record):
-    if (record.get('profile') not in (PROFILE,LEGACY_PROFILE) or record.get('report_sha256')!=base._seal(record)
+    if (record.get('profile') not in (PROFILE,PREVIOUS_PROFILE,LEGACY_PROFILE) or record.get('report_sha256')!=base._seal(record)
             or not re.fullmatch('[a-f0-9]{32}',str(record.get('run_id')))
             or not re.fullmatch('dsm-reference-[a-f0-9]{32}\\.LOCAL\\.json',str(record.get('parent_file')))):
         raise ValueError('Ungueltige Feinjustierung.')
@@ -207,7 +212,7 @@ def read_result(comparison,path,record):
     if not isinstance(raw,dict) or raw.get('check')!=alignment.CHECK:raise ValueError('Nur eine Feinjustierung nach Rahmenpruefung.')
     parent=base.read_result(comparison,parent_path)
     dynamic={'check','profile','run_id','report_sha256','parent_file','parent_report_sha256','proposals','counts','diagnostics','source_sha256','runtime'}
-    extra={'frame_fine_alignment','fine_gate_counts'} if record['profile']==PROFILE else {'frame_fine_alignment'}
+    extra={'frame_fine_alignment'} if record['profile']==LEGACY_PROFILE else {'frame_fine_alignment','fine_gate_counts'}
     if (record.get('parent_report_sha256')!=parent['report_sha256'] or set(record)!=set(parent)|extra
             or any(record[k]!=v for k,v in parent.items() if k not in dynamic)):raise ValueError('Ausgangszuordnung veraendert.')
     if (not isinstance(record['runtime'],dict) or set(record['runtime'])!={'numpy','opencv','rasterio'}
@@ -220,7 +225,7 @@ def read_result(comparison,path,record):
     if (not isinstance(c,dict) or set(c)!=set(COUNTERS) or any(type(v) is not int or not 0<=v<=2000 for v in c.values())
             or not isinstance(proposals,list) or len(proposals)!=len(parent['proposals']) or c['input_proposals']!=len(proposals)
             or c['moved']+c['unchanged']!=len(proposals) or c['overlap_blocked']>c['unchanged']):raise ValueError('Ungueltige Feinzaehler.')
-    if record['profile']==PROFILE:
+    if record['profile']!=LEGACY_PROFILE:
         gates=record['fine_gate_counts']
         if (not isinstance(gates,dict) or set(gates)!=set(GATES) or any(type(v) is not int or not 0<=v<=2000 for v in gates.values())
                 or sum(gates.values())!=len(proposals) or gates['candidate_proposed']!=c['moved']+c['overlap_blocked']):raise ValueError('Ungueltige Pruefstufenzaehler.')
