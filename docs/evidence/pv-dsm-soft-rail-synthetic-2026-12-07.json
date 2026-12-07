@@ -1,0 +1,73 @@
+{
+  "check": "solarcheck-dsm-soft-rail-synthetic-1",
+  "synthetic_only": true,
+  "source_code_sha256": {
+    "src/mcm_solarcheck/services/dsm_frame_fine_alignment.py": "f50464a50e76c419de00af7d3d4b4038562f4cd5073645652993eb364925dfd0",
+    "src/mcm_solarcheck/services/dsm_reference_comparison.py": "53617cfc5d5d5fe4d87a4a32e4a8e1d6c8b5cb4e8c74a91a207c600aa606e41b",
+    "src/mcm_solarcheck/gui/dsm_reference_comparison.py": "07f65017632aa2b53fbb9d869b6190c1dc306e0f0e1aaadd3298de5688f42a00"
+  },
+  "legacy_source_commit": "1ceeba92f63debae1a207d0457ae03d0cde6f3bf",
+  "controlled_cases": [
+    {
+      "frame_width_px": 1,
+      "gaussian_sigma": 0,
+      "initial_iou": 0.975609756097561,
+      "legacy_iou": 0.975609756097561,
+      "updated_iou": 0.9995882391855182,
+      "legacy_moved": false,
+      "updated_moved": true
+    },
+    {
+      "frame_width_px": 1,
+      "gaussian_sigma": 0.5,
+      "initial_iou": 0.975609756097561,
+      "legacy_iou": 0.975609756097561,
+      "updated_iou": 0.9988558522509083,
+      "legacy_moved": false,
+      "updated_moved": true
+    },
+    {
+      "frame_width_px": 3,
+      "gaussian_sigma": 1.0,
+      "initial_iou": 0.975609756097561,
+      "legacy_iou": 0.975609756097561,
+      "updated_iou": 0.9992262572823055,
+      "legacy_moved": false,
+      "updated_moved": true
+    },
+    {
+      "frame_width_px": 3,
+      "gaussian_sigma": 1.4,
+      "initial_iou": 0.975609756097561,
+      "legacy_iou": 0.975609756097561,
+      "updated_iou": 0.9977171637496829,
+      "legacy_moved": false,
+      "updated_moved": true
+    }
+  ],
+  "derived_counts": {
+    "input_proposals": 8,
+    "moved": 2,
+    "unchanged": 6,
+    "overlap_blocked": 0,
+    "ambiguous_outlines": 0,
+    "resolved_warnings": 1
+  },
+  "fine_gate_counts": {
+    "no_ridge_fit": 0,
+    "already_centered": 6,
+    "outside_limits": 0,
+    "unsupported_frame": 0,
+    "dsm_size": 0,
+    "outer_profile": 0,
+    "uncentered_frame": 0,
+    "invalid_local_geometry": 0,
+    "outside_report_window": 0,
+    "candidate_proposed": 2
+  },
+  "source_files_and_parents_unchanged": true,
+  "legacy_rerun_uses_original_frame_parent": true,
+  "accuracy_verified": false,
+  "model_updated": false,
+  "notice": "Generated RGB/DSM only; legacy code from pinned Git commit. Synthetic reproduction is not proof of the cause of all customer rejections."
+}

@@ -172,3 +172,79 @@ def test_gui_fine_worker_clipboard_and_reopen_use_existing_aligned_report(saved_
     assert shared['profile']==fine.PROFILE and shared['frame_fine_alignment']['moved']>=1
     output=dialog.loaded_path;dialog._load(output);assert dialog.report['check']==fine.CHECK
     dialog.close()
+
+
+@pytest.mark.parametrize('width,sigma',[(1,0),(1,.5),(2,1.),(3,1.),(3,1.4)])
+def test_thin_or_soft_frame_regression_uses_the_ridge_flanks_without_retouching(width,sigma):
+    rgb,z,valid,ps=generated_scene(frame_width=width)
+    if sigma:rgb=cv2.GaussianBlur(rgb,(0,0),sigma)
+    context=prepare_reference(rgb,z,valid,TRANSFORM,ps[0]);truth=np.asarray(ps[5],float)
+    old=truth+[[0,0],[2,0],[2,0],[0,0]];before=rgb.copy();gates=dict.fromkeys(fine.GATES,0)
+    q=fine.fine_candidate(rgb,z,valid,TRANSFORM,old,context,.8,lambda:False,gates=gates)
+    assert convex_polygon_iou(q,truth)>.99 and convex_polygon_iou(q,truth)>convex_polygon_iou(old,truth)
+    assert gates['candidate_proposed']==1 and sum(gates.values())==1
+    assert np.array_equal(rgb,before)
+
+
+@pytest.mark.parametrize('kind',['gaussian','plateau','flat','step','edge_peak'])
+def test_ridge_centre_requires_two_real_flanks_and_accepts_a_rounded_peak(kind):
+    offsets=np.arange(-6,6.01,.25)
+    if kind=='gaussian':profile=40+160*np.exp(-((offsets-.6)/1.2)**2)
+    elif kind=='plateau':profile=np.where(abs(offsets-.5)<=2,220,40)
+    elif kind=='flat':profile=np.full(offsets.shape,200)
+    elif kind=='step':profile=np.where(offsets>=0,220,40)
+    else:profile=40+160*np.exp(-((offsets-6)/1.2)**2)
+    result=fine._ridge_centre(profile,offsets)
+    if kind in ('gaussian','plateau'):assert result==pytest.approx(.6 if kind=='gaussian' else .5,abs=.06)
+    else:assert result is None
+
+
+@pytest.mark.parametrize('bad',['missing','negative','balance','private_key'])
+def test_gate_counts_are_bounded_and_bound_to_the_actual_candidate_total(saved_reference,bad):
+    source,value,_,_,_=saved_reference;_,parent,_,_=fine_parent(saved_reference)
+    path,record=fine.fine_saved_report(source,parent,run_token='c'*32)
+    assert sum(record['fine_gate_counts'].values())==len(record['proposals'])
+    if bad=='missing':del record['fine_gate_counts']
+    elif bad=='negative':record['fine_gate_counts']['no_ridge_fit']=-1
+    elif bad=='balance':record['fine_gate_counts']['already_centered']+=1
+    else:record['fine_gate_counts']['PRIVATE_path']=1
+    record['report_sha256']=base._seal(record);path.write_text(json.dumps(record),encoding='utf-8')
+    with pytest.raises(ValueError):base.read_result(value,path)
+
+
+def legacy_zero_result(saved):
+    source,value,_,_,_=saved;_,parent,_,_=fine_parent(saved)
+    path,record=fine.fine_saved_report(source,parent,run_token='c'*32)
+    previous=base.read_result(value,parent)
+    record['profile']=fine.LEGACY_PROFILE;record.pop('fine_gate_counts')
+    record['proposals']=previous['proposals'];record['counts']=previous['counts'];record['diagnostics']=previous['diagnostics']
+    record['frame_fine_alignment']=dict(input_proposals=len(previous['proposals']),moved=0,unchanged=len(previous['proposals']),
+        overlap_blocked=0,ambiguous_outlines=previous['frame_alignment']['ambiguous_outlines'],resolved_warnings=0)
+    record['report_sha256']=base._seal(record);path.write_text(json.dumps(record),encoding='utf-8')
+    assert base.read_result(value,path)==record
+    return parent,path,record
+
+
+def test_legacy_zero_result_reopens_without_pixels_and_keeps_legacy_share_profile(saved_reference,monkeypatch):
+    _,value,_,_,_=saved_reference;_,path,record=legacy_zero_result(saved_reference)
+    monkeypatch.setattr(base,'_read_inputs',lambda *a,**k:pytest.fail('No decoder on old reopen'))
+    assert base.read_result(value,path)==record
+    shared=base.shareable_counts(record)
+    assert shared['profile']==fine.LEGACY_PROFILE and 'fine_gate_counts' not in shared
+
+
+def test_gui_reruns_legacy_zero_result_from_its_original_frame_parent(saved_reference,qapp):
+    from mcm_solarcheck.gui.dsm_reference_comparison import DSMReferenceDialog
+    _,value,_,key,identity=saved_reference;parent,path,record=legacy_zero_result(saved_reference);before=path.read_bytes()
+    dialog=DSMReferenceDialog(value,key,identity);dialog.show();dialog._load(path)
+    assert dialog.refine_button.isEnabled() and 'ursprünglichen Rahmenbericht' in dialog.refine_button.toolTip()
+    dialog.refine_button.click();deadline=time.monotonic()+40
+    while dialog.process is not None and time.monotonic()<deadline:QTest.qWait(20);qapp.processEvents()
+    assert dialog.process is None and dialog.report['profile']==fine.PROFILE,dialog.status.text()
+    assert dialog.report['parent_file']==parent.name and dialog.report['parent_file']!=path.name
+    assert dialog.report['frame_fine_alignment']['moved']>=1 and path.read_bytes()==before
+    assert not dialog.refine_button.isEnabled()
+    dialog.copy.click();shared=json.loads(qapp.clipboard().text())
+    assert shared['profile']==fine.PROFILE and sum(shared['fine_gate_counts'].values())==len(record['proposals'])
+    assert 'parent_file' not in json.dumps(shared) and str(value.rgb_path) not in json.dumps(shared)
+    dialog.close()

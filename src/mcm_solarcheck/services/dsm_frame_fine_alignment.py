@@ -22,8 +22,28 @@ from ..vision.module_tiles import _supported
 from ..vision.polygon_geometry import convex_polygon_iou
 
 CHECK='solarcheck-dsm-frame-fine-alignment-1'
-PROFILE='rgb-example-dsm-native-frame-fine-1'
+LEGACY_PROFILE='rgb-example-dsm-native-frame-fine-1'
+PROFILE='rgb-example-dsm-native-frame-fine-2'
 COUNTERS=('input_proposals','moved','unchanged','overlap_blocked','ambiguous_outlines','resolved_warnings')
+GATES=('no_ridge_fit','already_centered','outside_limits','unsupported_frame','dsm_size',
+       'outer_profile','uncentered_frame','invalid_local_geometry','outside_report_window','candidate_proposed')
+
+
+def _ridge_centre(profile,offsets):
+    """Two-sided half-prominence centre, including interpolated thin/soft rails."""
+    peak=float(profile.max());left_floor=float(profile[:5].mean());right_floor=float(profile[-5:].mean())
+    if min(peak-left_floor,peak-right_floor)<=12:return None
+    tops=np.flatnonzero(profile>=peak-2)
+    index=int(min(tops,key=lambda i:abs(offsets[i])))
+    left_level=(peak+left_floor)/2;right_level=(peak+right_floor)/2
+    left=right=index
+    while left>0 and profile[left]>=left_level:left-=1
+    while right<len(profile)-1 and profile[right]>=right_level:right+=1
+    if profile[left]>=left_level or profile[right]>=right_level:return None
+    a=offsets[left]+(left_level-profile[left])/(profile[left+1]-profile[left])*(offsets[left+1]-offsets[left])
+    b=offsets[right-1]+(profile[right-1]-right_level)/(profile[right-1]-profile[right])*(offsets[right]-offsets[right-1])
+    if b-a<.75:return None
+    return float((a+b)/2)
 
 
 def _rail_centres(gray,valid,polygon):
@@ -42,13 +62,8 @@ def _rail_centres(gray,valid,polygon):
         values=cv2.remap(gray,q[:,:,0].astype(np.float32),q[:,:,1].astype(np.float32),cv2.INTER_LINEAR).astype(float)
         fitted=[]
         for point,profile in zip(points,values.T):
-            peak=profile.max()
-            if min(peak-profile[:5].mean(),peak-profile[-5:].mean())<=12:continue
-            indices=np.flatnonzero(profile>=peak-2)
-            groups=np.split(indices,np.flatnonzero(np.diff(indices)>1)+1)
-            group=min(groups,key=lambda g:abs(offsets[g].mean()))
-            if group[0]==0 or group[-1]==len(offsets)-1 or offsets[group[-1]]-offsets[group[0]]<.75:continue
-            fitted.append(point+offsets[group].mean()*normal)
+            centre=_ridge_centre(profile,offsets)
+            if centre is not None:fitted.append(point+centre*normal)
         if len(fitted)<24:return None
         vx,vy,cx,cy=cv2.fitLine(np.asarray(fitted,np.float32),cv2.DIST_HUBER,0,.01,.01).ravel()
         direction=np.array([vx,vy],float)
@@ -73,30 +88,35 @@ def bounded_change(old,new):
     return .85<=ratio<=1.15 and np.all(np.sum(a*b,axis=1)/(length*other)>=np.cos(np.deg2rad(3)))
 
 
-def fine_candidate(rgb,heights,valid,transform,polygon,context,confidence,should_cancel):
+def fine_candidate(rgb,heights,valid,transform,polygon,context,confidence,should_cancel,*,gates=None):
     old=ModuleDetection(tuple(map(tuple,polygon)),confidence)
+    def finish(reason,polygon=old.polygon_px):
+        if gates is not None:gates[reason]+=1
+        return polygon
     candidates,_=refine_frames(rgb,(old,),valid_pixels=valid,should_cancel=should_cancel,minimum_supported_edges=1)
     gray=cv2.cvtColor(rgb,cv2.COLOR_RGB2GRAY)
     q=_rail_centres(gray,valid,candidates[0].polygon_px)
     if should_cancel():raise KeyboardInterrupt
-    if q is None or np.max(np.linalg.norm(np.asarray(q)-old.polygon_px,axis=1))<.25 or not bounded_change(old.polygon_px,q):return old.polygon_px
+    if q is None:return finish('no_ridge_fit')
+    if np.max(np.linalg.norm(np.asarray(q)-old.polygon_px,axis=1))<.25:return finish('already_centered')
+    if not bounded_change(old.polygon_px,q):return finish('outside_limits')
     try:
         p=_quad(q,rgb.shape[:2])
-        if not _supported(q,valid) or not _rails(gray,p):return old.polygon_px
+        if not _supported(q,valid) or not _rails(gray,p):return finish('unsupported_frame')
         size,_=surface_size(p,heights,valid,transform)
-        if max(abs(a/b-1) for a,b in zip(size,context.size))>.15:return old.polygon_px
+        if max(abs(a/b-1) for a,b in zip(size,context.size))>.15:return finish('dsm_size')
         strong,internal=alignment.boundary_evidence(gray,p,context,valid)
-        if not strong or internal:return old.polygon_px
+        if not strong or internal:return finish('outer_profile')
         # All four candidate lines must sit on a ridge themselves, rather
         # than pass only because another rail exists within the ±6px gate.
         for a,b in zip(p,np.roll(p,-1,axis=0)):
             sample=_boundary_profile(gray,a,b,p.mean(0),valid)
-            if sample is None:return old.polygon_px
+            if sample is None:return finish('unsupported_frame')
             center=sample[17:20].mean()
-            if min(center-sample[12:15].mean(),center-sample[22:25].mean())<=10:return old.polygon_px
-        return q
+            if min(center-sample[12:15].mean(),center-sample[22:25].mean())<=10:return finish('uncentered_frame')
+        return finish('candidate_proposed',q)
     except ValueError:
-        return old.polygon_px
+        return finish('invalid_local_geometry')
 
 
 def _conflicts(polygon,original,index,polygons):
@@ -139,7 +159,7 @@ def fine_saved_report(source,report_path,*,run_token,should_cancel=lambda:False,
         contexts.append(prepare_reference(*inputs,should_cancel=should_cancel));seeds.append(seed)
     with rasterio.open(comparison.rgb_path) as raster:width,height=raster.width,raster.height
     proposals=deepcopy(parent['proposals']);polygons=[p['polygon_px'] for p in proposals]
-    counters=dict.fromkeys(COUNTERS,0);counters['input_proposals']=len(proposals)
+    counters=dict.fromkeys(COUNTERS,0);counters['input_proposals']=len(proposals);gates=dict.fromkeys(GATES,0)
     for index,item in enumerate(proposals):
         if should_cancel():raise KeyboardInterrupt
         old=np.asarray(item['polygon_px'],float);reference=item.get('reference_index',0)
@@ -147,11 +167,12 @@ def fine_saved_report(source,report_path,*,run_token,should_cancel=lambda:False,
         if np.any(hi-lo>2048):raise SearchFailure('RGB_WINDOW')
         window=tuple(map(int,(*lo,*(hi-lo))))
         rgb,z,valid,transform,_=base._read_inputs(comparison.rgb_path,Path(parent['dsm_path']),window,seeds[reference],'m',allow_empty=True)
-        q=(np.asarray(fine_candidate(rgb,z,valid,transform,old-lo,contexts[reference],item['similarity'],should_cancel))+lo).tolist()
+        q=(np.asarray(fine_candidate(rgb,z,valid,transform,old-lo,contexts[reference],item['similarity'],should_cancel,gates=gates))+lo).tolist()
         moved=not np.allclose(q,old,atol=.01,rtol=0)
         if moved:
             try:_quad(np.asarray(q)-parent['window'][:2],(parent['window'][3],parent['window'][2]))
-            except ValueError:moved=False
+            except ValueError:
+                moved=False;gates['candidate_proposed']-=1;gates['outside_report_window']+=1
         if moved:
             blocked,ambiguous=_conflicts(q,old,index,polygons)
             if blocked or any(convex_polygon_iou(q,e['polygon_px'])>.2 for e in examples):
@@ -166,7 +187,7 @@ def fine_saved_report(source,report_path,*,run_token,should_cancel=lambda:False,
     counters.update(ambiguous_outlines=sum(p['boundary_review_required'] for p in proposals),
         resolved_warnings=sum(a['boundary_review_required'] and not b['boundary_review_required'] for a,b in zip(parent['proposals'],proposals)))
     record=deepcopy(parent);record.update(check=CHECK,profile=PROFILE,run_id=run_token,proposals=proposals,
-        parent_file=report_path.name,parent_report_sha256=parent['report_sha256'],frame_fine_alignment=counters)
+        parent_file=report_path.name,parent_report_sha256=parent['report_sha256'],frame_fine_alignment=counters,fine_gate_counts=gates)
     record['counts']=_counts(comparison,parent,proposals)
     record['diagnostics']['boundary_ambiguous_indices']=[i for i,p in enumerate(proposals) if p['boundary_review_required']]
     record['diagnostics']['whole_module_selection']['ambiguous_outlines']=counters['ambiguous_outlines']
@@ -176,7 +197,7 @@ def fine_saved_report(source,report_path,*,run_token,should_cancel=lambda:False,
 
 
 def read_result(comparison,path,record):
-    if (record.get('profile')!=PROFILE or record.get('report_sha256')!=base._seal(record)
+    if (record.get('profile') not in (PROFILE,LEGACY_PROFILE) or record.get('report_sha256')!=base._seal(record)
             or not re.fullmatch('[a-f0-9]{32}',str(record.get('run_id')))
             or not re.fullmatch('dsm-reference-[a-f0-9]{32}\\.LOCAL\\.json',str(record.get('parent_file')))):
         raise ValueError('Ungueltige Feinjustierung.')
@@ -186,7 +207,8 @@ def read_result(comparison,path,record):
     if not isinstance(raw,dict) or raw.get('check')!=alignment.CHECK:raise ValueError('Nur eine Feinjustierung nach Rahmenpruefung.')
     parent=base.read_result(comparison,parent_path)
     dynamic={'check','profile','run_id','report_sha256','parent_file','parent_report_sha256','proposals','counts','diagnostics','source_sha256','runtime'}
-    if (record.get('parent_report_sha256')!=parent['report_sha256'] or set(record)!=set(parent)|{'frame_fine_alignment'}
+    extra={'frame_fine_alignment','fine_gate_counts'} if record['profile']==PROFILE else {'frame_fine_alignment'}
+    if (record.get('parent_report_sha256')!=parent['report_sha256'] or set(record)!=set(parent)|extra
             or any(record[k]!=v for k,v in parent.items() if k not in dynamic)):raise ValueError('Ausgangszuordnung veraendert.')
     if (not isinstance(record['runtime'],dict) or set(record['runtime'])!={'numpy','opencv','rasterio'}
             or any(not isinstance(v,str) or not 1<=len(v)<=64 for v in record['runtime'].values())):raise ValueError('Ungueltige Laufzeitversionen.')
@@ -198,6 +220,10 @@ def read_result(comparison,path,record):
     if (not isinstance(c,dict) or set(c)!=set(COUNTERS) or any(type(v) is not int or not 0<=v<=2000 for v in c.values())
             or not isinstance(proposals,list) or len(proposals)!=len(parent['proposals']) or c['input_proposals']!=len(proposals)
             or c['moved']+c['unchanged']!=len(proposals) or c['overlap_blocked']>c['unchanged']):raise ValueError('Ungueltige Feinzaehler.')
+    if record['profile']==PROFILE:
+        gates=record['fine_gate_counts']
+        if (not isinstance(gates,dict) or set(gates)!=set(GATES) or any(type(v) is not int or not 0<=v<=2000 for v in gates.values())
+                or sum(gates.values())!=len(proposals) or gates['candidate_proposed']!=c['moved']+c['overlap_blocked']):raise ValueError('Ungueltige Pruefstufenzaehler.')
     moved=resolved=0;examples=parent.get('references') or [dict(polygon_px=parent['reference_polygon_px'])]
     polygons=[p['polygon_px'] for p in parent['proposals']]
     for index,(original,p) in enumerate(zip(parent['proposals'],proposals)):

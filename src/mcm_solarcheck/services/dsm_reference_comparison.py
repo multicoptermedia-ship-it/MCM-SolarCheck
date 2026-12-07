@@ -404,7 +404,8 @@ def read_result(comparison, path):
 def shareable_counts(record):
     """Fixed counters only: omit paths, coordinates, heights, dimensions and IDs."""
     result = dict(check='solarcheck-dsm-reference-counts-1',
-        profile=('rgb-example-dsm-native-frame-fine-1' if record.get('check')=='solarcheck-dsm-frame-fine-alignment-1'
+        profile=(('rgb-example-dsm-native-frame-fine-2' if record.get('profile')=='rgb-example-dsm-native-frame-fine-2'
+                  else 'rgb-example-dsm-native-frame-fine-1') if record.get('check')=='solarcheck-dsm-frame-fine-alignment-1'
                  else 'rgb-example-dsm-native-frame-alignment-1' if record.get('check')=='solarcheck-dsm-frame-alignment-1'
                  else MULTI_PROFILE if record.get('check')==CHECK_MULTI else PROFILE),
         counts=record['counts'], image_peaks=record['diagnostics']['image_peaks'],
@@ -431,4 +432,7 @@ def shareable_counts(record):
     if record.get('check')=='solarcheck-dsm-frame-fine-alignment-1':
         from .dsm_frame_fine_alignment import COUNTERS as FINE_COUNTERS
         result['frame_fine_alignment']={k:int(record['frame_fine_alignment'][k]) for k in FINE_COUNTERS}
+        if record.get('fine_gate_counts') is not None:
+            from .dsm_frame_fine_alignment import GATES
+            result['fine_gate_counts']={k:int(record['fine_gate_counts'][k]) for k in GATES}
     return result

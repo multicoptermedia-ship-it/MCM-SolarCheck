@@ -7,7 +7,7 @@ from mcm_solarcheck.vision import dsm_reference_modules as detection
 from mcm_solarcheck.vision.polygon_geometry import convex_polygon_iou
 
 
-def generated_scene(columns=4):
+def generated_scene(columns=4,frame_width=3):
     rgb = np.full((240, columns*100+20, 3), 110, np.uint8)
     polygons = []
     for y in (20, 90, 160):
@@ -17,7 +17,7 @@ def generated_scene(columns=4):
                 cv2.line(rgb, (x+dx, y+1), (x+dx, y+39), (120, 130, 140), 1)
             cv2.line(rgb, (x+1, y+20), (x+79, y+20), (120, 130, 140), 1)
             polygon = ((x, y), (x+80, y), (x+80, y+40), (x, y+40))
-            cv2.polylines(rgb, [np.array(polygon, np.int32)], True, (235, 235, 235), 3)
+            cv2.polylines(rgb, [np.array(polygon, np.int32)], True, (235, 235, 235), frame_width)
             polygons.append(polygon)
     heights = np.full(rgb.shape[:2], 100., np.float32)
     valid = np.ones(heights.shape, bool)

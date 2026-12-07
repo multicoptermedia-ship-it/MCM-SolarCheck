@@ -269,9 +269,11 @@ class DSMReferenceDialog(QDialog):
 
     def _refinement_state(self):
         fine = self.report is not None and self.report['check'] in ('solarcheck-dsm-frame-alignment-1','solarcheck-dsm-frame-fine-alignment-1')
+        legacy = self.report is not None and self.report.get('profile')=='rgb-example-dsm-native-frame-fine-1'
         self.refine_button.setText('Umrisse örtlich feinjustieren' if fine else 'Gespeicherte Vorschläge an Rahmen prüfen')
+        self.refine_button.setToolTip('Erneute Prüfung aus dem ursprünglichen Rahmenbericht; das angezeigte Ergebnis bleibt erhalten.' if legacy else '')
         self.refine_button.setEnabled(self.process is None and self.report is not None
-            and self.report['check']!='solarcheck-dsm-frame-fine-alignment-1'
+            and (self.report['check']!='solarcheck-dsm-frame-fine-alignment-1' or legacy)
             and bool(self.report['diagnostics'].get('whole_module_selection')))
 
     def _locate(self):
@@ -317,12 +319,13 @@ class DSMReferenceDialog(QDialog):
         if not self.dsm.text() or self.units.currentData() != 'm':
             self.status.setText('Vorhandenes DSM auswählen und dessen Höheneinheit bewusst als Meter angeben.')
             return
+        legacy = refine_report and self.report is not None and self.report.get('profile')=='rgb-example-dsm-native-frame-fine-1'
         if refine_report and (self.report is None or self.loaded_path is None
-                or self.report['check']=='solarcheck-dsm-frame-fine-alignment-1'
+                or (self.report['check']=='solarcheck-dsm-frame-fine-alignment-1' and not legacy)
                 or self.dsm.text()!=self.report['dsm_path']):
             self.status.setText('Einen ursprünglichen Suchbericht oder dessen Rahmenprüfung mit passendem DSM laden.')
             return
-        fine = refine_report and self.report['check']=='solarcheck-dsm-frame-alignment-1'
+        fine = refine_report and (self.report['check']=='solarcheck-dsm-frame-alignment-1' or legacy)
         token = uuid4().hex
         self.pending = self.comparison.folder/f'dsm-reference-{token}.LOCAL.json'
         self.cancelled = False
@@ -347,7 +350,8 @@ class DSMReferenceDialog(QDialog):
             '--dsm', self.dsm.text(), '--region', self.key, '--reference', self.reference_id,
             '--height-unit', 'm', '--run-token', token]
         if refine_report:
-            arguments.extend(['--fine-report' if fine else '--refine-report',str(self.loaded_path)])
+            input_path=self.loaded_path.parent/self.report['parent_file'] if legacy else self.loaded_path
+            arguments.extend(['--fine-report' if fine else '--refine-report',str(input_path)])
         elif self.scope.currentData():
             arguments.append('--whole-rgb')
             for key,identity in self.extra_references:

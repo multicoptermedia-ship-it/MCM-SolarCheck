@@ -1,5 +1,17 @@
 # Module mit Beispielumriss und vorhandenem RGB-DSM suchen
 
+**07.12.2026 · Dünne und weich abgebildete Rahmen (PV-DSM-FINE-SOFT-RAIL-01).**
+Der reale Feinlauf blieb bei578Umrissen/0Bewegungen/219unklarenTeilungen. Eine synthetisch
+nachgestellte Schwachstelle war die bisher verlangte flache Rahmenspitze. Die neue Fassung
+bestimmt die Rahmenmitte aus beiden Flanken bei halbem Kontrast; die übrigen Prüfungen bleiben.
+Das erklärt nicht nachweislich alle realen Ablehnungen. Neue feste Prüfstufenzähler machen den
+nächsten Versuch auswertbar. Der alte Feinbericht kann als Einstieg geladen werden; verwendet
+wird automatisch dessen ursprüngliche Rahmenprüfung, ohne kumulative Bewegung.
+213gezielte Tests/16neue Fälle grün, echter Qt-/CLI-/Abbruch-/Speicher-/Wiederöffnungsweg;
+Sichtproben1200×780/900×650 lesbar.
+[Synthetischer Beleg](evidence/pv-dsm-soft-rail-synthetic-2026-12-07.json).
+
+
 **06.12.2026 · Kleine Restabweichungen örtlich feinjustieren (PV-DSM-FRAME-FINE-01).**
 Der Nutzer bestätigt den breiten Zoom und allgemein passende Konturen, mit wenigen kleinen
 Restversätzen. Eine eigene Feinjustierung arbeitet auf der gespeicherten Rahmenprüfung.
@@ -443,17 +455,19 @@ Restversätze sind weiterhin gesondert lokal zu prüfen; der Zoom korrigiert sie
 
 ## Kleine Restabweichungen örtlich feinjustieren
 
-1. Den gespeicherten **578er-Bericht der Rahmenprüfung** öffnen. Suchbereich und nächste
+1. Den gespeicherten **578er-Bericht der Rahmenprüfung oder den alten Feinbericht mit0Bewegungen** öffnen. Suchbereich und nächste
    Referenzauswahl verändern diesen gespeicherten Bericht nicht.
 2. DSM-Höheneinheit **Meter** wählen und **„Umrisse örtlich feinjustieren“** anklicken.
 3. Fortschritt je Vorschlag und vorhandenen Abbruchknopf verwenden. Der Prozess arbeitet auf
    vorhandenen RGB-/DSM-Fenstern, ohne erneute Suche über das Dach oder neues Training.
 4. Nach Abschluss bekannte kleine Restversätze ansehen. Anzahl, Reihenfolge, ursprüngliche
    Vorschlagsnummern und ursprüngliche Bildähnlichkeit bleiben erhalten. Die Kennzahlen tragen
-   das Profil `rgb-example-dsm-native-frame-fine-1` und den neuen Block `frame_fine_alignment`.
+   das Profil `rgb-example-dsm-native-frame-fine-2` und die Blöcke `frame_fine_alignment` und `fine_gate_counts`.
 5. Schließen und den neuen separaten Bericht wieder öffnen. Die ursprüngliche Suche, ihre
    Rahmenprüfung und alle Quellen bleiben lokal erhalten; beide Vorberichte werden zum
-   Wiederöffnen benötigt. Keine weitere Feinjustierung auf dem bereits feinjustierten Ergebnis.
+   Wiederöffnen benötigt. Der alte fine-1-Bericht wird bei erneuter Prüfung nicht als Geometriequelle genutzt;
+   der Knopf verwendet seinen ursprünglichen Rahmenbericht. Ein neues fine-2-Ergebnis bleibt
+   gegen wiederholtes Nachführen gesperrt. Alle bisherigen Berichte erhalten.
 
 Die ursprüngliche OpenCV-Liniennachführung verlangt standardmäßig mindestens zwei geänderte
 Kanten. Nur in diesem eigenen Feinweg darf eine einzelne bildlich gestützte Kante geändert
@@ -471,3 +485,25 @@ Bewegungen, verbleibende unklare Umrisse und aufgelöste Warnungen. Die aktuelle
 stehen ebenfalls unter `whole_module_selection`. Kachel-/Suchzähler gehören weiterhin zum
 ursprünglichen Suchlauf. Eine geringere Warnzahl ist keine Fachfreigabe. Größere Versätze und
 sichtbare Module ohne Vorschlag sind separat zu prüfen; dieser Schritt füllt kein Raster.
+
+
+## Prüfstufen der Feinjustierung · fine-2
+
+`fine_gate_counts` zählt für jeden Eingabeumriss genau einen Endpunkt der Prüfung.
+`no_ridge_fit`: nicht genügend beidseitig gestützte Rahmenmitten; `already_centered`:
+vorgeschlagene Bewegung kleiner0,25Pixel (keine Bestätigung der tatsächlichen Lage);
+`outside_limits`: Bewegungs-/Winkel-/Flächengrenze; `unsupported_frame`: fehlende Pixel- oder
+Rahmenstützung; `dsm_size`: DSM-Maß abweichend; `outer_profile`: äußere Modulgrenzen nicht
+belegt; `uncentered_frame`: vorgeschlagene Linie nicht mittig auf vier Rahmen;
+`invalid_local_geometry`: ungültige lokale Geometrie; `outside_report_window`: außerhalb des
+Berichtsfensters; `candidate_proposed`: vollständiger Bewegungsvorschlag vor Überlappungsprüfung.
+Die Summe entspricht `input_proposals`; `candidate_proposed` entspricht `moved + overlap_blocked`.
+Beim Laden werden diese Beziehungen geprüft. Die Zähler enthalten keine Pfade, Bilder oder
+Koordinaten. Alte fine-1-Berichte bleiben ohne diese neuen Zähler lesbar.
+
+Die neue Rahmenmitte verwendet beidseitige halbe Kontrasthöhe und lineare Interpolation anstelle
+einer breiten flachen Spitze.24von32Abtaststellen, OpenCV-Huber-Linienfit und die bisherigen
+Vier-Rahmen-/DSM-/NoData-/Außenprofil-/Überlappungsprüfungen bleiben erforderlich. Vier kontrollierte
+dünne/geglättete Rahmenfälle verbessern die Umrissüberdeckung von0,9756 auf0,9977–0,9996;
+dies ist eine synthetische Gegenprobe und keine Feldquote. Starke Unschärfe, fehlende Rahmen,
+größere Versätze und fehlende Module bleiben gesonderte Aufgaben.
