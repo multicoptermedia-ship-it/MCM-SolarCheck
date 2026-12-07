@@ -83,11 +83,11 @@ Der Dateidialog startet neben dem bereits ausgewählten RGB-Orthofoto und schlä
 
 ## Lokal ausprobieren
 
-Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`1ceeba92f63debae1a207d0457ae03d0cde6f3bf`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/1ceeba92f63debae1a207d0457ae03d0cde6f3bf) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
+Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`9b24c81e4d054450aa49cc9b85569c5d0b532631`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/9b24c81e4d054450aa49cc9b85569c5d0b532631) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
 
-- ZIP: **3833443Bytes**.
-- SHA256: `d3b989e257ba46fc66b59079d639e39d17d36d3b862af7cb39176bb616eb1071`.
-- Alle1773versionierten Dateien einschließlich730Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
+- ZIP: **3839666Bytes**.
+- SHA256: `1cc973da48bb91b9b5f8fff11984e2e82b45610ae0a694e7e7c550aa3b576cf3`.
+- Alle1774versionierten Dateien einschließlich730Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
 - Feinjustierung/Rahmenprüfung/Auswahl-/Abbruch-/Lade-/Speicherweg:197gezielte synthetische Tests/24neue Feinprüffälle grün; vorher85Zoom-Regressionen grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
 
 Falls die bisher geöffnete Ansicht noch aus einem älteren Quellordner stammt, mit PowerShell die neue entpackte Quelle öffnen:
