@@ -103,11 +103,11 @@ Der Dateidialog startet neben dem bereits ausgewählten RGB-Orthofoto und schlä
 
 ## Lokal ausprobieren
 
-Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`8929c01178afe26907156b16b5d3c1bf31904010`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/8929c01178afe26907156b16b5d3c1bf31904010) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
+Die neue Quellfassung verwenden; vorhandenes F:-Python und die bestehenden Datenordner beibehalten. Keine Paketinstallation nötig. Feste Quellfassung: **`9cf69a765563994a170d68223e1e4ce8c23f8663`**. [Quell-ZIP herunterladen](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/9cf69a765563994a170d68223e1e4ce8c23f8663) und in einen neuen Ordner entpacken; vorhandene Datenordner beibehalten.
 
-- ZIP: **3847780Bytes**.
-- SHA256: `7c29a1a581d44be96f2494b1b7c18f6e599c8727db8cb3e0d09f933dc68052f4`.
-- Alle1775versionierten Dateien einschließlich730Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
+- ZIP: **3852827Bytes**.
+- SHA256: `e784a86ce6574153e86b7793e6141b77212a2b7c56203e43eae774dfcb74e766`.
+- Alle1776versionierten Dateien einschließlich730Runtime-Python-Dateien und11Konfigurations-/Paketlisten bytegleich mit dem remote abgerufenen ZIP geprüft.
 - Zeichenhilfe:104gezielte Regressionen/10neue Fälle und20Editorfälle nach letzter Vorschaukorrektur grün; vorherige DSM-Feinjustierung213gezielte Tests grün. Abschließende Windows-/Linux-CI des exakten finalen HEAD wird in [Draft-PR9](https://github.com/multicoptermedia-ship-it/MCM-SolarCheck/pull/9) belegt. Windows-Runner sind keine Windows10-Feldabnahme. Spätere reine Übergabedokumentation verändert die Runtime dieser festen Quelle nicht.
 
 Falls die bisher geöffnete Ansicht noch aus einem älteren Quellordner stammt, mit PowerShell die neue entpackte Quelle öffnen:
