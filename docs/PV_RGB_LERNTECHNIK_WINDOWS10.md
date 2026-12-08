@@ -12,7 +12,7 @@ Ausgangspunkt sind die bereits bereitgestellten **öffentlichen CVUT-RGB-YOLOv8n
 
 ## Feste Startfassung
 
-Quelle `f9c0b2482134d858efe4e634152a865f690d62bd`, ZIP3942826Bytes, SHA256 `a262693ea8a068836ed415a0c28c651160837e0cc01615028332051eedd50eed`. Alle1793Git-Dateien einschließlich734Runtime-Python-Dateien gegen die veröffentlichte ZIP bytegleich geprüft. Abschließende exakte HEAD-CI separat im Checkpoint; Windows10-Nutzerprobe noch offen.
+Quelle `f9c0b2482134d858efe4e634152a865f690d62bd`, ZIP3942826Bytes, SHA256 `a262693ea8a068836ed415a0c28c651160837e0cc01615028332051eedd50eed`. Alle1793Git-Dateien einschließlich734Runtime-Python-Dateien gegen die veröffentlichte ZIP bytegleich geprüft. Abschließende exakte HEAD-CI in DraftPR9; Windows10-Nutzerprobe noch offen.
 
 Diesen Block einmal in PowerShell ausführen. Er lädt nur den Quellcode, richtet anschließend ausdrücklich die eigene Lernumgebung ein und öffnet den lokalen Trainingsstart. Die beiden Dateiauswahlen sind unten erklärt.
 
@@ -98,4 +98,4 @@ Strg+C beendet den eigenen Versuch; der letzte vollständig veröffentlichte Spe
 
 Die fremde Ultralytics-Referenz steht unter AGPL3, die ursprünglichen Gewichts-/Datenbedingungen sind gesondert behandelt. Dieser lokale Forschungsversuch ist keine Produkt-/Weitergabefreigabe. Kundenbilder bleiben lokal, reservierte öffentliche Testanlage024 bleibt ungelesen. Thermal weiterhin **unvollständig:280von287**, Tags und reguläre Paarimport-Sperre unverändert.
 
-Nachgewiesen:98gezielte Vertrags-/Regressionsfälle grün;9echte CPU-Referenzfälle einschließlich neuer16-Update-Abbruch/Fortsetzung und identischem Endzustand wie beim ununterbrochenen Lauf grün. Getrennte Laufzeiteinrichtung mit unveränderten Quell-Paketmetadaten geprüft. Voller Eltern-/Kind-CLI-Weg mit veröffentlichten RGB-PV-Gewichten und drei **synthetischen** Modulen bestanden; Kandidatengewichte verändert, eingefrorene Parameter erhalten, nach Laden dieselben Vorhersagen. Auf diesem künstlichen Bildsatz blieb die Trefferzahl unverändert; keine Feldverbesserung behaupten. Quellen/Reviews blieben bytegleich. Abschließende exakte HEAD-CI und Quell-ZIP-Pin separat im Checkpoint, reale Windows10-Nutzerprobe noch offen.
+Nachgewiesen:98gezielte Vertrags-/Regressionsfälle grün;9echte CPU-Referenzfälle einschließlich neuer16-Update-Abbruch/Fortsetzung und identischem Endzustand wie beim ununterbrochenen Lauf grün. Getrennte Laufzeiteinrichtung mit unveränderten Quell-Paketmetadaten geprüft. Voller Eltern-/Kind-CLI-Weg mit veröffentlichten RGB-PV-Gewichten und drei **synthetischen** Modulen bestanden; Kandidatengewichte verändert, eingefrorene Parameter erhalten, nach Laden dieselben Vorhersagen. Auf diesem künstlichen Bildsatz blieb die Trefferzahl unverändert; keine Feldverbesserung behaupten. Quellen/Reviews blieben bytegleich. Abschließende exakte HEAD-CI in DraftPR9, Quell-ZIP-Pin im Checkpoint, reale Windows10-Nutzerprobe noch offen.
