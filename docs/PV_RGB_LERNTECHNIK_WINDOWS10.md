@@ -10,6 +10,33 @@ Aus der aktuell gespeicherten begrenzten Lernvorbereitung werden getrennte ganze
 
 Ausgangspunkt sind die bereits bereitgestellten **öffentlichen CVUT-RGB-YOLOv8n-Gewichte**, nicht ein neu initialisiertes Netz oder eine Wiederholung des gescheiterten Vierkanal-U-Net-Laufs. Nur der Vorhersagekopf wird mit16SGD-Updates bearbeitet; Backbone, BatchNorm und DFL bleiben eingefroren. Direkte Gradienten aus ignorierten Ausgaben werden geprüft. Die kleine Sitzung hat höchstens20Minuten Trainingsbudget zuzüglich Datenprüfung, Vorher-/Nachher-Auswertung und Speicherung. Kein automatischer Nacht- oder Wiederholungslauf.
 
+## Feste Startfassung
+
+Quelle `f9c0b2482134d858efe4e634152a865f690d62bd`, ZIP3942826Bytes, SHA256 `a262693ea8a068836ed415a0c28c651160837e0cc01615028332051eedd50eed`. Alle1793Git-Dateien einschließlich734Runtime-Python-Dateien gegen die veröffentlichte ZIP bytegleich geprüft. Abschließende exakte HEAD-CI separat im Checkpoint; Windows10-Nutzerprobe noch offen.
+
+Diesen Block einmal in PowerShell ausführen. Er lädt nur den Quellcode, richtet anschließend ausdrücklich die eigene Lernumgebung ein und öffnet den lokalen Trainingsstart. Die beiden Dateiauswahlen sind unten erklärt.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$rgbCommit = 'f9c0b2482134d858efe4e634152a865f690d62bd'
+$rgbStart = Join-Path 'E:\SolarCheck-RGB-Lernstart' $rgbCommit
+New-Item -ItemType Directory -Force -Path $rgbStart | Out-Null
+$rgbZip = Join-Path $rgbStart 'SolarCheck-source.zip'
+Invoke-WebRequest -UseBasicParsing -Uri "https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/$rgbCommit" -OutFile $rgbZip
+if ((Get-FileHash -Algorithm SHA256 $rgbZip).Hash.ToLowerInvariant() -ne 'a262693ea8a068836ed415a0c28c651160837e0cc01615028332051eedd50eed') { throw 'QuellZIP-Pruefsumme stimmt nicht.' }
+Expand-Archive -LiteralPath $rgbZip -DestinationPath $rgbStart -Force
+$rgbSource = Join-Path $rgbStart "MCM-SolarCheck-$rgbCommit"
+& 'F:\MCM-SolarCheck\.venv\Scripts\python.exe' (Join-Path $rgbSource 'scripts\MCM_SolarCheck_RGB_LERNUMGEBUNG.py') --prepare-local-runtime --prefix 'E:\SolarCheck-RGB-Lernversuch' --reuse-python 'E:\SolarCheck-CVUT-KI-Pilot\env\Scripts\python.exe'
+if ($LASTEXITCODE -ne 0) { throw 'Lernumgebung noch nicht bereit; Diagnoseblock mitteilen.' }
+& 'F:\MCM-SolarCheck\.venv\Scripts\python.exe' (Join-Path $rgbSource 'scripts\MCM_SolarCheck_RGB_LERNEN.py') --train-local --runtime-prefix 'E:\SolarCheck-RGB-Lernversuch'
+```
+
+Später nur denselben Versuch fortsetzen/wiederöffnen, ohne Quell- oder Paketeinrichtung:
+
+```powershell
+& 'F:\MCM-SolarCheck\.venv\Scripts\python.exe' 'E:\SolarCheck-RGB-Lernstart\f9c0b2482134d858efe4e634152a865f690d62bd\MCM-SolarCheck-f9c0b2482134d858efe4e634152a865f690d62bd\scripts\MCM_SolarCheck_RGB_LERNEN.py' --train-local --runtime-prefix 'E:\SolarCheck-RGB-Lernversuch'
+```
+
 ## Einmalige getrennte Einrichtung
 
 Eine fest geprüfte Quellfassung wird mit ihrem Download-/Startblock im Projekt-Checkpoint und in der Übergabe genannt. Die Python-Dateien aus dieser Fassung verwenden, ohne die bestehende Anwendung neu zu installieren.
@@ -34,7 +61,7 @@ Die begrenzte Lernvorbereitung im vorhandenen Fenster zuerst **lokal speichern**
 
 Es erscheinen zwei vorhandene Windows-Dateiauswahlen:
 
-1. Den **bisherigen Thermal-Laufordner** mit gespeichertem RGB-Vergleich und Lernvorbereitung auswählen. Er wird nur als vorhandener Projektverweis genutzt; das Training bekommt ausschließlich RGB-Pixel. Keine Thermal-/DSM-Neuberechnung.
+1. Den **ursprünglichen Thermal-Projektordner mit `job.json`** auswählen, über den der gespeicherte RGB-Vergleich und die Lernvorbereitung geöffnet wurden; nicht den darunterliegenden `thermal-partial-…`-Vorschauordner. Er wird nur als vorhandener Projektverweis genutzt; das Training bekommt ausschließlich RGB-Pixel. Keine Thermal-/DSM-Neuberechnung.
 2. Beim ersten Start das bereits vorhandene **`PV_module_segmentation_dataset.zip`** oder daraus die zugehörige RGB-YOLOv8n-`best.pt` wählen. Nicht die ältere U-Net-Datei oder YOLO-s-Variante auswählen. Aus dem ZIP wird nur das feste RGB-n-Mitglied gelesen, keine enthaltenen Fotos importiert oder ausgeführt. Größe/SHA werden gegen die bereits geprüfte Referenz verglichen; serialisierter fremder Modellcode wird nicht ausgeführt. Diese Auswahl entfällt bei späterer Wiederverwendung des korrekt gespeicherten Ausgangsgewichts.
 
 Der zuletzt gewählte gespeicherte Trainingsausschnitt wird verwendet, sofern er eine aktuelle Trainingsvorbereitung hat. Bei genau einer passenden Vorbereitung wird diese gewählt. Bei mehreren ohne passenden aktiven Ausschnitt endet der Start mit `SELECT_ONE_SAVED_TRAINING_REGION`; dann im vorhandenen PV-Fenster den gewünschten Ausschnitt wählen/lokal speichern oder `--region` mit dem bereits lokal bekannten Schlüssel setzen. Ungeprüfte Vorschläge, veraltete Masken, ein Validierungs-/Testdatenteil oder bekannte Pixel mit NoData werden nicht still trainiert.
