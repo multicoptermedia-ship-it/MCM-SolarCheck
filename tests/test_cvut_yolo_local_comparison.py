@@ -56,6 +56,17 @@ def test_unknown_or_modified_model_description_is_rejected(tmp_path, change):
         yolo.validate_manifest(path)
 
 
+@pytest.mark.parametrize('runtime', [None, [], 'not a runtime record'])
+def test_invalid_runtime_metadata_remains_a_controlled_selection_error(tmp_path, runtime):
+    path, _, _ = manifest(tmp_path)
+    marker = tmp_path/'runtime.LOCAL.json'
+    data = json.loads(marker.read_text())
+    data['runtime'] = runtime
+    marker.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match='SEPARATE_RGB_RUNTIME_REQUIRED'):
+        yolo.evaluation_python(path)
+
+
 def test_native_bgr_tile_projection_and_source_protection(tmp_path, monkeypatch):
     detector = yolo.CVUTYoloModuleDetector.__new__(yolo.CVUTYoloModuleDetector)
     detector.torch = detector.model = None

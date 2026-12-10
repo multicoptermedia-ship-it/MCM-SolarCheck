@@ -34,8 +34,9 @@ def runtime_python(root):
         raise ValueError('SEPARATE_RGB_RUNTIME_REQUIRED')
     data = json.loads(marker.read_text(encoding='utf-8'))
     if (not isinstance(data, dict) or data.get('check') != 'solarcheck-local-rgb-runtime-1'
-            or data.get('status') != 'ready' or data.get('runtime', {}).get('torch') != '2.15.0+cpu'
-            or data.get('runtime', {}).get('ultralytics') != '8.1.29'):
+            or data.get('status') != 'ready' or not isinstance(data.get('runtime'), dict)
+            or data['runtime'].get('torch') != '2.15.0+cpu'
+            or data['runtime'].get('ultralytics') != '8.1.29'):
         raise ValueError('SEPARATE_RGB_RUNTIME_REQUIRED')
     # Keep the leaf venv symlink on Linux; never accept an arbitrary command.
     python = root/('env/Scripts/python.exe' if sys.platform == 'win32' else 'env/bin/python')
