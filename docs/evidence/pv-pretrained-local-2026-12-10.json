@@ -19,12 +19,13 @@
     }
   ],
   "tests": {
-    "targeted_passed": 125,
-    "new_cases": 17,
+    "targeted_passed": 128,
+    "new_cases": 20,
     "actual_published_worker_cases": 2,
     "additional_gui_visual_probe_passed": true,
     "post_clipboard_update_gui_cases_passed": 3,
-    "final_actual_workers_and_handoff_passed": 4
+    "final_actual_workers_and_handoff_passed": 4,
+    "additional_runtime_metadata_cases_passed": 3
   },
   "actual_model_loading": true,
   "actual_synthetic_inference": true,
@@ -43,11 +44,10 @@
   "model_updated": false,
   "production_approved": false,
   "windows10_field_acceptance": false,
-  "head_ci_pending": true,
   "source_files": [
     {
       "path": "src/mcm_solarcheck/vision/cvut_yolo_module_detector.py",
-      "sha256": "e235f53abd17c090e646b4ed0431349524bb869762f3017d13ef8266dced966a"
+      "sha256": "7d6e7b417c88ced785b9f51dfb6412951ed3becf0e7084443faeeed86d676e45"
     },
     {
       "path": "scripts/MCM_SolarCheck_YOLO_MODELLE.py",
@@ -67,7 +67,7 @@
     },
     {
       "path": "tests/test_cvut_yolo_local_comparison.py",
-      "sha256": "75c3935a4aaff68e6229caf5ecf6e9a7148ca51d5aab6beedcdc75b62af7e080"
+      "sha256": "098018e368f87e3a11fefcb5239889da24057b3081e5ac4b1edef1795f782494"
     },
     {
       "path": "tests/test_gui_yolo_model_comparison.py",
@@ -93,5 +93,15 @@
     "src/mcm_solarcheck/vision/module_tiles.py"
   ],
   "historical_correction": "PV-Hawk RGB single-frame path already exists; old local CVUT adapter is U-Net, new adapter connects published YOLO instances.",
-  "next_user_route": "Existing saved ROI -> prepare known public weights in ready RGB runtime -> n then s local comparison -> saved results and aggregate model identity"
+  "next_user_route": "Existing saved ROI -> prepare known public weights in ready RGB runtime -> n then s local comparison -> saved results and aggregate model identity",
+  "head_ci_pending_at_capture": true,
+  "final_ci_reference": "Draft PR #9; exact final documentation HEAD checked separately",
+  "source_zip": {
+    "source_commit": "8f3e9274910cc272cfe8b66c8e64dd884e9c5b4c",
+    "url": "https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/8f3e9274910cc272cfe8b66c8e64dd884e9c5b4c",
+    "bytes": 4091806,
+    "sha256": "7849d3e376dffdcaea5b887c5f006b5c4e8c3675422985d338eb5828afa481ed",
+    "all_tracked_files_matched": 1806,
+    "runtime_python_files": 736
+  }
 }
