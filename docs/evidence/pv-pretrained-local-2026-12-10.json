@@ -1,0 +1,97 @@
+{
+  "check": "solarcheck-pretrained-local-integration-1",
+  "date": "2026-12-10",
+  "profile": "cvut-yolov8-rgb-cpu-comparison-1",
+  "published_variants": [
+    "n",
+    "s"
+  ],
+  "published_weights": [
+    {
+      "variant": "n",
+      "bytes": 6806691,
+      "sha256": "e464ffde55d91727b19c8690706d79b70a3deb2398d7d564bb7a0a2656fea6e6"
+    },
+    {
+      "variant": "s",
+      "bytes": 23896931,
+      "sha256": "549c6d78ba9e44cfd3936062fa74510468ae57bdb91c5fa9116a5662d999674f"
+    }
+  ],
+  "tests": {
+    "targeted_passed": 125,
+    "new_cases": 17,
+    "actual_published_worker_cases": 2,
+    "additional_gui_visual_probe_passed": true,
+    "post_clipboard_update_gui_cases_passed": 3,
+    "final_actual_workers_and_handoff_passed": 4
+  },
+  "actual_model_loading": true,
+  "actual_synthetic_inference": true,
+  "synthetic_geotiff_save_reopen_verified": true,
+  "old_result_and_sources_preserved": true,
+  "ui_visual": {
+    "width": 1200,
+    "height": 820,
+    "synthetic_only": true,
+    "sha256": "c38e8afecfba8cf979de06a0062d5368c8532f55cf5cddda5c3e0b6bcb12d936"
+  },
+  "inference_only": true,
+  "new_package_installation": false,
+  "training_started": false,
+  "customer_images_read": false,
+  "model_updated": false,
+  "production_approved": false,
+  "windows10_field_acceptance": false,
+  "head_ci_pending": true,
+  "source_files": [
+    {
+      "path": "src/mcm_solarcheck/vision/cvut_yolo_module_detector.py",
+      "sha256": "e235f53abd17c090e646b4ed0431349524bb869762f3017d13ef8266dced966a"
+    },
+    {
+      "path": "scripts/MCM_SolarCheck_YOLO_MODELLE.py",
+      "sha256": "d2565b9189c83453d7bf700584168626d1abec4106c40138c0d5c81f60de4992"
+    },
+    {
+      "path": "src/mcm_solarcheck/services/thermal_partial_model_comparison.py",
+      "sha256": "5ea29785c85bb07c930ba116110cb8ac9208a39dbbecabf7c372d6fc00617a9c"
+    },
+    {
+      "path": "src/mcm_solarcheck/gui/thermal_partial_pv.py",
+      "sha256": "eb426e284f2532ddcb4740c25b221128214910abfd83e3c09b8f8b36dd1f47a2"
+    },
+    {
+      "path": "src/mcm_solarcheck/gui/thermal_partial_model_comparison.py",
+      "sha256": "8868470774fd843732c8ae787cf39f670494d27f13e57d396453bb7aa863935a"
+    },
+    {
+      "path": "tests/test_cvut_yolo_local_comparison.py",
+      "sha256": "75c3935a4aaff68e6229caf5ecf6e9a7148ca51d5aab6beedcdc75b62af7e080"
+    },
+    {
+      "path": "tests/test_gui_yolo_model_comparison.py",
+      "sha256": "5eb6d48d3efc49e9538d8f2cc99105e9fbaf8c93f5af2d2b5940eba6ebba349f"
+    },
+    {
+      "path": "tests/test_yolo_pretrained_comparison_smoke.py",
+      "sha256": "6b0c12f1de609564a3708a9f188c0858667c67e5e19131375bfc98ce99bac78d"
+    }
+  ],
+  "protected_sources_unchanged": [
+    "src/mcm_solarcheck/services/pvis_instance_training.py",
+    "src/mcm_solarcheck/services/pvis_public_training_data.py",
+    "src/mcm_solarcheck/vision/cvut_module_detector.py",
+    "scripts/MCM_SolarCheck_PVIS_TRAINING.py",
+    "src/mcm_solarcheck/services/pvis_image_adapter.py",
+    "scripts/MCM_SolarCheck_PVIS_REFERENZ.py",
+    "src/mcm_solarcheck/services/pvis_public_context.py",
+    "src/mcm_solarcheck/vision/pv_hawk_module_detector.py",
+    "src/mcm_solarcheck/vision/cvut_yolo_research.py",
+    "src/mcm_solarcheck/vision/cvut_yolo_validation.py",
+    "src/mcm_solarcheck/vision/cvut_yolo_outlines.py",
+    "src/mcm_solarcheck/vision/module_tiles.py"
+  ],
+  "historical_correction": "PV-Hawk RGB single-frame path already exists; old local CVUT adapter is U-Net, new adapter connects published YOLO instances.",
+  "next_user_route": "Existing saved ROI -> prepare known public weights in ready RGB runtime -> n then s local comparison -> saved results and aggregate model identity"
+}

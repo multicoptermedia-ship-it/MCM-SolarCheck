@@ -33,6 +33,10 @@ class ModelComparisonDialog(OrthophotoPVReviewDialog):
                 f"nach Geometrie/Dubletten: {filtering['after_geometry_and_duplicates']} · "
                 f"nach RGB-Datenprüfung: {filtering['final_outlines']}. "
                 'Diese Zähler erklären den Ablauf, keine vollständige Modulanzahl.')
+        elif record['model'].get('profile') == 'cvut-yolov8-rgb-cpu-comparison-1':
+            text = ('Veröffentlichte RGB-YOLO-Gewichte, kein Training. Native überlappende 1024-Pixel-Fenster, '
+                'Modelleingabe 256 Pixel; Instanzmasken und vorhandene Viereckprüfung. '
+                'Die Teilreferenz bestätigt keine vollständige Modulzahl oder allgemeine Erkennungsqualität.')
         elif record['model'].get('profile') == 'cvut-unet-rgb-cpu-candidate-1':
             text = ('Experimenteller CVUT-Kandidat: Eingabe und Klassenzuordnung sowie Produktions-/Weitergaberechte '
                     'sind noch ungeprüft. Keine vollständige Anlagenbewertung oder automatische Übernahme.')

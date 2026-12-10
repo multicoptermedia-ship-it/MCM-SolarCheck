@@ -18,6 +18,11 @@ EXTRA_FLAGS = ('accuracy_verified', 'automatically_accepted', 'physical_module_i
 
 def state_for_model(description):
     from ..vision.cvut_module_detector import PROFILE
+    from ..vision.cvut_yolo_module_detector import PROFILE as YOLO_PROFILE
+    if description.get('profile') == YOLO_PROFILE:
+        if description.get('variant') not in ('n', 's'):
+            raise ValueError('Ungueltige YOLO-Vergleichsvariante.')
+        return f"pv-yolov8{description['variant']}-model-comparison.LOCAL.json"
     return CVUT_STATE if description.get('profile') == PROFILE else STATE
 
 
@@ -57,10 +62,13 @@ def compare_saved_region(source, manifest_path, key, *, run_token=None):
     profile = json.loads(_local(manifest_path).read_text(encoding='utf-8')).get('profile')
     from ..vision.pv_hawk_module_detector import PROFILE, PVHawkModuleDetector
     from ..vision.cvut_module_detector import PROFILE as CVUT_PROFILE, CVUTModuleDetector
+    from ..vision.cvut_yolo_module_detector import PROFILE as YOLO_PROFILE, CVUTYoloModuleDetector
     if profile == PROFILE:
         model = PVHawkModuleDetector(manifest_path)
     elif profile == CVUT_PROFILE:
         model = CVUTModuleDetector(manifest_path)
+    elif profile == YOLO_PROFILE:
+        model = CVUTYoloModuleDetector(manifest_path)
     else:
         model = OnnxModuleDetector(manifest_path)
     candidate = detect_partial_pv_window(comparison, window=tuple(regions[key]['window']), detector=model)
@@ -171,8 +179,15 @@ def shareable_counts(record):
     # model metadata (which could contain operator notes or local paths).
     input_profile = ({'pvconfigrgb-720-1280-1': 'pvconfigrgb-720-1280-1',
         'upstream-PVConfig-RGB-512-640-mean129.4': 'legacy-ir-defaults-512-640',
-        'cvut-rgb-unit-480x270-candidate-1': 'cvut-rgb-unit-480x270-candidate-1'}
+        'cvut-rgb-unit-480x270-candidate-1': 'cvut-rgb-unit-480x270-candidate-1',
+        'native1024-area256-overlap-half-rgb-unit': 'native1024-area256-overlap-half-rgb-unit'}
         .get(preprocessing, 'not_recorded_or_other_model'))
-    return dict(check='solarcheck-pv-counts-1', input_profile=input_profile,
+    result = dict(check='solarcheck-pv-counts-1', input_profile=input_profile,
         candidate_outlines=record['counts']['candidate_outlines'],
         diagnostics=record.get('diagnostics'), **dict.fromkeys((*FLAGS,*EXTRA_FLAGS),False))
+    if record['model'].get('profile') == 'cvut-yolov8-rgb-cpu-comparison-1':
+        variant = record['model'].get('variant')
+        if variant not in ('n', 's'):
+            raise ValueError('Ungueltige YOLO-Vergleichsvariante.')
+        result.update(model_kind=f'published_yolov8{variant}_rgb', training_started=False, model_updated=False)
+    return result

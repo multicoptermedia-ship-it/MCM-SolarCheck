@@ -551,6 +551,12 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
         self.model_open.clicked.connect(self._open_model_comparison)
         model_buttons.addWidget(self.model_open)
         layout.insertLayout(layout.count()-1, model_buttons)
+        self.yolo_prepare = QPushButton('Vortrainierte YOLO-Modelle bereitstellen (ohne Training)')
+        self.yolo_prepare.setObjectName('partial_pv_yolo_prepare')
+        self.yolo_prepare.setToolTip('Vorbereitete RGB-Umgebung und vorhandenes CVUT-Paket wählen. '
+            'Keine neue Paketinstallation, keine Bilder und kein Training.')
+        self.yolo_prepare.clicked.connect(self._prepare_yolo_models)
+        layout.insertWidget(layout.count()-1, self.yolo_prepare)
         self.dsm_reference = QPushButton('Mit ausgewähltem Referenzmodul und DSM suchen')
         self.dsm_reference.setObjectName('partial_pv_dsm_reference')
         self.dsm_reference.setToolTip('Ganzes Beispielmodul als Umriss passt beurteilen und speichern. '
@@ -728,6 +734,12 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
     def _exceptions_closed(self):
         self._issues_dialog = None
 
+    def _prepare_yolo_models(self):
+        script = Path(__file__).resolve().parents[3] / 'scripts/MCM_SolarCheck_YOLO_MODELLE.py'
+        started, _ = QProcess.startDetached(sys.executable, [str(script)])
+        self._status.setText('YOLO-Vorbereitung geöffnet: RGB-Umgebung und vorhandenes CVUT-Paket wählen.'
+            if started else 'YOLO-Vorbereitung konnte nicht geöffnet werden.')
+
     def _start_model_comparison(self):
         if self._model_process and self._model_process.state() != QProcess.ProcessState.NotRunning:
             self._cancel_model_comparison()
@@ -747,6 +759,7 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
             import json
             from ..vision.pv_hawk_module_detector import PROFILE, evaluation_python
             from ..vision.cvut_module_detector import PROFILE as CVUT_PROFILE, evaluation_python as cvut_python
+            from ..vision.cvut_yolo_module_detector import PROFILE as YOLO_PROFILE, evaluation_python as yolo_python
             from ..services.thermal_partial_comparison import _local
             path = _local(manifest)
             if path.stat().st_size > 32768:
@@ -756,7 +769,8 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
                 raise ValueError('Modellbeschreibung muss ein JSON-Objekt sein.')
             profile = description.get('profile')
             executable = (evaluation_python(manifest) if profile == PROFILE else
-                          cvut_python(manifest) if profile == CVUT_PROFILE else sys.executable)
+                          cvut_python(manifest) if profile == CVUT_PROFILE else
+                          yolo_python(manifest) if profile == YOLO_PROFILE else sys.executable)
             token = uuid4().hex
             self._model_pending = self.comparison.folder / f'pv-model-comparison-{token}.LOCAL.json'
             process = QProcess(self)
@@ -815,7 +829,9 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
             from ..services.thermal_partial_model_comparison import STATE, CVUT_STATE
             from PySide6.QtWidgets import QInputDialog
             paths = [('Bisheriger KI-Vergleich', self.comparison.folder / STATE),
-                     ('CVUT-Kandidat', self.comparison.folder / CVUT_STATE)]
+                     ('CVUT-Kandidat', self.comparison.folder / CVUT_STATE),
+                     ('YOLOv8n – veröffentlichte RGB-Gewichte', self.comparison.folder / 'pv-yolov8n-model-comparison.LOCAL.json'),
+                     ('YOLOv8s – veröffentlichte RGB-Gewichte', self.comparison.folder / 'pv-yolov8s-model-comparison.LOCAL.json')]
             paths = [(label, path) for label, path in paths if path.exists()]
             if report_path is None and not paths:
                 self._status.setText('Noch kein gespeicherter KI-Vergleich. Die Einrichtung allein erstellt keine Anlagen-Ergebnisse. '
