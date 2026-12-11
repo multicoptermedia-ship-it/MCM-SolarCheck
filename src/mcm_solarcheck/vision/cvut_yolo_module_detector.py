@@ -99,6 +99,11 @@ class CVUTYoloModuleDetector:
             notice='Veröffentlichte Gewichte unverändert; Einzelmodulqualität und Weitergaberechte offen.')
 
     def detect_array(self, bgr):
+        return self._detect_array_tiles(bgr, native_tile_size=1024)
+
+    def _detect_array_tiles(self, bgr, *, native_tile_size):
+        if type(native_tile_size) is not int or native_tile_size not in (1024, 2048):
+            raise ValueError('EXPLICIT_YOLO_CONTEXT_REQUIRED')
         if (not isinstance(bgr, np.ndarray) or bgr.dtype != np.uint8 or bgr.ndim != 3
                 or bgr.shape[2] != 3 or not 1 <= min(bgr.shape[:2])
                 or max(bgr.shape[:2]) > 2048):
@@ -119,7 +124,7 @@ class CVUTYoloModuleDetector:
 
         # Existing tile planner/maps: no stretching, source edits or DSM input.
         found, tiles = detect_tiles(np.ascontiguousarray(bgr[:, :, ::-1]), detector,
-            sizes=(1024,), maximum_tiles=9)
+            sizes=(native_tile_size,), maximum_tiles=9 if native_tile_size == 1024 else 1)
         if len(found) > 2000:
             raise ValueError('YOLO_COMPARISON_PROPOSAL_LIMIT')
         checked_bytes(self._weights, self._expected)

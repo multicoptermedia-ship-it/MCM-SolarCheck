@@ -22,7 +22,9 @@ def state_for_model(description):
     if description.get('profile') == YOLO_PROFILE:
         if description.get('variant') not in ('n', 's'):
             raise ValueError('Ungueltige YOLO-Vergleichsvariante.')
-        return f"pv-yolov8{description['variant']}-model-comparison.LOCAL.json"
+        from ..vision.cvut_yolo_context_detector import MODE
+        suffix = '-context' if description.get('comparison_mode') == MODE else ''
+        return f"pv-yolov8{description['variant']}{suffix}-model-comparison.LOCAL.json"
     return CVUT_STATE if description.get('profile') == PROFILE else STATE
 
 
@@ -48,7 +50,9 @@ def _associate(references, proposals):
     return matches
 
 
-def compare_saved_region(source, manifest_path, key, *, run_token=None):
+def compare_saved_region(source, manifest_path, key, *, run_token=None, context_consensus=False):
+    if type(context_consensus) is not bool:
+        raise ValueError('Expliziten Bildkontextvergleich waehlen.')
     if run_token is not None and not re.fullmatch('[0-9a-f]{32}', run_token):
         raise ValueError('Ungueltiger lokaler Vergleichslauf.')
     comparison = open_partial_comparison(source)
@@ -63,12 +67,18 @@ def compare_saved_region(source, manifest_path, key, *, run_token=None):
     from ..vision.pv_hawk_module_detector import PROFILE, PVHawkModuleDetector
     from ..vision.cvut_module_detector import PROFILE as CVUT_PROFILE, CVUTModuleDetector
     from ..vision.cvut_yolo_module_detector import PROFILE as YOLO_PROFILE, CVUTYoloModuleDetector
+    if context_consensus and profile != YOLO_PROFILE:
+        raise ValueError('Bildkontextvergleich benoetigt die vorbereiteten YOLO-n/s-Modelle.')
     if profile == PROFILE:
         model = PVHawkModuleDetector(manifest_path)
     elif profile == CVUT_PROFILE:
         model = CVUTModuleDetector(manifest_path)
     elif profile == YOLO_PROFILE:
-        model = CVUTYoloModuleDetector(manifest_path)
+        if context_consensus:
+            from ..vision.cvut_yolo_context_detector import CVUTYoloContextDetector
+            model = CVUTYoloContextDetector(manifest_path)
+        else:
+            model = CVUTYoloModuleDetector(manifest_path)
     else:
         model = OnnxModuleDetector(manifest_path)
     candidate = detect_partial_pv_window(comparison, window=tuple(regions[key]['window']), detector=model)
@@ -85,7 +95,11 @@ def compare_saved_region(source, manifest_path, key, *, run_token=None):
             matched_reviewed_outlines=len(matches), unmatched_reviewed_outlines=len(references)-len(matches),
             additional_unreviewed_candidates=len(candidate.proposals)-len(matches)),
         **dict.fromkeys((*FLAGS, *EXTRA_FLAGS), False))
-    if hasattr(model, 'last_yolo_diagnostics'):
+    if hasattr(model, 'last_yolo_context_diagnostics'):
+        record['diagnostics'] = dict(check='yolo-context-comparison-counts-1',
+            inference=model.last_yolo_context_diagnostics, filtering=candidate.filter_counts)
+        validate_diagnostics(record)
+    elif hasattr(model, 'last_yolo_diagnostics'):
         record['diagnostics'] = dict(check='yolo-comparison-counts-1', inference=model.last_yolo_diagnostics,
             filtering=candidate.filter_counts)
         validate_diagnostics(record)
@@ -142,6 +156,9 @@ def validate_diagnostics(record):
     """Optional old reports remain readable; new counters must reconcile."""
     data = record.get('diagnostics')
     if data is None:
+        return
+    if isinstance(data, dict) and data.get('check') == 'yolo-context-comparison-counts-1':
+        _validate_context_diagnostics(record, data)
         return
     if isinstance(data, dict) and data.get('check') == 'yolo-comparison-counts-1':
         _validate_yolo_diagnostics(record, data)
@@ -210,6 +227,56 @@ def _validate_yolo_diagnostics(record, data):
         raise ValueError('YOLO-Filterzaehler stimmen nicht ueberein.')
 
 
+def _validate_context_diagnostics(record, data):
+    from ..vision.cvut_yolo_context_detector import MODE, INPUT_PROFILE
+    model = record.get('model', {})
+    stages = data.get('inference')
+    if (set(data) != {'check','inference','filtering'} or not isinstance(model, dict)
+            or model.get('comparison_mode') != MODE or model.get('preprocessing') != INPUT_PROFILE
+            or not isinstance(stages, dict) or set(stages) != {'base','context','partner_context','selection'}):
+        raise ValueError('Ungueltige Bildkontextkennzahlen.')
+    for name in ('base','context','partner_context'):
+        stage = stages[name]
+        if not isinstance(stage, dict):
+            raise ValueError('Ungueltige Bildkontextstufe.')
+        count = stage.get('output_outlines')
+        proxy = dict(model=model, counts=dict(candidate_outlines=count))
+        _validate_yolo_diagnostics(proxy, dict(check='yolo-comparison-counts-1', inference=stage,
+            filtering=dict(input_outlines=count, after_geometry_and_duplicates=count,
+                rejected_rgb_nodata=0, final_outlines=count)))
+        if name != 'base' and stage['tiles_total'] != 1:
+            raise ValueError('Bildkontext muss genau ein groesseres Fenster verwenden.')
+    selection = stages['selection']
+    keys = {'base_proposals','own_context_proposals','partner_context_proposals','paired_context',
+        'context_selected','context_unmatched_or_not_replacing','base_retained','base_replaced',
+        'duplicate_or_geometry_suppressed','output_proposals'}
+    if (not isinstance(selection, dict) or set(selection) != keys|{'empty_base_fallback'}
+            or any(type(selection[k]) is not int or not 0 <= selection[k] <= 2300 for k in keys)
+            or type(selection['empty_base_fallback']) is not bool):
+        raise ValueError('Ungueltige Bildkontextauswahl.')
+    s = selection
+    if (s['base_proposals'] != stages['base']['output_outlines']
+            or s['own_context_proposals'] != stages['context']['output_outlines']
+            or s['partner_context_proposals'] != stages['partner_context']['output_outlines']
+            or not s['context_selected'] <= s['paired_context'] <= min(s['own_context_proposals'],s['partner_context_proposals'])
+            or s['own_context_proposals'] != s['context_selected']+s['context_unmatched_or_not_replacing']
+            or s['base_proposals'] != s['base_retained']+s['base_replaced']
+            or s['base_retained']+s['context_selected'] != s['output_proposals']+s['duplicate_or_geometry_suppressed']
+            or s['empty_base_fallback'] != (s['base_proposals'] == 0)
+            or s['empty_base_fallback'] and s['context_selected'] != s['paired_context']
+            or not s['empty_base_fallback'] and (s['context_selected'] == 0) != (s['base_replaced'] == 0)):
+        raise ValueError('Bildkontextzaehler stimmen nicht ueberein.')
+    final = data['filtering']
+    final_keys = {'input_outlines','after_geometry_and_duplicates','rejected_rgb_nodata','final_outlines'}
+    if (not isinstance(final, dict) or set(final) != final_keys
+            or any(type(final[k]) is not int or not 0 <= final[k] <= 2000 for k in final_keys)
+            or final['input_outlines'] != s['output_proposals']
+            or not final['input_outlines'] >= final['after_geometry_and_duplicates'] >= final['final_outlines']
+            or final['after_geometry_and_duplicates'] != final['rejected_rgb_nodata']+final['final_outlines']
+            or final['final_outlines'] != record['counts']['candidate_outlines']):
+        raise ValueError('Bildkontext-Filterzaehler stimmen nicht ueberein.')
+
+
 def shareable_counts(record):
     """Allowlisted aggregate-only clipboard data, never private report content."""
     validate_diagnostics(record)
@@ -221,7 +288,8 @@ def shareable_counts(record):
     input_profile = ({'pvconfigrgb-720-1280-1': 'pvconfigrgb-720-1280-1',
         'upstream-PVConfig-RGB-512-640-mean129.4': 'legacy-ir-defaults-512-640',
         'cvut-rgb-unit-480x270-candidate-1': 'cvut-rgb-unit-480x270-candidate-1',
-        'native1024-area256-overlap-half-rgb-unit': 'native1024-area256-overlap-half-rgb-unit'}
+        'native1024-area256-overlap-half-rgb-unit': 'native1024-area256-overlap-half-rgb-unit',
+        'native1024-and2048-area256-context-repair-rgb-unit': 'native1024-and2048-area256-context-repair-rgb-unit'}
         .get(preprocessing, 'not_recorded_or_other_model'))
     result = dict(check='solarcheck-pv-counts-1', input_profile=input_profile,
         candidate_outlines=record['counts']['candidate_outlines'],
@@ -231,4 +299,6 @@ def shareable_counts(record):
         if variant not in ('n', 's'):
             raise ValueError('Ungueltige YOLO-Vergleichsvariante.')
         result.update(model_kind=f'published_yolov8{variant}_rgb', training_started=False, model_updated=False)
+        if record['model'].get('comparison_mode') == 'cross-model-context-repair-1':
+            result['model_kind'] += '_context_consensus'
     return result

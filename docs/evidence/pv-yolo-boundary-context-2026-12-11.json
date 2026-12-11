@@ -1,0 +1,669 @@
+{
+  "check": "solarcheck-published-yolo-boundary-context-counterprobe-1",
+  "public_cases": [
+    14,
+    17,
+    18
+  ],
+  "source_sha256": "85270e796868b7a242e3f10bee15c17fcb0ff937106b49d8f22d1f53b0cb43f2",
+  "confidence": 0.25,
+  "nms_iou": 0.7,
+  "reference_labels_used_for_inference": false,
+  "customer_images_read": false,
+  "training_started": false,
+  "model_updated": false,
+  "reserved024_pixels_read": false,
+  "test030_pixels_read": false,
+  "independent_accuracy_test": false,
+  "models": {
+    "n": {
+      "rows": [
+        {
+          "public_case": 14,
+          "jpeg_sha256": "932315b9c5e25c8801fc0d406778a1df88311170037dd0e8ad1c1d71cefeb9de",
+          "metrics": {
+            "1024": {
+              "iou050": {
+                "reference_instances": 152,
+                "predictions": 350,
+                "matched_instances": 81,
+                "additional_predictions": 269,
+                "missed_references": 71,
+                "AP": 0.14895525801257115
+              },
+              "iou075": {
+                "reference_instances": 152,
+                "predictions": 350,
+                "matched_instances": 56,
+                "additional_predictions": 294,
+                "missed_references": 96,
+                "AP": 0.06758279693364161
+              }
+            },
+            "2048": {
+              "iou050": {
+                "reference_instances": 152,
+                "predictions": 157,
+                "matched_instances": 110,
+                "additional_predictions": 47,
+                "missed_references": 42,
+                "AP": 0.5848644418288985
+              },
+              "iou075": {
+                "reference_instances": 152,
+                "predictions": 157,
+                "matched_instances": 91,
+                "additional_predictions": 66,
+                "missed_references": 61,
+                "AP": 0.42753191610860053
+              }
+            },
+            "1024+2048": {
+              "iou050": {
+                "reference_instances": 152,
+                "predictions": 406,
+                "matched_instances": 115,
+                "additional_predictions": 291,
+                "missed_references": 37,
+                "AP": 0.22656010500425472
+              },
+              "iou075": {
+                "reference_instances": 152,
+                "predictions": 406,
+                "matched_instances": 86,
+                "additional_predictions": 320,
+                "missed_references": 66,
+                "AP": 0.12419035724198643
+              }
+            }
+          },
+          "diagnostics": {
+            "1024": {
+              "stage": {
+                "instances": 1763,
+                "accepted": 1042,
+                "boundary": 500,
+                "box_only_boundary": 0,
+                "mask_only_boundary": 281,
+                "both_boundary": 219
+              },
+              "tiles": 70,
+              "kept": 350
+            },
+            "2048": {
+              "stage": {
+                "instances": 556,
+                "accepted": 395,
+                "boundary": 126,
+                "box_only_boundary": 1,
+                "mask_only_boundary": 72,
+                "both_boundary": 53
+              },
+              "tiles": 15,
+              "kept": 157
+            },
+            "1024+2048": {
+              "kept": 406,
+              "global_suppressed": 101
+            }
+          }
+        },
+        {
+          "public_case": 17,
+          "jpeg_sha256": "3c8d7d8d6b7dc94b7e8d61c2c3bc7737a101ad232bc51ddc787c380e74cdfc18",
+          "metrics": {
+            "1024": {
+              "iou050": {
+                "reference_instances": 122,
+                "predictions": 197,
+                "matched_instances": 91,
+                "additional_predictions": 106,
+                "missed_references": 31,
+                "AP": 0.4511368132988215
+              },
+              "iou075": {
+                "reference_instances": 122,
+                "predictions": 197,
+                "matched_instances": 30,
+                "additional_predictions": 167,
+                "missed_references": 92,
+                "AP": 0.055815873264981886
+              }
+            },
+            "2048": {
+              "iou050": {
+                "reference_instances": 122,
+                "predictions": 51,
+                "matched_instances": 33,
+                "additional_predictions": 18,
+                "missed_references": 89,
+                "AP": 0.25295902916887403
+              },
+              "iou075": {
+                "reference_instances": 122,
+                "predictions": 51,
+                "matched_instances": 5,
+                "additional_predictions": 46,
+                "missed_references": 117,
+                "AP": 0.023908381621572296
+              }
+            },
+            "1024+2048": {
+              "iou050": {
+                "reference_instances": 122,
+                "predictions": 215,
+                "matched_instances": 93,
+                "additional_predictions": 122,
+                "missed_references": 29,
+                "AP": 0.46507608033862713
+              },
+              "iou075": {
+                "reference_instances": 122,
+                "predictions": 215,
+                "matched_instances": 31,
+                "additional_predictions": 184,
+                "missed_references": 91,
+                "AP": 0.05905565013796629
+              }
+            }
+          },
+          "diagnostics": {
+            "1024": {
+              "stage": {
+                "instances": 1228,
+                "accepted": 627,
+                "boundary": 486,
+                "box_only_boundary": 1,
+                "mask_only_boundary": 247,
+                "both_boundary": 238
+              },
+              "tiles": 70,
+              "kept": 197
+            },
+            "2048": {
+              "stage": {
+                "instances": 197,
+                "accepted": 83,
+                "boundary": 85,
+                "box_only_boundary": 0,
+                "mask_only_boundary": 34,
+                "both_boundary": 51
+              },
+              "tiles": 15,
+              "kept": 51
+            },
+            "1024+2048": {
+              "kept": 215,
+              "global_suppressed": 33
+            }
+          }
+        },
+        {
+          "public_case": 18,
+          "jpeg_sha256": "b0eb2603b56d9d5c03d8ec12db863482cd0713e03ba81e282a27988002c21f98",
+          "metrics": {
+            "1024": {
+              "iou050": {
+                "reference_instances": 74,
+                "predictions": 22,
+                "matched_instances": 0,
+                "additional_predictions": 22,
+                "missed_references": 74,
+                "AP": 0.0
+              },
+              "iou075": {
+                "reference_instances": 74,
+                "predictions": 22,
+                "matched_instances": 0,
+                "additional_predictions": 22,
+                "missed_references": 74,
+                "AP": 0.0
+              }
+            },
+            "2048": {
+              "iou050": {
+                "reference_instances": 74,
+                "predictions": 5,
+                "matched_instances": 0,
+                "additional_predictions": 5,
+                "missed_references": 74,
+                "AP": 0.0
+              },
+              "iou075": {
+                "reference_instances": 74,
+                "predictions": 5,
+                "matched_instances": 0,
+                "additional_predictions": 5,
+                "missed_references": 74,
+                "AP": 0.0
+              }
+            },
+            "1024+2048": {
+              "iou050": {
+                "reference_instances": 74,
+                "predictions": 25,
+                "matched_instances": 0,
+                "additional_predictions": 25,
+                "missed_references": 74,
+                "AP": 0.0
+              },
+              "iou075": {
+                "reference_instances": 74,
+                "predictions": 25,
+                "matched_instances": 0,
+                "additional_predictions": 25,
+                "missed_references": 74,
+                "AP": 0.0
+              }
+            }
+          },
+          "diagnostics": {
+            "1024": {
+              "stage": {
+                "instances": 273,
+                "accepted": 71,
+                "boundary": 195,
+                "box_only_boundary": 2,
+                "mask_only_boundary": 70,
+                "both_boundary": 123
+              },
+              "tiles": 70,
+              "kept": 22
+            },
+            "2048": {
+              "stage": {
+                "instances": 61,
+                "accepted": 22,
+                "boundary": 37,
+                "box_only_boundary": 0,
+                "mask_only_boundary": 15,
+                "both_boundary": 22
+              },
+              "tiles": 15,
+              "kept": 5
+            },
+            "1024+2048": {
+              "kept": 25,
+              "global_suppressed": 2
+            }
+          }
+        }
+      ],
+      "totals": {
+        "1024": {
+          "iou050": {
+            "reference_instances": 348,
+            "predictions": 569,
+            "matched_instances": 172,
+            "additional_predictions": 397,
+            "missed_references": 176
+          },
+          "iou075": {
+            "reference_instances": 348,
+            "predictions": 569,
+            "matched_instances": 86,
+            "additional_predictions": 483,
+            "missed_references": 262
+          }
+        },
+        "2048": {
+          "iou050": {
+            "reference_instances": 348,
+            "predictions": 213,
+            "matched_instances": 143,
+            "additional_predictions": 70,
+            "missed_references": 205
+          },
+          "iou075": {
+            "reference_instances": 348,
+            "predictions": 213,
+            "matched_instances": 96,
+            "additional_predictions": 117,
+            "missed_references": 252
+          }
+        },
+        "1024+2048": {
+          "iou050": {
+            "reference_instances": 348,
+            "predictions": 646,
+            "matched_instances": 208,
+            "additional_predictions": 438,
+            "missed_references": 140
+          },
+          "iou075": {
+            "reference_instances": 348,
+            "predictions": 646,
+            "matched_instances": 117,
+            "additional_predictions": 529,
+            "missed_references": 231
+          }
+        }
+      }
+    },
+    "s": {
+      "rows": [
+        {
+          "public_case": 14,
+          "jpeg_sha256": "932315b9c5e25c8801fc0d406778a1df88311170037dd0e8ad1c1d71cefeb9de",
+          "metrics": {
+            "1024": {
+              "iou050": {
+                "reference_instances": 152,
+                "predictions": 290,
+                "matched_instances": 33,
+                "additional_predictions": 257,
+                "missed_references": 119,
+                "AP": 0.03162521179587576
+              },
+              "iou075": {
+                "reference_instances": 152,
+                "predictions": 290,
+                "matched_instances": 6,
+                "additional_predictions": 284,
+                "missed_references": 146,
+                "AP": 0.0022754907069654335
+              }
+            },
+            "2048": {
+              "iou050": {
+                "reference_instances": 152,
+                "predictions": 219,
+                "matched_instances": 104,
+                "additional_predictions": 115,
+                "missed_references": 48,
+                "AP": 0.3534803710549409
+              },
+              "iou075": {
+                "reference_instances": 152,
+                "predictions": 219,
+                "matched_instances": 72,
+                "additional_predictions": 147,
+                "missed_references": 80,
+                "AP": 0.1982894572639645
+              }
+            },
+            "1024+2048": {
+              "iou050": {
+                "reference_instances": 152,
+                "predictions": 348,
+                "matched_instances": 86,
+                "additional_predictions": 262,
+                "missed_references": 66,
+                "AP": 0.1419141914191419
+              },
+              "iou075": {
+                "reference_instances": 152,
+                "predictions": 348,
+                "matched_instances": 59,
+                "additional_predictions": 289,
+                "missed_references": 93,
+                "AP": 0.06852275128475326
+              }
+            }
+          },
+          "diagnostics": {
+            "1024": {
+              "stage": {
+                "instances": 1259,
+                "accepted": 938,
+                "boundary": 259,
+                "box_only_boundary": 0,
+                "mask_only_boundary": 175,
+                "both_boundary": 84
+              },
+              "tiles": 70,
+              "kept": 290
+            },
+            "2048": {
+              "stage": {
+                "instances": 682,
+                "accepted": 550,
+                "boundary": 60,
+                "box_only_boundary": 0,
+                "mask_only_boundary": 48,
+                "both_boundary": 12
+              },
+              "tiles": 15,
+              "kept": 219
+            },
+            "1024+2048": {
+              "kept": 348,
+              "global_suppressed": 161
+            }
+          }
+        },
+        {
+          "public_case": 17,
+          "jpeg_sha256": "3c8d7d8d6b7dc94b7e8d61c2c3bc7737a101ad232bc51ddc787c380e74cdfc18",
+          "metrics": {
+            "1024": {
+              "iou050": {
+                "reference_instances": 122,
+                "predictions": 148,
+                "matched_instances": 85,
+                "additional_predictions": 63,
+                "missed_references": 37,
+                "AP": 0.44686823934094827
+              },
+              "iou075": {
+                "reference_instances": 122,
+                "predictions": 148,
+                "matched_instances": 24,
+                "additional_predictions": 124,
+                "missed_references": 98,
+                "AP": 0.03949481562329462
+              }
+            },
+            "2048": {
+              "iou050": {
+                "reference_instances": 122,
+                "predictions": 2,
+                "matched_instances": 0,
+                "additional_predictions": 2,
+                "missed_references": 122,
+                "AP": 0.0
+              },
+              "iou075": {
+                "reference_instances": 122,
+                "predictions": 2,
+                "matched_instances": 0,
+                "additional_predictions": 2,
+                "missed_references": 122,
+                "AP": 0.0
+              }
+            },
+            "1024+2048": {
+              "iou050": {
+                "reference_instances": 122,
+                "predictions": 150,
+                "matched_instances": 85,
+                "additional_predictions": 65,
+                "missed_references": 37,
+                "AP": 0.4467903437320612
+              },
+              "iou075": {
+                "reference_instances": 122,
+                "predictions": 150,
+                "matched_instances": 24,
+                "additional_predictions": 126,
+                "missed_references": 98,
+                "AP": 0.03949481562329462
+              }
+            }
+          },
+          "diagnostics": {
+            "1024": {
+              "stage": {
+                "instances": 659,
+                "accepted": 409,
+                "boundary": 182,
+                "box_only_boundary": 0,
+                "mask_only_boundary": 81,
+                "both_boundary": 101
+              },
+              "tiles": 70,
+              "kept": 148
+            },
+            "2048": {
+              "stage": {
+                "instances": 18,
+                "accepted": 7,
+                "boundary": 11,
+                "box_only_boundary": 0,
+                "mask_only_boundary": 3,
+                "both_boundary": 8
+              },
+              "tiles": 15,
+              "kept": 2
+            },
+            "1024+2048": {
+              "kept": 150,
+              "global_suppressed": 0
+            }
+          }
+        },
+        {
+          "public_case": 18,
+          "jpeg_sha256": "b0eb2603b56d9d5c03d8ec12db863482cd0713e03ba81e282a27988002c21f98",
+          "metrics": {
+            "1024": {
+              "iou050": {
+                "reference_instances": 74,
+                "predictions": 3,
+                "matched_instances": 0,
+                "additional_predictions": 3,
+                "missed_references": 74,
+                "AP": 0.0
+              },
+              "iou075": {
+                "reference_instances": 74,
+                "predictions": 3,
+                "matched_instances": 0,
+                "additional_predictions": 3,
+                "missed_references": 74,
+                "AP": 0.0
+              }
+            },
+            "2048": {
+              "iou050": {
+                "reference_instances": 74,
+                "predictions": 1,
+                "matched_instances": 0,
+                "additional_predictions": 1,
+                "missed_references": 74,
+                "AP": 0.0
+              },
+              "iou075": {
+                "reference_instances": 74,
+                "predictions": 1,
+                "matched_instances": 0,
+                "additional_predictions": 1,
+                "missed_references": 74,
+                "AP": 0.0
+              }
+            },
+            "1024+2048": {
+              "iou050": {
+                "reference_instances": 74,
+                "predictions": 4,
+                "matched_instances": 0,
+                "additional_predictions": 4,
+                "missed_references": 74,
+                "AP": 0.0
+              },
+              "iou075": {
+                "reference_instances": 74,
+                "predictions": 4,
+                "matched_instances": 0,
+                "additional_predictions": 4,
+                "missed_references": 74,
+                "AP": 0.0
+              }
+            }
+          },
+          "diagnostics": {
+            "1024": {
+              "stage": {
+                "instances": 124,
+                "accepted": 36,
+                "boundary": 80,
+                "box_only_boundary": 1,
+                "mask_only_boundary": 36,
+                "both_boundary": 43
+              },
+              "tiles": 70,
+              "kept": 3
+            },
+            "2048": {
+              "stage": {
+                "instances": 25,
+                "accepted": 5,
+                "boundary": 18,
+                "box_only_boundary": 0,
+                "mask_only_boundary": 8,
+                "both_boundary": 10
+              },
+              "tiles": 15,
+              "kept": 1
+            },
+            "1024+2048": {
+              "kept": 4,
+              "global_suppressed": 0
+            }
+          }
+        }
+      ],
+      "totals": {
+        "1024": {
+          "iou050": {
+            "reference_instances": 348,
+            "predictions": 441,
+            "matched_instances": 118,
+            "additional_predictions": 323,
+            "missed_references": 230
+          },
+          "iou075": {
+            "reference_instances": 348,
+            "predictions": 441,
+            "matched_instances": 30,
+            "additional_predictions": 411,
+            "missed_references": 318
+          }
+        },
+        "2048": {
+          "iou050": {
+            "reference_instances": 348,
+            "predictions": 222,
+            "matched_instances": 104,
+            "additional_predictions": 118,
+            "missed_references": 244
+          },
+          "iou075": {
+            "reference_instances": 348,
+            "predictions": 222,
+            "matched_instances": 72,
+            "additional_predictions": 150,
+            "missed_references": 276
+          }
+        },
+        "1024+2048": {
+          "iou050": {
+            "reference_instances": 348,
+            "predictions": 502,
+            "matched_instances": 171,
+            "additional_predictions": 331,
+            "missed_references": 177
+          },
+          "iou075": {
+            "reference_instances": 348,
+            "predictions": 502,
+            "matched_instances": 83,
+            "additional_predictions": 419,
+            "missed_references": 265
+          }
+        }
+      }
+    }
+  },
+  "elapsed_seconds": 60.494
+}

@@ -1,0 +1,329 @@
+{
+  "check": "solarcheck-yolo-context-consensus-trial-1",
+  "protocol": {
+    "check": "solarcheck-yolo-context-consensus-protocol-1",
+    "models": [
+      "n",
+      "s"
+    ],
+    "public_cases": [
+      14,
+      17,
+      18
+    ],
+    "rule": "keep 2048-context proposals only if a one-to-one partner from the other published model has polygon IoU>=0.75; use the chosen base model's unchanged polygon/confidence; replace1024 base proposals whose IoU with a context proposal is>0.2; retain all unconflicted1024 proposals; use existing duplicate filter",
+    "partner_iou": 0.75,
+    "replacement_iou": 0.2,
+    "references_used_for_selection": false,
+    "confidence_changed": false,
+    "independent_evidence_claimed": false,
+    "qualification": "both IoU0.5 and0.75: no per-image match decrease or extra increase versus1024, plus aggregate strict match improvement",
+    "training_started": false,
+    "customer_images_read": false,
+    "reserved024_pixels_read": false,
+    "test030_pixels_read": false
+  },
+  "protocol_sha256": "3db7c3c462a8549d19662265ae43a469c306ffafbc15e3cce293d3e3d5d69c9e",
+  "models": {
+    "n": {
+      "rows": [
+        {
+          "public_case": 14,
+          "context_proposals": 82,
+          "base_proposals": 350,
+          "retained_base": 187,
+          "metrics": {
+            "iou050": {
+              "reference_instances": 152,
+              "predictions": 269,
+              "matched_instances": 93,
+              "additional_predictions": 176,
+              "missed_references": 59,
+              "AP": 0.21231157691054897
+            },
+            "iou075": {
+              "reference_instances": 152,
+              "predictions": 269,
+              "matched_instances": 76,
+              "additional_predictions": 193,
+              "missed_references": 76,
+              "AP": 0.14266259339688617
+            }
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 152,
+              "predictions": 350,
+              "matched_instances": 81,
+              "additional_predictions": 269,
+              "missed_references": 71,
+              "AP": 0.14895525801257115
+            },
+            "iou075": {
+              "reference_instances": 152,
+              "predictions": 350,
+              "matched_instances": 56,
+              "additional_predictions": 294,
+              "missed_references": 96,
+              "AP": 0.06758279693364161
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 17,
+          "context_proposals": 1,
+          "base_proposals": 197,
+          "retained_base": 197,
+          "metrics": {
+            "iou050": {
+              "reference_instances": 122,
+              "predictions": 198,
+              "matched_instances": 91,
+              "additional_predictions": 107,
+              "missed_references": 31,
+              "AP": 0.4510871659195401
+            },
+            "iou075": {
+              "reference_instances": 122,
+              "predictions": 198,
+              "matched_instances": 30,
+              "additional_predictions": 168,
+              "missed_references": 92,
+              "AP": 0.055807857567039036
+            }
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 122,
+              "predictions": 197,
+              "matched_instances": 91,
+              "additional_predictions": 106,
+              "missed_references": 31,
+              "AP": 0.4511368132988215
+            },
+            "iou075": {
+              "reference_instances": 122,
+              "predictions": 197,
+              "matched_instances": 30,
+              "additional_predictions": 167,
+              "missed_references": 92,
+              "AP": 0.055815873264981886
+            }
+          },
+          "per_image_conditions_passed": false
+        },
+        {
+          "public_case": 18,
+          "context_proposals": 0,
+          "base_proposals": 22,
+          "retained_base": 22,
+          "metrics": {
+            "iou050": {
+              "reference_instances": 74,
+              "predictions": 22,
+              "matched_instances": 0,
+              "additional_predictions": 22,
+              "missed_references": 74,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 74,
+              "predictions": 22,
+              "matched_instances": 0,
+              "additional_predictions": 22,
+              "missed_references": 74,
+              "AP": 0.0
+            }
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 74,
+              "predictions": 22,
+              "matched_instances": 0,
+              "additional_predictions": 22,
+              "missed_references": 74,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 74,
+              "predictions": 22,
+              "matched_instances": 0,
+              "additional_predictions": 22,
+              "missed_references": 74,
+              "AP": 0.0
+            }
+          },
+          "per_image_conditions_passed": true
+        }
+      ],
+      "totals": {
+        "iou050": {
+          "reference_instances": 348,
+          "predictions": 489,
+          "matched_instances": 184,
+          "additional_predictions": 305,
+          "missed_references": 164
+        },
+        "iou075": {
+          "reference_instances": 348,
+          "predictions": 489,
+          "matched_instances": 106,
+          "additional_predictions": 383,
+          "missed_references": 242
+        }
+      },
+      "qualified_for_runtime_trial": false
+    },
+    "s": {
+      "rows": [
+        {
+          "public_case": 14,
+          "context_proposals": 82,
+          "base_proposals": 290,
+          "retained_base": 150,
+          "metrics": {
+            "iou050": {
+              "reference_instances": 152,
+              "predictions": 232,
+              "matched_instances": 76,
+              "additional_predictions": 156,
+              "missed_references": 76,
+              "AP": 0.16758182368455185
+            },
+            "iou075": {
+              "reference_instances": 152,
+              "predictions": 232,
+              "matched_instances": 59,
+              "additional_predictions": 173,
+              "missed_references": 93,
+              "AP": 0.10246370067719066
+            }
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 152,
+              "predictions": 290,
+              "matched_instances": 33,
+              "additional_predictions": 257,
+              "missed_references": 119,
+              "AP": 0.03162521179587576
+            },
+            "iou075": {
+              "reference_instances": 152,
+              "predictions": 290,
+              "matched_instances": 6,
+              "additional_predictions": 284,
+              "missed_references": 146,
+              "AP": 0.0022754907069654335
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 17,
+          "context_proposals": 1,
+          "base_proposals": 148,
+          "retained_base": 148,
+          "metrics": {
+            "iou050": {
+              "reference_instances": 122,
+              "predictions": 149,
+              "matched_instances": 85,
+              "additional_predictions": 64,
+              "missed_references": 37,
+              "AP": 0.4468290265854541
+            },
+            "iou075": {
+              "reference_instances": 122,
+              "predictions": 149,
+              "matched_instances": 24,
+              "additional_predictions": 125,
+              "missed_references": 98,
+              "AP": 0.03949481562329462
+            }
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 122,
+              "predictions": 148,
+              "matched_instances": 85,
+              "additional_predictions": 63,
+              "missed_references": 37,
+              "AP": 0.44686823934094827
+            },
+            "iou075": {
+              "reference_instances": 122,
+              "predictions": 148,
+              "matched_instances": 24,
+              "additional_predictions": 124,
+              "missed_references": 98,
+              "AP": 0.03949481562329462
+            }
+          },
+          "per_image_conditions_passed": false
+        },
+        {
+          "public_case": 18,
+          "context_proposals": 0,
+          "base_proposals": 3,
+          "retained_base": 3,
+          "metrics": {
+            "iou050": {
+              "reference_instances": 74,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 74,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 74,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 74,
+              "AP": 0.0
+            }
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 74,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 74,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 74,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 74,
+              "AP": 0.0
+            }
+          },
+          "per_image_conditions_passed": true
+        }
+      ],
+      "totals": {
+        "iou050": {
+          "reference_instances": 348,
+          "predictions": 384,
+          "matched_instances": 161,
+          "additional_predictions": 223,
+          "missed_references": 187
+        },
+        "iou075": {
+          "reference_instances": 348,
+          "predictions": 384,
+          "matched_instances": 83,
+          "additional_predictions": 301,
+          "missed_references": 265
+        }
+      },
+      "qualified_for_runtime_trial": false
+    }
+  }
+}

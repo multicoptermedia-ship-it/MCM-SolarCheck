@@ -1,6 +1,8 @@
 # Vortrainierte RGB-Modelle im lokalen SolarCheck-Vergleich
 
-Stand10.12.2026 · PV-PRETRAINED-LOCAL-01 · [Checkpoint](AKTUELLER_ENTWICKLUNGSSTAND.md)
+## Aktualisierung 11.12.: Erweiterter Bildkontext
+
+Neuer gesonderter Knopf **„KI mit erweitertem Bildkontext vergleichen“** im gespeicherten PV-Ausschnitt. Vorhandenes s-Modell auswählen; das vorbereitete n-Modell im selben Ordner wird für die Kontextauswahl weiterverwendet. Eigene Kontextberichte erhalten die bisherigen Ergebnisse. [Bedienung, Auswahlregel, öffentliche Prüfung und Grenzen](PV_YOLO_CONTEXT_REPAIR_2026-12-11.md). Der reale Nullfall ist noch lokal zu prüfen; keine automatische Übernahme oder neue Trainings-/DSM-Voraussetzung.
 
 ## Aktualisierung11.12.: Leeres Ergebnis erklären
 

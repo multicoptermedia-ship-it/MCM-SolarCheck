@@ -26,7 +26,21 @@ class ModelComparisonDialog(OrthophotoPVReviewDialog):
         notice.setWordWrap(True)
         self.layout().insertWidget(0, notice)
         diagnostic = record.get('diagnostics')
-        if diagnostic and diagnostic['check'] == 'yolo-comparison-counts-1':
+        if diagnostic and diagnostic['check'] == 'yolo-context-comparison-counts-1':
+            stage, final = diagnostic['inference'], diagnostic['filtering']
+            selection = stage['selection']
+            text = (f"Erweiterter Bildkontext · bisherige Vorschläge: {selection['base_proposals']} · "
+                f"übereinstimmende Kontextumrisse: {selection['paired_context']} · "
+                f"davon verwendet: {selection['context_selected']} · "
+                f"bisherige Vorschläge ersetzt: {selection['base_replaced']} · "
+                f"nach RGB-Datenprüfung: {final['final_outlines']}. "
+                'Beide Modelle verwenden verwandte Trainingsdaten; ihre Übereinstimmung '
+                'bestätigt keine vollständige oder fehlerfreie Modulerkennung.')
+            if selection['empty_base_fallback'] and selection['context_selected']:
+                text += ' Bisheriges Ergebnis leer: übereinstimmende Kontextumrisse als Rückfall verwendet.'
+            elif selection['empty_base_fallback']:
+                text += ' Auch im erweiterten Bildkontext keine übereinstimmenden KI-Vorschläge.'
+        elif diagnostic and diagnostic['check'] == 'yolo-comparison-counts-1':
             stage, final = diagnostic['inference'], diagnostic['filtering']
             text = (f"Modell nach Konfidenzfilter/NMS: {stage['post_nms_instances']} Instanzen · "
                 f"nach Umrissprüfung: {stage['accepted_outlines']} · "

@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize('variant', ['n', 's'])
-def test_actual_published_yolo_worker_preserves_sources_and_reopens_without_model(module_scene, variant):
+@pytest.mark.parametrize('context_consensus', [False, True])
+def test_actual_published_yolo_worker_preserves_sources_and_reopens_without_model(module_scene, variant, context_consensus):
     source, value = module_scene
     reviewed(value)
     key = pv.region_key((20,20,760,560))
@@ -29,6 +30,8 @@ def test_actual_published_yolo_worker_preserves_sources_and_reopens_without_mode
         '--source', str(source), '--manifest', str(manifest), '--region', key, '--run-token',
         ('a' if variant == 'n' else 'b')*32]
     target = value.folder/f'pv-model-comparison-{command[-1]}.LOCAL.json'
+    if context_consensus:
+        command.append('--yolo-context-consensus')
     run = subprocess.run(command, capture_output=True, timeout=120)
     assert run.returncode == 0, (run.stdout, run.stderr)
     record, found, refs = evaluation.read_model_comparison(value, target)
@@ -36,8 +39,15 @@ def test_actual_published_yolo_worker_preserves_sources_and_reopens_without_mode
     assert record['model']['weights_sha256'] == yolo.reference.PUBLIC_RGB[variant][1]
     assert record['model']['production_approved'] is False and record['accuracy_verified'] is False
     assert record['counts']['candidate_outlines'] == len(found.proposals) and len(refs) == 2
-    assert record['diagnostics']['check'] == 'yolo-comparison-counts-1'
-    assert record['diagnostics']['inference']['tiles_processed'] == 1
+    if context_consensus:
+        assert record['diagnostics']['check'] == 'yolo-context-comparison-counts-1'
+        assert record['diagnostics']['inference']['base']['tiles_processed'] == 1
+        assert record['diagnostics']['inference']['context']['tiles_processed'] == 1
+        assert record['model']['partner_variant'] != variant
+        assert evaluation.state_for_model(record['model']) == f'pv-yolov8{variant}-context-model-comparison.LOCAL.json'
+    else:
+        assert record['diagnostics']['check'] == 'yolo-comparison-counts-1'
+        assert record['diagnostics']['inference']['tiles_processed'] == 1
     evaluation.validate_diagnostics(record)
     saved = target.read_bytes()
     # A bad independent model input cannot overwrite the completed report.

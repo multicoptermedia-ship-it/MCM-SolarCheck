@@ -30,11 +30,13 @@ def main(argv=None):
     parser.add_argument('--manifest', required=True)
     parser.add_argument('--region', required=True)
     parser.add_argument('--run-token')
+    parser.add_argument('--yolo-context-consensus', action='store_true')
     args = parser.parse_args(argv)
     try:
         prepare_runtime()
         from mcm_solarcheck.services.thermal_partial_model_comparison import compare_saved_region
-        compare_saved_region(args.source, args.manifest, args.region, run_token=args.run_token)
+        compare_saved_region(args.source, args.manifest, args.region, run_token=args.run_token,
+            context_consensus=args.yolo_context_consensus)
         return 0
     except Exception:
         # Local paths, model parser diagnostics and private notes stay private.

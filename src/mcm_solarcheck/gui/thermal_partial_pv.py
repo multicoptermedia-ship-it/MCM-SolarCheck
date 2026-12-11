@@ -546,6 +546,12 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
         self.model_start.setObjectName('partial_pv_model_start')
         self.model_start.clicked.connect(self._start_model_comparison)
         model_buttons.addWidget(self.model_start)
+        self.model_context = QPushButton('KI mit erweitertem Bildkontext vergleichen')
+        self.model_context.setObjectName('partial_pv_model_context')
+        self.model_context.setToolTip('Vorbereitete YOLO-n/s-Modelle gemeinsam verwenden. '
+            'Übereinstimmende Umrisse aus mehr Bildumgebung gesondert vergleichen; kein Training.')
+        self.model_context.clicked.connect(lambda: self._start_model_comparison(context_consensus=True))
+        model_buttons.addWidget(self.model_context)
         self.model_open = QPushButton('Gespeicherten KI-Vergleich öffnen')
         self.model_open.setObjectName('partial_pv_model_open')
         self.model_open.clicked.connect(self._open_model_comparison)
@@ -661,6 +667,7 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
         self.add.setEnabled(self._window is not None and all(1 <= v <= 2048 for v in self._window[2:]))
         running = self._model_process is not None and self._model_process.state() != QProcess.ProcessState.NotRunning
         self.model_start.setEnabled(running or self.current_region is not None)
+        self.model_context.setEnabled(not running and self.current_region is not None)
         self.dsm_reference.setEnabled(not running and self.current_region is not None and self.table.currentRow() >= 0)
         if hasattr(self, 'learning'):
             self.learning.setEnabled(not running and self.current_region is not None)
@@ -740,7 +747,7 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
         self._status.setText('YOLO-Vorbereitung geöffnet: RGB-Umgebung und vorhandenes CVUT-Paket wählen.'
             if started else 'YOLO-Vorbereitung konnte nicht geöffnet werden.')
 
-    def _start_model_comparison(self):
+    def _start_model_comparison(self, checked=False, *, context_consensus=False):
         if self._model_process and self._model_process.state() != QProcess.ProcessState.NotRunning:
             self._cancel_model_comparison()
             return
@@ -768,6 +775,8 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
             if not isinstance(description, dict):
                 raise ValueError('Modellbeschreibung muss ein JSON-Objekt sein.')
             profile = description.get('profile')
+            if context_consensus and profile != YOLO_PROFILE:
+                raise ValueError('Bildkontextvergleich benötigt die vorbereiteten YOLO-n/s-Modelle.')
             executable = (evaluation_python(manifest) if profile == PROFILE else
                           cvut_python(manifest) if profile == CVUT_PROFILE else
                           yolo_python(manifest) if profile == YOLO_PROFILE else sys.executable)
@@ -781,11 +790,15 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
             self._model_process = process
             self._model_cancelled = False
             script = Path(__file__).resolve().parents[3] / 'scripts/MCM_SolarCheck_PV_MODELLVERGLEICH.py'
-            process.start(executable, [str(script), '--source', str(self.comparison.source_path),
-                '--manifest', manifest, '--region', self.current_region, '--run-token', token])
+            args = [str(script), '--source', str(self.comparison.source_path),
+                '--manifest', manifest, '--region', self.current_region, '--run-token', token]
+            if context_consensus:
+                args.append('--yolo-context-consensus')
+            process.start(executable, args)
             self._model_timer.start(5*60*1000)
             self.model_start.setText('KI-Vergleich abbrechen')
             self._status.setText('Lokaler Modellvergleich läuft, maximal fünf Minuten. Gespeicherte Entwürfe bleiben erhalten.')
+            self._edit_buttons()
         except (ValueError, TypeError, KeyError, OSError, RuntimeError) as error:
             self._status.setText(str(error))
 
@@ -831,7 +844,9 @@ class PartialThermalPVReviewDialog(OrthophotoPVReviewDialog):
             paths = [('Bisheriger KI-Vergleich', self.comparison.folder / STATE),
                      ('CVUT-Kandidat', self.comparison.folder / CVUT_STATE),
                      ('YOLOv8n – veröffentlichte RGB-Gewichte', self.comparison.folder / 'pv-yolov8n-model-comparison.LOCAL.json'),
-                     ('YOLOv8s – veröffentlichte RGB-Gewichte', self.comparison.folder / 'pv-yolov8s-model-comparison.LOCAL.json')]
+                     ('YOLOv8s – veröffentlichte RGB-Gewichte', self.comparison.folder / 'pv-yolov8s-model-comparison.LOCAL.json'),
+                     ('YOLOv8n – erweiterter Bildkontext', self.comparison.folder / 'pv-yolov8n-context-model-comparison.LOCAL.json'),
+                     ('YOLOv8s – erweiterter Bildkontext', self.comparison.folder / 'pv-yolov8s-context-model-comparison.LOCAL.json')]
             paths = [(label, path) for label, path in paths if path.exists()]
             if report_path is None and not paths:
                 self._status.setText('Noch kein gespeicherter KI-Vergleich. Die Einrichtung allein erstellt keine Anlagen-Ergebnisse. '

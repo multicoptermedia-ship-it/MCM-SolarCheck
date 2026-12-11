@@ -1,0 +1,49 @@
+{
+  "check": "solarcheck-yolo-counters-predictions-unchanged-1",
+  "public_fixture": "previously_used_development033_case04_area256_repeated4x",
+  "reference_labels_read": false,
+  "training_started": false,
+  "customer_images_read": false,
+  "models": {
+    "n": {
+      "output_outlines": 8,
+      "exact_polygons_and_confidences_equal": true,
+      "diagnostics": {
+        "model_score_threshold": 0.25,
+        "box_nms_iou": 0.7,
+        "tiles_total": 1,
+        "tiles_processed": 1,
+        "post_nms_instances": 11,
+        "accepted_outlines": 8,
+        "rejected_empty_or_small": 0,
+        "rejected_boundary": 2,
+        "rejected_fill": 0,
+        "rejected_geometry_or_duplicate": 1,
+        "rejected_internal_edge": 0,
+        "rejected_tile_nodata_or_outside": 0,
+        "rejected_cross_tile_geometry_or_duplicate": 0,
+        "output_outlines": 8
+      }
+    },
+    "s": {
+      "output_outlines": 7,
+      "exact_polygons_and_confidences_equal": true,
+      "diagnostics": {
+        "model_score_threshold": 0.25,
+        "box_nms_iou": 0.7,
+        "tiles_total": 1,
+        "tiles_processed": 1,
+        "post_nms_instances": 11,
+        "accepted_outlines": 7,
+        "rejected_empty_or_small": 0,
+        "rejected_boundary": 4,
+        "rejected_fill": 0,
+        "rejected_geometry_or_duplicate": 0,
+        "rejected_internal_edge": 0,
+        "rejected_tile_nodata_or_outside": 0,
+        "rejected_cross_tile_geometry_or_duplicate": 0,
+        "output_outlines": 7
+      }
+    }
+  }
+}
