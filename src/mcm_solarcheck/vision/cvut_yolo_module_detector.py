@@ -104,14 +104,29 @@ class CVUTYoloModuleDetector:
                 or max(bgr.shape[:2]) > 2048):
             raise ValueError('BOUNDED_NATIVE_RGB_WINDOW_REQUIRED')
 
+        counts = dict(post_nms_instances=0, accepted_outlines=0,
+            rejected_empty_or_small=0, rejected_boundary=0, rejected_fill=0,
+            rejected_geometry_or_duplicate=0)
+
         def detector(rgb):
             boxes, masks, confidence = inference.infer(self.torch, self.model, rgb)
-            return projective_outlines(boxes, masks, confidence)[1]
+            _, kept, stage = projective_outlines(boxes, masks, confidence)
+            counts['post_nms_instances'] += stage['input_instances']
+            counts['accepted_outlines'] += stage['accepted_outlines']
+            for name, value in stage['rejected'].items():
+                counts['rejected_'+name] += value
+            return kept
 
         # Existing tile planner/maps: no stretching, source edits or DSM input.
-        found, _ = detect_tiles(np.ascontiguousarray(bgr[:, :, ::-1]), detector,
+        found, tiles = detect_tiles(np.ascontiguousarray(bgr[:, :, ::-1]), detector,
             sizes=(1024,), maximum_tiles=9)
         if len(found) > 2000:
             raise ValueError('YOLO_COMPARISON_PROPOSAL_LIMIT')
         checked_bytes(self._weights, self._expected)
+        self.last_yolo_diagnostics = dict(model_score_threshold=.25, box_nms_iou=.7,
+            tiles_total=tiles['planned_tiles'], tiles_processed=tiles['processed_tiles'],
+            **counts, rejected_internal_edge=tiles['internal_edge'],
+            rejected_tile_nodata_or_outside=tiles['nodata_or_outside'],
+            rejected_cross_tile_geometry_or_duplicate=tiles['duplicate_or_geometry_suppressed'],
+            output_outlines=len(found))
         return found

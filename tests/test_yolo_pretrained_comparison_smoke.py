@@ -36,6 +36,9 @@ def test_actual_published_yolo_worker_preserves_sources_and_reopens_without_mode
     assert record['model']['weights_sha256'] == yolo.reference.PUBLIC_RGB[variant][1]
     assert record['model']['production_approved'] is False and record['accuracy_verified'] is False
     assert record['counts']['candidate_outlines'] == len(found.proposals) and len(refs) == 2
+    assert record['diagnostics']['check'] == 'yolo-comparison-counts-1'
+    assert record['diagnostics']['inference']['tiles_processed'] == 1
+    evaluation.validate_diagnostics(record)
     saved = target.read_bytes()
     # A bad independent model input cannot overwrite the completed report.
     bad = value.folder/'invalid-model.LOCAL.json'

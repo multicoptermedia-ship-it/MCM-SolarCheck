@@ -88,9 +88,80 @@ def test_native_bgr_tile_projection_and_source_protection(tmp_path, monkeypatch)
     points = np.array(found[0].polygon_px)
     assert np.allclose(points.min(0), [121.5,101.5])
     assert np.allclose(points.max(0), [277.5,177.5])
+    assert detector.last_yolo_diagnostics['post_nms_instances'] == 1
+    assert detector.last_yolo_diagnostics['accepted_outlines'] == 1
+    assert detector.last_yolo_diagnostics['output_outlines'] == 1
     detector._weights.write_bytes(b'changed')
     with pytest.raises(ValueError):
         detector.detect_array(source)
+
+
+@pytest.mark.parametrize('instances', [0, 2])
+def test_zero_model_output_is_distinguished_from_all_masks_rejected(tmp_path, monkeypatch, instances):
+    detector = yolo.CVUTYoloModuleDetector.__new__(yolo.CVUTYoloModuleDetector)
+    detector.torch = detector.model = None
+    detector._weights = tmp_path/'weights.pt'
+    detector._weights.write_bytes(b'fixed synthetic fixture')
+    detector._expected = dict(bytes=detector._weights.stat().st_size, sha256=sha256(detector._weights.read_bytes()).hexdigest())
+    calls = []
+    def infer(*args):
+        calls.append(1)
+        return (np.tile([30.,25.,70.,45.], (instances,1)),
+            np.zeros((instances,256,256), bool), np.full(instances,.9))
+    monkeypatch.setattr(yolo.inference, 'infer', infer)
+    assert detector.detect_array(np.zeros((600,800,3), np.uint8)) == ()
+    data = detector.last_yolo_diagnostics
+    assert len(calls) == 1 and data['post_nms_instances'] == instances
+    assert data['rejected_empty_or_small'] == instances
+    assert data['accepted_outlines'] == data['output_outlines'] == 0
+
+
+def diagnostic_record():
+    return dict(model=dict(profile=yolo.PROFILE,variant='s'),counts=dict(candidate_outlines=0),
+        diagnostics=dict(check='yolo-comparison-counts-1',
+            inference=dict(model_score_threshold=.25,box_nms_iou=.7,tiles_total=1,tiles_processed=1,
+                post_nms_instances=3,accepted_outlines=2,rejected_empty_or_small=0,rejected_boundary=1,
+                rejected_fill=0,rejected_geometry_or_duplicate=0,rejected_internal_edge=1,
+                rejected_tile_nodata_or_outside=0,rejected_cross_tile_geometry_or_duplicate=0,output_outlines=1),
+            filtering=dict(input_outlines=1,after_geometry_and_duplicates=0,rejected_rgb_nodata=0,final_outlines=0)))
+
+
+def test_filtered_empty_result_keeps_reconcilable_stage_counters():
+    record = diagnostic_record()
+    comparison.validate_diagnostics(record)
+    copied = comparison.shareable_counts(record)
+    assert copied['candidate_outlines'] == 0
+    assert copied['diagnostics']['inference']['post_nms_instances'] == 3
+    assert copied['model_kind'] == 'published_yolov8s_rgb'
+    assert copied['training_started'] is False
+
+
+@pytest.mark.parametrize('field,value', [('post_nms_instances',0),('accepted_outlines',3),
+    ('tiles_processed',0),('tiles_total',10),('output_outlines',0),('rejected_boundary',True),
+    ('rejected_internal_edge',-1),('local_path','not permitted'),('model_score_threshold',.1)])
+def test_inconsistent_or_nonaggregate_yolo_diagnostics_are_rejected(field, value):
+    record = diagnostic_record()
+    record['diagnostics']['inference'][field] = value
+    with pytest.raises(ValueError):
+        comparison.shareable_counts(record)
+
+
+def test_unknown_outer_filter_fields_or_false_sums_are_rejected():
+    record = diagnostic_record()
+    record['diagnostics']['filtering']['final_outlines'] = 1
+    with pytest.raises(ValueError):
+        comparison.validate_diagnostics(record)
+    record = diagnostic_record()
+    record['diagnostics']['filtering']['coordinates'] = []
+    with pytest.raises(ValueError):
+        comparison.validate_diagnostics(record)
+
+
+def test_old_yolo_report_without_diagnostics_remains_readable():
+    record = diagnostic_record()
+    record.pop('diagnostics')
+    comparison.validate_diagnostics(record)
+    assert comparison.shareable_counts(record)['diagnostics'] is None
 
 
 def test_prepare_qualifies_all_models_before_publishing_and_preserves_existing(tmp_path, monkeypatch):

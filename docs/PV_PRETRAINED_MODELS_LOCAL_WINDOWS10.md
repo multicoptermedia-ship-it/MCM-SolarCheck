@@ -2,6 +2,28 @@
 
 Stand10.12.2026 · PV-PRETRAINED-LOCAL-01 · [Checkpoint](AKTUELLER_ENTWICKLUNGSSTAND.md)
 
+## Aktualisierung11.12.: Leeres Ergebnis erklären
+
+Der reale n-Vergleich lieferte8Vorschläge und traf keinen der11gespeicherten Teilumrisse. Der s-Bericht meldet0Vorschläge; der Nutzer bestätigt ausschließlich gelbe gespeicherte Vergleichsumrisse. Das ist keine belegte Verbesserung der Modulerkennung. In beiden älteren Berichten war`diagnostics:null`; daraus lässt sich die Ursache des leeren Ergebnisses nicht bestimmen.
+
+Die neue Fassung speichert und zeigt die bereits berechneten Zwischenzähler:
+
+| Stufe | Bedeutung |
+| --- | --- |
+| `post_nms_instances` | Instanzen nach der bestehenden Modellschwelle0,25und Box-NMS0,7; keine Zahl aller internen Netzhypothesen. |
+| `accepted_outlines` | Nach Masken-/Viereckprüfung verbliebene Umrisse; Verwerfungen nach klein/leer, Rand, Füllung und Geometrie/Dubletten getrennt. |
+| `output_outlines` | Nach Kachelkanten, Kachelgültigkeit und kachelübergreifender Geometrie-/Dublettenprüfung verblieben. |
+| `filtering.final_outlines` | Endgültige Vorschläge nach äußerer Geometrie-/Dubletten- und RGB-NoData-Prüfung. |
+
+Die Zähler müssen sich vollständig aufaddieren und dieselbe endgültige Anzahl wie der Bericht ergeben. Die kopierten Kennzahlen enthalten nur feste aggregierte Zahlen, keine Bilder/Pfade/Koordinaten. Gewichte, Eingangsraster, Schwellen, Umrisse und Anzahl bleiben unverändert. Kein Training oder zusätzlicher Modellaufruf pro Vergleich. Alte gespeicherte Berichte bleiben lesbar; fehlende Zwischenzahlen werden nicht alsNullen erfunden. Sie lassen sich erst bei einem neuen Vergleich erfassen.
+
+**Nächster Schritt:** Neue Zählerfassung öffnen, vorhandene Umgebung/Modellbeschreibungen weiterverwenden und den s-Vergleich einmal im gespeicherten Ausschnitt ausführen. Anschließend die neuen KI-Kennzahlen kopieren. Keine weitere Lernvorbereitung oder Annotation erforderlich. Ein Vergleich allein mit alten gespeicherten Ergebnissen erzeugt keine neuen Zähler.
+
+**Richtiger Einstieg:** Das gesonderte Vergleichsfenster direkt über`MCM_SolarCheck_THERMAL_RGB_VERGLEICH.py --source <ursprünglicher Thermal-Lauf mit job.json>` öffnen. Dort heißt der Knopf **„PV-Modulgrenzen und Entwurfs-IDs prüfen“**. Dieser Weg ist kein Menüpunkt des MCM-Hauptfensters. Neue Quellfassung unter eigenem festen Versionspfad verwenden; alte festgeheftete MicMac-Startdateien öffnen einen anderen Programmstand.
+
+Technisch geprüft:69gezielteFälle einschließlich16neuerFälle, beide tatsächlichen Gewichte aufsynthetischenGeoTIFFs, Nullerkennung/Filterverwerfung/Speicherung/Wiederöffnung und Altberichte. Öffentliche033-Kontrollansicht mit beiden echten Modellen: Polygone und Scores vor/nach der Zählung exakt gleich(n8/s7); dies ist eine Verhaltensgegenprobe auf einer bereits verwendeten Entwicklungsansicht, keine neue Genauigkeitsmessung. [Beleg](evidence/pv-yolo-counts-2026-12-11.json). Neue Quelle und abschließende exakteHEAD-CI werden separat gesichert.
+
+
 Die veröffentlichten **CVUT-YOLOv8n- und -s-Instanzmodelle** sind jetzt mit dem vorhandenen lokalen KI-Modellvergleich verbunden. Das ist eine technische Einbindung, noch kein Nachweis besserer Erkennung auf dem Kundendach. Modelle und Ergebnisse bleiben getrennt; kein Zusammenführen von Gewichten, kein Training, keine automatische Übernahme von Vorschlägen.
 
 ## Bestandskorrektur zur Recherche
@@ -46,6 +68,6 @@ Vorhandene Torch2.15.0+cpu/Ultralytics8.1.29-Umgebung, RGB-Kachelplanung1024→2
 
 YOLO11- und Gruppenflächenmodelle aus der Recherche bleiben bis zur passenden Einzelmodul-/Quellenqualifikation zurückgestellt. Modell-/Daten-/Code-/Ultralyticsrechte sind getrennt zu behandeln. Kundendaten bleiben lokal, Modelle gehen nicht inGit. **Unvollständig:280von287Bildern**, GeoTIFF-Tags, Paarimport-Sperre und alle Fachfreigaben bleiben erhalten.
 
-## Feste Quellfassung
+## Feste Quellfassung des ersten Vergleichs ohne Zwischenzähler
 
 Quelle **`8f3e9274910cc272cfe8b66c8e64dd884e9c5b4c`**: [SolarCheck-Quell-ZIP](https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/8f3e9274910cc272cfe8b66c8e64dd884e9c5b4c), 4091806Bytes, SHA256`7849d3e376dffdcaea5b887c5f006b5c4e8c3675422985d338eb5828afa481ed`. Alle1806Git-Dateien einschließlich736Runtime-Python-Dateien nach Download bytegleich geprüft. Nachfolgende Übergabeänderung nur Dokumentation; abschließende exakteHEAD-CI inDraftPR9 separat belegt.

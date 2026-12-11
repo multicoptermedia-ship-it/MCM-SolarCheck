@@ -1,0 +1,130 @@
+{
+  "check": "solarcheck-yolo-filter-counts-integration-1",
+  "date": "2026-12-11",
+  "field_observations": {
+    "n": {
+      "candidate_outlines": 8,
+      "matched_partial_references": 0,
+      "partial_references": 11
+    },
+    "s": {
+      "candidate_outlines": 0,
+      "user_sees_only_yellow_references": true
+    },
+    "old_diagnostics": null,
+    "root_cause_confirmed": false
+  },
+  "tests": {
+    "targeted_passed": 69,
+    "new_cases": 16,
+    "actual_weights_worker_cases": 2
+  },
+  "regression": {
+    "check": "solarcheck-yolo-counters-predictions-unchanged-1",
+    "public_fixture": "previously_used_development033_case04_area256_repeated4x",
+    "reference_labels_read": false,
+    "training_started": false,
+    "customer_images_read": false,
+    "models": {
+      "n": {
+        "output_outlines": 8,
+        "exact_polygons_and_confidences_equal": true,
+        "diagnostics": {
+          "model_score_threshold": 0.25,
+          "box_nms_iou": 0.7,
+          "tiles_total": 1,
+          "tiles_processed": 1,
+          "post_nms_instances": 11,
+          "accepted_outlines": 8,
+          "rejected_empty_or_small": 0,
+          "rejected_boundary": 2,
+          "rejected_fill": 0,
+          "rejected_geometry_or_duplicate": 1,
+          "rejected_internal_edge": 0,
+          "rejected_tile_nodata_or_outside": 0,
+          "rejected_cross_tile_geometry_or_duplicate": 0,
+          "output_outlines": 8
+        }
+      },
+      "s": {
+        "output_outlines": 7,
+        "exact_polygons_and_confidences_equal": true,
+        "diagnostics": {
+          "model_score_threshold": 0.25,
+          "box_nms_iou": 0.7,
+          "tiles_total": 1,
+          "tiles_processed": 1,
+          "post_nms_instances": 11,
+          "accepted_outlines": 7,
+          "rejected_empty_or_small": 0,
+          "rejected_boundary": 4,
+          "rejected_fill": 0,
+          "rejected_geometry_or_duplicate": 0,
+          "rejected_internal_edge": 0,
+          "rejected_tile_nodata_or_outside": 0,
+          "rejected_cross_tile_geometry_or_duplicate": 0,
+          "output_outlines": 7
+        }
+      }
+    }
+  },
+  "source_files": [
+    {
+      "path": "src/mcm_solarcheck/vision/cvut_yolo_module_detector.py",
+      "sha256": "85ab6a2fb503ad1f5c858e84e74b310011cabd5b9cc61653dbfd24dc319b5e79"
+    },
+    {
+      "path": "src/mcm_solarcheck/services/thermal_partial_model_comparison.py",
+      "sha256": "c4d05264a8e962b72c284ddee4620d1465b448cab84906a00b4cb64728cb1030"
+    },
+    {
+      "path": "src/mcm_solarcheck/gui/thermal_partial_model_comparison.py",
+      "sha256": "a99976564f12e4e5def968cc54b8d609b36aa280021eac341463c5284330b59f"
+    },
+    {
+      "path": "tests/test_cvut_yolo_local_comparison.py",
+      "sha256": "15ae05318a27973e584a71abebcb4d4fb7c93a729e6f872029dc164ea9f232d2"
+    },
+    {
+      "path": "tests/test_gui_yolo_model_comparison.py",
+      "sha256": "63645e78a6809c8f985562ef27e4e43c2e67e3ebb66e491b4004d8817d263d8b"
+    },
+    {
+      "path": "tests/test_yolo_pretrained_comparison_smoke.py",
+      "sha256": "95c79ef7a368e3604810c85b6c196d85b4ce4b5a5da155e409e45480c8939d0d"
+    }
+  ],
+  "regression_sources": [
+    {
+      "name": "before_detector.py",
+      "sha256": "7d6e7b417c88ced785b9f51dfb6412951ed3becf0e7084443faeeed86d676e45"
+    },
+    {
+      "name": "compare_unchanged.py",
+      "sha256": "35bbc131def5214d644b7587446371c115eb474a96de0d8921d9968f6f17c6de"
+    }
+  ],
+  "source_before": "35ac28164048803cf7f063bfdaf24d0674692d61",
+  "protected_sources_unchanged": [
+    "src/mcm_solarcheck/services/pvis_instance_training.py",
+    "src/mcm_solarcheck/services/pvis_public_training_data.py",
+    "src/mcm_solarcheck/vision/cvut_module_detector.py",
+    "scripts/MCM_SolarCheck_PVIS_TRAINING.py",
+    "src/mcm_solarcheck/services/pvis_image_adapter.py",
+    "scripts/MCM_SolarCheck_PVIS_REFERENZ.py",
+    "src/mcm_solarcheck/services/pvis_public_context.py",
+    "src/mcm_solarcheck/vision/cvut_yolo_validation.py",
+    "src/mcm_solarcheck/vision/cvut_yolo_outlines.py",
+    "src/mcm_solarcheck/vision/module_tiles.py",
+    "src/mcm_solarcheck/vision/pv_hawk_module_detector.py"
+  ],
+  "detection_changed": false,
+  "thresholds_changed": false,
+  "extra_model_call_per_comparison": false,
+  "training_started": false,
+  "model_updated": false,
+  "customer_original_images_read": false,
+  "production_approved": false,
+  "ci_pending_at_capture": true,
+  "next_step": "New source: direct saved Thermal RGB comparison, rerun s once on saved ROI, copy aggregate counters; no model setup or learning-mask preparation."
+}

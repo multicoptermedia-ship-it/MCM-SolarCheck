@@ -85,7 +85,11 @@ def compare_saved_region(source, manifest_path, key, *, run_token=None):
             matched_reviewed_outlines=len(matches), unmatched_reviewed_outlines=len(references)-len(matches),
             additional_unreviewed_candidates=len(candidate.proposals)-len(matches)),
         **dict.fromkeys((*FLAGS, *EXTRA_FLAGS), False))
-    if hasattr(model, 'last_diagnostics'):
+    if hasattr(model, 'last_yolo_diagnostics'):
+        record['diagnostics'] = dict(check='yolo-comparison-counts-1', inference=model.last_yolo_diagnostics,
+            filtering=candidate.filter_counts)
+        validate_diagnostics(record)
+    elif hasattr(model, 'last_diagnostics'):
         record['diagnostics'] = dict(check='pv-hawk-counts-1', inference=model.last_diagnostics,
             filtering=candidate.filter_counts)
         validate_diagnostics(record)
@@ -139,6 +143,9 @@ def validate_diagnostics(record):
     data = record.get('diagnostics')
     if data is None:
         return
+    if isinstance(data, dict) and data.get('check') == 'yolo-comparison-counts-1':
+        _validate_yolo_diagnostics(record, data)
+        return
     if not isinstance(data, dict) or set(data) != {'check', 'inference', 'filtering'} or data['check'] != 'pv-hawk-counts-1':
         raise ValueError('Ungueltige KI-Kennzahlen.')
     inference, filtering = data['inference'], data['filtering']
@@ -167,6 +174,40 @@ def validate_diagnostics(record):
                 or (network['maximum_region_score'] is not None and (type(network['maximum_region_score']) not in (int,float) or not 0 <= network['maximum_region_score'] <= 1))
                 or (network['maximum_region_score'] is None) != (network['region_proposals'] == 0)):
             raise ValueError('Ungueltige KI-Regionenkennzahlen.')
+
+
+def _validate_yolo_diagnostics(record, data):
+    """Fixed aggregate counters only, including successful zero-output runs."""
+    model = record.get('model', {})
+    fields = {'tiles_total','tiles_processed','post_nms_instances','accepted_outlines',
+        'rejected_empty_or_small','rejected_boundary','rejected_fill',
+        'rejected_geometry_or_duplicate','rejected_internal_edge',
+        'rejected_tile_nodata_or_outside','rejected_cross_tile_geometry_or_duplicate','output_outlines'}
+    filtering_fields = {'input_outlines','after_geometry_and_duplicates','rejected_rgb_nodata','final_outlines'}
+    def integers(values, keys, maximum):
+        return (isinstance(values, dict) and set(values) == keys
+            and all(type(v) is int and 0 <= v <= maximum for v in values.values()))
+    if (set(data) != {'check','inference','filtering'} or not isinstance(model, dict)
+            or model.get('profile') != 'cvut-yolov8-rgb-cpu-comparison-1'
+            or model.get('variant') not in ('n','s')):
+        raise ValueError('Ungueltige YOLO-Kennzahlen.')
+    stage, final = data['inference'], data['filtering']
+    if (not isinstance(stage, dict) or set(stage) != fields|{'model_score_threshold','box_nms_iou'}
+            or stage['model_score_threshold'] != .25 or stage['box_nms_iou'] != .7
+            or not integers({k:stage[k] for k in fields}, fields, 2700)
+            or not integers(final, filtering_fields, 2000)):
+        raise ValueError('Ungueltige YOLO-Filterkennzahlen.')
+    if (not 1 <= stage['tiles_processed'] == stage['tiles_total'] <= 9
+            or stage['post_nms_instances'] > 300*stage['tiles_processed']
+            or stage['post_nms_instances'] != stage['accepted_outlines'] + sum(stage[k] for k in (
+                'rejected_empty_or_small','rejected_boundary','rejected_fill','rejected_geometry_or_duplicate'))
+            or stage['accepted_outlines'] != stage['output_outlines'] + sum(stage[k] for k in (
+                'rejected_internal_edge','rejected_tile_nodata_or_outside','rejected_cross_tile_geometry_or_duplicate'))
+            or stage['output_outlines'] != final['input_outlines']
+            or not final['input_outlines'] >= final['after_geometry_and_duplicates'] >= final['final_outlines']
+            or final['after_geometry_and_duplicates'] != final['rejected_rgb_nodata']+final['final_outlines']
+            or final['final_outlines'] != record['counts']['candidate_outlines']):
+        raise ValueError('YOLO-Filterzaehler stimmen nicht ueberein.')
 
 
 def shareable_counts(record):

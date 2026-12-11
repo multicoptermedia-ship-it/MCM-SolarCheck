@@ -26,7 +26,15 @@ class ModelComparisonDialog(OrthophotoPVReviewDialog):
         notice.setWordWrap(True)
         self.layout().insertWidget(0, notice)
         diagnostic = record.get('diagnostics')
-        if diagnostic:
+        if diagnostic and diagnostic['check'] == 'yolo-comparison-counts-1':
+            stage, final = diagnostic['inference'], diagnostic['filtering']
+            text = (f"Modell nach Konfidenzfilter/NMS: {stage['post_nms_instances']} Instanzen · "
+                f"nach Umrissprüfung: {stage['accepted_outlines']} · "
+                f"nach Kachelprüfung/Dubletten: {stage['output_outlines']} · "
+                f"nach Geometrie/Dubletten: {final['after_geometry_and_duplicates']} · "
+                f"nach RGB-Datenprüfung: {final['final_outlines']}. "
+                'Zähler erklären den Ablauf; sie bestätigen keine vollständige Modulzahl.')
+        elif diagnostic:
             masks, filtering = diagnostic['inference']['masks'], diagnostic['filtering']
             text = (f"Modell liefert: {masks['returned_instances']} Instanzen · "
                 f"nach Maskenprüfung: {masks['accepted_outlines']} · "
@@ -34,9 +42,9 @@ class ModelComparisonDialog(OrthophotoPVReviewDialog):
                 f"nach RGB-Datenprüfung: {filtering['final_outlines']}. "
                 'Diese Zähler erklären den Ablauf, keine vollständige Modulanzahl.')
         elif record['model'].get('profile') == 'cvut-yolov8-rgb-cpu-comparison-1':
-            text = ('Veröffentlichte RGB-YOLO-Gewichte, kein Training. Native überlappende 1024-Pixel-Fenster, '
-                'Modelleingabe 256 Pixel; Instanzmasken und vorhandene Viereckprüfung. '
-                'Die Teilreferenz bestätigt keine vollständige Modulzahl oder allgemeine Erkennungsqualität.')
+            text = ('Dieser gespeicherte YOLO-Bericht enthält noch keine Zwischenzähler. '
+                'Bei einem neuen Vergleich mit dieser Programmfassung werden sie erfasst. '
+                'Veröffentlichte Gewichte, kein Training; die Teilreferenz bestätigt keine vollständige Modulzahl.')
         elif record['model'].get('profile') == 'cvut-unet-rgb-cpu-candidate-1':
             text = ('Experimenteller CVUT-Kandidat: Eingabe und Klassenzuordnung sowie Produktions-/Weitergaberechte '
                     'sind noch ungeprüft. Keine vollständige Anlagenbewertung oder automatische Übernahme.')
