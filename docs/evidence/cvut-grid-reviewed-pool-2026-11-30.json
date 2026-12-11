@@ -1,0 +1,388 @@
+{
+  "check": "solarcheck-cvut-grid-reviewed-research-pool-1",
+  "source_reference_report_sha256": "5acf854a8e6c6fc0d094f69ebcc311ca4e34a0c2e04a27bee50a92094ea3f635",
+  "source_catalog_sha256": "c0977c88e9e548c1a67da930032c60a3be59663e3384c2a03444cbd74636cbd8",
+  "source_group": "cvut-rgb-unpartitioned-source-1",
+  "assignment": "all selected CVUT views train only; no CVUT validation/test split inferred",
+  "independent_station_disjoint_verified": false,
+  "images": 13,
+  "instance_observations": 354,
+  "reference_report_training_ready": false,
+  "research_pool_assignment_explicit": true,
+  "review_scope": "only exact displayed public native512 contexts; provider projected-grid labels retained",
+  "rejected_no_whole_positive_after_ignore": [
+    13
+  ],
+  "data_sha256": "f2d15aec7f92f14a1ca7f47002d6f66ced9ea1e3d4342128baf1dda9fc225121",
+  "training_started": false,
+  "customer_images_read": false,
+  "test_pixels_read": false,
+  "production_approved": false,
+  "records": [
+    {
+      "review_index": 1,
+      "image_sha256": "07b80f633e4a92408ccc4aebbf7d3fae2a8aadf45a668d6e64cfab9659b2a06b",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "9c1efc6d2c8ff09f7709f73af0a059c9ef8bc60f060160abff196467b93e9d5f",
+        "window": [
+          832,
+          0,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "3592e006124540c5a8f435853a1af47876eda6882d620065b19dbe4be9ad3254",
+        "rgb_sha256": "0fa94f29d9484485a420ce2fa6cd023daf42d9208d3693922dc274eaac1a7e6c",
+        "instances_sha256": "84ec76397768e811905801be57f6cad2bd9433bd8f061797e21b0f2b753e5b30",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 18,
+        "ambiguous_whole_instances_ignored": 4,
+        "pixels": {
+          "background": 36943,
+          "pv": 13785,
+          "ignored": 14808
+        },
+        "record_sha256": "d1ff060fae309e969a43ebe329b68336642bcba3a0beb7509fe5110a3e98ca29"
+      }
+    },
+    {
+      "review_index": 2,
+      "image_sha256": "0ef68e4279f1df059bca8c09168650515a3a71dddbd7a808930a285e62fcb5d6",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "6f51a71b57efb1596687b1d2437c8a117d5c15dbe9b15814e7d8540d48725ad4",
+        "window": [
+          0,
+          0,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "d52ff63cd83a7747a2dc813b8719c057ad6a52a3c469165cc3cb465f56a96e47",
+        "rgb_sha256": "213fb43d1a247b301d9632ebf34b2535803223dd9d90df3317056042839d13e9",
+        "instances_sha256": "587647c2633e532a7df82fdd863053769d66c532126f6eb709a800406c5cba9a",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 42,
+        "ambiguous_whole_instances_ignored": 8,
+        "pixels": {
+          "background": 26731,
+          "pv": 26130,
+          "ignored": 12675
+        },
+        "record_sha256": "93236ab3fba740e3bc48007e9a07a6b48dadff4550e8b8766e895286f5e7dbea"
+      }
+    },
+    {
+      "review_index": 3,
+      "image_sha256": "1028cd2cc064e98351cab5c29b6e785784b8dfbc7abba1f03a99fd1b79ee60f8",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "3a5f6984f1f8484f242e242474245a5a1fc2da119fdf1d0f68e522f236dabcce",
+        "window": [
+          0,
+          0,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "2d916554b3a68394f0b6a1743446b4e2d710a1752fb3e4192660218b265cb8d5",
+        "rgb_sha256": "9db6743ab9e66329deb326f75db163348258625616aeef6eafd3cdfe18873d77",
+        "instances_sha256": "07fc7dc7ad05b9076e9e5712239a00b3aa33d72a381df316cb9a24aa1f07766d",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 73,
+        "ambiguous_whole_instances_ignored": 24,
+        "pixels": {
+          "background": 36457,
+          "pv": 19744,
+          "ignored": 9335
+        },
+        "record_sha256": "870e7f134f4e60941db1dcca39a69f8f3d03127127b3163a4d3c01e68235219c"
+      }
+    },
+    {
+      "review_index": 4,
+      "image_sha256": "20356c153181e72df4a469f5b0b0945c701105745ec703f133d767a4126383b1",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "c3ea04b4351a2cafd980689708ca7ae79c953f7a149fcb0c78396c069d3ca867",
+        "window": [
+          0,
+          0,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "78c58bfea4c0c0bd7f900762b0a16c62715be3958a398c8ee8bb831d88def5dc",
+        "rgb_sha256": "0325f8fda0b939e6e6b4b21522910b55867a4746aa68bcaa1ae10758f90e9d01",
+        "instances_sha256": "8e597a83afb17ec98867ba7bef27d0e2deaadf7739a911d3016b84e18b77f4f8",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 6,
+        "ambiguous_whole_instances_ignored": 4,
+        "pixels": {
+          "background": 26050,
+          "pv": 16044,
+          "ignored": 23442
+        },
+        "record_sha256": "a029b0ba387365b8a3f9113d71e7fe60d1d7b264f4c702abcc42c1ad9d6c415a"
+      }
+    },
+    {
+      "review_index": 5,
+      "image_sha256": "22d037409245b6a1a9fed720c8c38011f89b50646fa1b4260572bdbba8fea5fe",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "c52c9ead7905e1cfd1007563c292c0e119b04addce9b7c01c7bd3f538ced58ab",
+        "window": [
+          0,
+          244,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "c40f3d34828c86985da23cc5566f9f3c0809edbadcd5e2af44299039c1fc997b",
+        "rgb_sha256": "5f055ea5cef956b2fc7fdac4ba76a4abd8dc87e0c1a989ad4c6ab8c2a780c586",
+        "instances_sha256": "14711479dee1757d59075dc0610d3301e2a3aaef46bab6805a74a6c4ceaa7a78",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 58,
+        "ambiguous_whole_instances_ignored": 9,
+        "pixels": {
+          "background": 41572,
+          "pv": 19248,
+          "ignored": 4716
+        },
+        "record_sha256": "5a86c1625bf98e230cd972fc6370d6e440842516cc77326bf61d8c7fbab0c136"
+      }
+    },
+    {
+      "review_index": 6,
+      "image_sha256": "2706448a6d6a684b02b25b9c0bbd0779ef0047fca3583909fe42a3b602f6f379",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "38c85b2e0c37801f32e7d6f43d83140b7464e573fbecc7c265b7c20e5d3cb7d8",
+        "window": [
+          0,
+          125,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "7595051fecc16014e0175657da9ed99748545e1e7049b53569c94d1dbf9fbcaa",
+        "rgb_sha256": "d265198b19b1956416acc99128f1570ea8e60f162c644adc047ca03d62c1f52a",
+        "instances_sha256": "9183a3cac42916a6aa7b5ffc43e79846ddaa39663d57c308a644d4d37eab6a73",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 88,
+        "ambiguous_whole_instances_ignored": 9,
+        "pixels": {
+          "background": 46240,
+          "pv": 14777,
+          "ignored": 4519
+        },
+        "record_sha256": "87935686d584b5d3af84f786299e28d81c456384b0c7493a872e6e0086164b18"
+      }
+    },
+    {
+      "review_index": 7,
+      "image_sha256": "2c674438787bdab6d949e5940fde4fdccd4e26f6cfe84a33b69957d07422aa72",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "a029ae327298cb5a0a6f5e1d1cddfa01f2dc3739397155e7406e14ebf762a3f4",
+        "window": [
+          0,
+          3,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "062543d588a76bb3c27fa4ea51a8a4e3a4f8b1341484ac0c5a1b5dfded5b0f31",
+        "rgb_sha256": "42b0afe0618719146286944c3bb2575e52314452971f34ae4f0b471134ddd8b2",
+        "instances_sha256": "8d3fee4222aef548088e857c8e61198dca5a788ebad47bcd6cb18a03b91909f1",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 6,
+        "ambiguous_whole_instances_ignored": 4,
+        "pixels": {
+          "background": 31825,
+          "pv": 15247,
+          "ignored": 18464
+        },
+        "record_sha256": "4b9a773dfea169200809338ec43d3a7319086c5d113df9eceaa79e648fc97328"
+      }
+    },
+    {
+      "review_index": 9,
+      "image_sha256": "3a3b94e8bbfe3d896232ebc5f47718b1336c899273b61acc646fa8b504351776",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "07aec068d1906f00ddd92f9b099726c580f64e3a9bc5f550c54cfceba0600376",
+        "window": [
+          614,
+          253,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "6e7435199cd13ae9d51b4b81dc4168bb0f6d0d44c4b9c9c54c98df2de7382d69",
+        "rgb_sha256": "8898987a7d481ddd20ae8130aa76e910e47895b047f29a1d7abc4236a77863aa",
+        "instances_sha256": "7e7613390cccbca4781e2d14cd8f5a8f143ab19123c6196c474221c4677d32cd",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 1,
+        "ambiguous_whole_instances_ignored": 0,
+        "pixels": {
+          "background": 13364,
+          "pv": 17459,
+          "ignored": 34713
+        },
+        "record_sha256": "d238b359b3f7d0e2aba2b42f74f18907203da5093ef8e73c82de219e610d8505"
+      }
+    },
+    {
+      "review_index": 10,
+      "image_sha256": "3b0a2dde9d33cdcd885cd1a5b5263f29160fb6bc00283d351e2a3df8ab7c5de8",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "3fdb51e831c052222be2d5511436b97417cc66d9b2b47c2170a3d3c6dae5c204",
+        "window": [
+          0,
+          0,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "ae9e68042cfa3b65a4d3de366b65ba083725dc1fe67572f70cb35dec31d8cc64",
+        "rgb_sha256": "dee667b3250bd66b4056e066cea8a187689f5d5983c6ccfe2fcdb77c29cb765b",
+        "instances_sha256": "db12420f202467d0c90422fe8776bb2c4ca886e3344a93f82a66a74f831c9e2a",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 31,
+        "ambiguous_whole_instances_ignored": 8,
+        "pixels": {
+          "background": 6647,
+          "pv": 3300,
+          "ignored": 55589
+        },
+        "record_sha256": "60c037dca30440407e068defd7704e41f4bb94c5e56687afba762a80b23a6213"
+      }
+    },
+    {
+      "review_index": 12,
+      "image_sha256": "4027708bdb42274bedeb32b6d56467366e18101bc4fd4a92da2120f28f9d519b",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "386f11d6ea3f3db096ae726254428dd0743f1da217a90d1edeadcf7b971f8c57",
+        "window": [
+          0,
+          0,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "581379b629a68dc935ee2fc6851ac5ab7afbc021e2b9607a432f992e667328f1",
+        "rgb_sha256": "b119e252c6da77c3502c7f18a929d4c31ea4bd336804267aa98ed87035e3ecf3",
+        "instances_sha256": "adb6f595f673ad7cc3c18c4774ac70f19f1b7624c2218bb97997c3b69409d340",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 2,
+        "ambiguous_whole_instances_ignored": 1,
+        "pixels": {
+          "background": 33823,
+          "pv": 12127,
+          "ignored": 19586
+        },
+        "record_sha256": "279b6e0fad9c7c0b5bfa1c533926c997d5e84ee81abe963b4d642fb8de0efd12"
+      }
+    },
+    {
+      "review_index": 14,
+      "image_sha256": "4249a75b4e585c4e508f004dd322191ff7b1839aafcedbf1ffcc092d6e1773cf",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "4a7994ab4157699974ecbb7adaef879301e6dfef9d07f2e9a1bedeb78e27ec07",
+        "window": [
+          240,
+          0,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "fc59751fe80323f5d4367c4b57e3553b2f693f372f23fa3dde0dfc6ad1b1027c",
+        "rgb_sha256": "968fdeff7897ecc1a126d1d2a495a77fe93e7f4b17a2a1c2046a09180e0e3905",
+        "instances_sha256": "9d8fd482516ae32547598057bd4666a29db5113c252c463b6a102e6067bf1e46",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 15,
+        "ambiguous_whole_instances_ignored": 6,
+        "pixels": {
+          "background": 40761,
+          "pv": 9010,
+          "ignored": 15765
+        },
+        "record_sha256": "4ab40f919b88dd8de77a4bd7628d2bd2801636060e065500df6a8fe3f1d8f8bc"
+      }
+    },
+    {
+      "review_index": 15,
+      "image_sha256": "4315efd2bd0ed00ad2a0f91f728b1a3f6f309c92896824ae155cbdae89c70cef",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "547f2870a15c5b8ecaa16a4a4a8bad771533bae0090bf5f941bee9cc999afb69",
+        "window": [
+          115,
+          0,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "79225e4ce2f2c45c61f8a1a9d587c5c7c52c10e48ceb463191a38e2cc5e5aec6",
+        "rgb_sha256": "aa5c9cecfac9a8313a03bfbcdcaad96834244d86e2504ae4857d346212c63e8c",
+        "instances_sha256": "d0e2b02662e1c89510c4d9c28995acf30d702a03741d8b1f9b772240ce3aa5cb",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 4,
+        "ambiguous_whole_instances_ignored": 2,
+        "pixels": {
+          "background": 32226,
+          "pv": 16261,
+          "ignored": 17049
+        },
+        "record_sha256": "8b57058d8366ea18b98029b66cbb0a87d33e15078eaef3ac96d998a448c04a1b"
+      }
+    },
+    {
+      "review_index": 16,
+      "image_sha256": "4329e714026919ca368d588dabe45333748b3035938b831d250547fe64237664",
+      "group": "cvut-rgb-unpartitioned-source-1",
+      "split": "research_train_only",
+      "record": {
+        "profile": "cvut-grid-public-native512-area256-whole-ignore-1",
+        "reference_sha256": "4b19ac8b0a389505fcec7b1c94e350d507c0c66b68ba4b64a4af1fc388317384",
+        "window": [
+          111,
+          0,
+          512,
+          512
+        ],
+        "decoded_public_rgb_sha256": "f5d7e59556837888e06741a7988f234fdb40597b5165f12cc145cc80da429e9e",
+        "rgb_sha256": "8d25cd6d0a8d5daa4ac6ad18072c82eed737222b773354fd7931134e586e497f",
+        "instances_sha256": "8fbff0befa4bb238a9a59e02b4949e1fd6e10b01897d460cc5654ca284511a11",
+        "reviewed_crop_background": true,
+        "retained_whole_instances": 10,
+        "ambiguous_whole_instances_ignored": 4,
+        "pixels": {
+          "background": 24487,
+          "pv": 15721,
+          "ignored": 25328
+        },
+        "record_sha256": "977a687833799de2ed1d7dc986ab6589022a6e320854b03d4233788089e012df"
+      }
+    }
+  ],
+  "manifest_sha256": "416f511294a38d7ed798b1a864630037780fa5276154820fbc7fc68180f9e2b2"
+}

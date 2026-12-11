@@ -1,0 +1,33 @@
+{
+  "check": "solarcheck-dsm-frame-alignment-synthetic-1",
+  "synthetic_only": true,
+  "source_code_sha256": {
+    "src/mcm_solarcheck/services/dsm_reference_frame_alignment.py": "f2542a5c98c0ce0187217646d5db3ca0abdce806141c0382592523623143b78f",
+    "src/mcm_solarcheck/services/dsm_reference_roof.py": "dccfdb8f1c936ed9e43411f9dc13ca28402eb05bc0319a31708de46ee407a665",
+    "src/mcm_solarcheck/vision/module_frames.py": "4f401dae252482a31dea1c125b836ec539e8506cc645c7d6bfe08a8612f1129f"
+  },
+  "controlled_offset_px": [
+    3,
+    2
+  ],
+  "before_iou": 0.8422567645365573,
+  "after_iou": 0.9684843089015219,
+  "outer_frame_evidence": true,
+  "derived_counters": {
+    "input_proposals": 8,
+    "moved": 1,
+    "unchanged": 7,
+    "rejected_internal": 0,
+    "excluded_reference": 0,
+    "duplicates": 0,
+    "output_proposals": 8,
+    "ambiguous_outlines": 0,
+    "resolved_warnings": 1
+  },
+  "source_files_and_parent_unchanged": true,
+  "accuracy_verified": false,
+  "coverage_verified": false,
+  "temperature_verified": false,
+  "model_updated": false,
+  "notice": "Generated images and deliberately perturbed synthetic proposals only. No natural field accuracy or automatic module approval."
+}

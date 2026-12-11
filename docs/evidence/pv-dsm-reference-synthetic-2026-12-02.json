@@ -1,0 +1,120 @@
+{
+  "check": "solarcheck-dsm-reference-synthetic-1",
+  "checked_on": "2026-12-02",
+  "profile": "rgb-example-dsm-surface-size-1",
+  "synthetic_only": true,
+  "evaluation_scope": "fully_generated_rasters_not_natural_orthophotos",
+  "reference_assisted": true,
+  "reference_excluded_from_evaluation": true,
+  "cases": [
+    {
+      "case": "same_size",
+      "reference_examples": 1,
+      "expected_other_reference_size_modules": 11,
+      "excluded_other_size_modules": 0,
+      "unresolved_modules": 0,
+      "proposals": 11,
+      "synthetic_polygon_iou75": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "seconds": 0.1919
+    },
+    {
+      "case": "same_size_steeper_surface",
+      "reference_examples": 1,
+      "expected_other_reference_size_modules": 11,
+      "excluded_other_size_modules": 0,
+      "unresolved_modules": 0,
+      "proposals": 11,
+      "synthetic_polygon_iou75": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "seconds": 0.1931
+    },
+    {
+      "case": "different_surface_size",
+      "reference_examples": 1,
+      "expected_other_reference_size_modules": 10,
+      "excluded_other_size_modules": 1,
+      "unresolved_modules": 0,
+      "proposals": 10,
+      "synthetic_polygon_iou75": {
+        "matched": 10,
+        "additional": 0,
+        "missing": 0
+      },
+      "seconds": 0.1685
+    },
+    {
+      "case": "empty_position",
+      "reference_examples": 1,
+      "expected_other_reference_size_modules": 10,
+      "excluded_other_size_modules": 0,
+      "unresolved_modules": 0,
+      "proposals": 10,
+      "synthetic_polygon_iou75": {
+        "matched": 10,
+        "additional": 0,
+        "missing": 0
+      },
+      "seconds": 0.1711
+    },
+    {
+      "case": "unknown_dsm_pixel",
+      "reference_examples": 1,
+      "expected_other_reference_size_modules": 10,
+      "excluded_other_size_modules": 0,
+      "unresolved_modules": 1,
+      "proposals": 10,
+      "synthetic_polygon_iou75": {
+        "matched": 10,
+        "additional": 0,
+        "missing": 0
+      },
+      "seconds": 0.1729
+    },
+    {
+      "case": "rotated_24_degrees",
+      "reference_examples": 1,
+      "expected_other_reference_size_modules": 11,
+      "excluded_other_size_modules": 0,
+      "unresolved_modules": 0,
+      "proposals": 11,
+      "synthetic_polygon_iou75": {
+        "matched": 11,
+        "additional": 0,
+        "missing": 0
+      },
+      "seconds": 0.4554
+    }
+  ],
+  "source_sha256": {
+    "src/mcm_solarcheck/vision/dsm_reference_modules.py": "9092d5abfdd6b16fda132c0890378f17e1cfaf01758f14e9accbfb532d1fca7c",
+    "src/mcm_solarcheck/services/dsm_reference_comparison.py": "914c8b1fc6f8707daec70bcc6e02a14679a0b602107bed042813d69af0af7bf9",
+    "src/mcm_solarcheck/gui/dsm_reference_comparison.py": "19ce40a0fa534949fdf2a853f5c5c409f4dcb34c985d025a1ea86685d84a448c",
+    "scripts/MCM_SolarCheck_DSM_REFERENZ.py": "cf404d74ec122f7a2ba00b561c5cf2ee4647bd7754a2e288fea5d50b858e309c"
+  },
+  "runtime": {
+    "numpy": "2.5.5",
+    "opencv": "4.14.0"
+  },
+  "customer_images_read": false,
+  "customer_images_exported": false,
+  "training_started": false,
+  "model_updated": false,
+  "dsm_generated": false,
+  "photogrammetry_started": false,
+  "accuracy_verified": false,
+  "coverage_verified": false,
+  "georeferencing_verified": false,
+  "temperature_verified": false,
+  "pair_registered": false,
+  "physical_module_ids_confirmed": false,
+  "automatically_accepted": false,
+  "production_approved": false,
+  "notice": "Synthetic reference-assisted engineering check only. Counts exclude the supplied example and refer only to supported modules matching its surface size. Unknown or differently sized modules remain outside that group; no complete-plant accuracy, metric-quality or Celsius approval."
+}

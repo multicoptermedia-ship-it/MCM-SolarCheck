@@ -1,0 +1,119 @@
+{
+  "check": "solarcheck-yolo-context-repair-evidence-1",
+  "public_qualification": {
+    "n": {
+      "totals": {
+        "baseline": {
+          "iou050": {
+            "reference_instances": 717,
+            "predictions": 1161,
+            "matched_instances": 399,
+            "additional_predictions": 671,
+            "missed_references": 318
+          },
+          "iou075": {
+            "reference_instances": 717,
+            "predictions": 1161,
+            "matched_instances": 248,
+            "additional_predictions": 830,
+            "missed_references": 469
+          }
+        },
+        "metrics": {
+          "iou050": {
+            "reference_instances": 717,
+            "predictions": 1111,
+            "matched_instances": 409,
+            "additional_predictions": 618,
+            "missed_references": 308
+          },
+          "iou075": {
+            "reference_instances": 717,
+            "predictions": 1111,
+            "matched_instances": 257,
+            "additional_predictions": 778,
+            "missed_references": 460
+          }
+        }
+      },
+      "per_image_passed": 24,
+      "qualified_for_runtime_trial": true
+    },
+    "s": {
+      "totals": {
+        "baseline": {
+          "iou050": {
+            "reference_instances": 717,
+            "predictions": 895,
+            "matched_instances": 305,
+            "additional_predictions": 501,
+            "missed_references": 412
+          },
+          "iou075": {
+            "reference_instances": 717,
+            "predictions": 895,
+            "matched_instances": 167,
+            "additional_predictions": 644,
+            "missed_references": 550
+          }
+        },
+        "metrics": {
+          "iou050": {
+            "reference_instances": 717,
+            "predictions": 854,
+            "matched_instances": 329,
+            "additional_predictions": 441,
+            "missed_references": 388
+          },
+          "iou075": {
+            "reference_instances": 717,
+            "predictions": 854,
+            "matched_instances": 196,
+            "additional_predictions": 579,
+            "missed_references": 521
+          }
+        }
+      },
+      "per_image_passed": 24,
+      "qualified_for_runtime_trial": true
+    }
+  },
+  "independent_test": false,
+  "reference_observations_not_unique_modules": true,
+  "partial_crowd_predictions_may_be_ignored": true,
+  "empty_base_recovery_public_case_available": false,
+  "empty_base_recovery_synthetic_tested": true,
+  "local_tests_passed": 95,
+  "new_cases": 24,
+  "actual_weight_worker_cases_passed": 4,
+  "policy_runtime_equivalence_cases": 6,
+  "standard_predictions_unchanged_n": 8,
+  "standard_predictions_unchanged_s": 7,
+  "protected_sources_unchanged": 11,
+  "customer_images_read": false,
+  "training_started": false,
+  "model_updated": false,
+  "production_approved": false,
+  "ci_at_exact_head": "see_draft_pr9",
+  "source_capsule_sha256": "7dd468266e7e466dd20adfbbb743c08c19b663c0e8eacb7af4e98c91b8a936ed",
+  "source_files_sha256": {
+    "src/mcm_solarcheck/vision/cvut_yolo_context_detector.py": "d340b19569e9885b4e82e32fb837f17daa1579e3f8640d7d066d83c203910f82",
+    "src/mcm_solarcheck/vision/cvut_yolo_module_detector.py": "f04b56593410569af5ed1e3b49d070c0095300f8a32311406bea421d0b613b7d",
+    "src/mcm_solarcheck/services/thermal_partial_model_comparison.py": "77684fc6e295042f5d9b8b23b686f77321aef68bab29c09122cac45c2a44548d",
+    "src/mcm_solarcheck/gui/thermal_partial_pv.py": "283ce938dc269744cf067b4b8c7a32804707ff40856da0f41a466e920be6c071",
+    "src/mcm_solarcheck/gui/thermal_partial_model_comparison.py": "c6dff48df6d7c400a1a28f5bc69e04bdf552d1ceac67045b2a43f6fff3b1367f",
+    "scripts/MCM_SolarCheck_PV_MODELLVERGLEICH.py": "3433e6e48dd88cc653de7c5e5c6e43a06b8a0ea2a5d4350a30eb8bf859240e0d"
+  },
+  "research_sources_sha256": {
+    "protocol.json": "cdb2777b0527cc697c3375142ab51460477ef30bc40eef89946fd6214f38478c",
+    "consensus-protocol.json": "3db7c3c462a8549d19662265ae43a469c306ffafbc15e3cce293d3e3d5d69c9e",
+    "consensus-repair-protocol.json": "46d9e7c30f9a1a75fd19c361a7ec3d37e685b2f06cf42a23054f766dff777df6",
+    "compare_selection.py": "cfc06437b8d790e4b3452c3c8ce2f37be29bdcb5712f78b9c5a4c6788d691024",
+    "compare_consensus.py": "dece132a80b14c49a939b4e88a51bb14321d48479926a17975c04a22454327f0",
+    "compare_consensus_repair.py": "1caf5a7552c140174f7caf3c3e338e6fc26afd73cd91ea979526c6dd26c26781",
+    "context_repair.py": "f6081216078b87b151ba28452a365006fb95211ccd3d0bdac6fccf956dacc415",
+    "qualify_context_repair.py": "e2f22af9167bac194bcf842183a35356055d84b3b714d39929f96aa1c2d1bb08",
+    "verify_runtime_policy.py": "8417452c806c7fafd404d81ecd57edf232ea8c4394c4402abc4b4455d790e8bf",
+    "compare_standard_unchanged.py": "e621ad04e8a6092249660bbdc0d11b42ac2d6b1e20623bf82d29e79fa05052d8"
+  }
+}

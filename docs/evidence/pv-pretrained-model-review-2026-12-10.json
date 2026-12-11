@@ -1,0 +1,153 @@
+{
+  "check": "solarcheck-public-pretrained-model-review-1",
+  "date": "2026-12-10",
+  "scope": "publisher_sources_metadata_training_code_and_selected_public_label_examples",
+  "recommendation": "PV-Hawk_RGB_segmentation_only_as_next_frozen_comparator",
+  "baseline": "existing_CVUT_YOLO_no_replacement_approved",
+  "new_model_inference_performed": false,
+  "new_weights_downloaded": false,
+  "training_started": false,
+  "model_updated": false,
+  "customer_images_read": false,
+  "production_approved": false,
+  "reserved024_pixels_read": false,
+  "source_files": [
+    {
+      "name": "Cyrille37--solar-panels-IGN-bdortho.json",
+      "bytes": 1216,
+      "sha256": "ab8b08acf8cab2b83a95823af35b521330c4929eec59e5030041a194ec0e66ca"
+    },
+    {
+      "name": "Cyrille37--solar-panels-IGN-bdortho.md",
+      "bytes": 466,
+      "sha256": "ed7c6d15bf0f83622a4d1dd585a47020b5ed33fa9c843ecc99fcc58d38442509"
+    },
+    {
+      "name": "agademer--yolo-remote-sensing-photovoltaic.json",
+      "bytes": 1846,
+      "sha256": "8544597016d845932b5f6d19ba47ef00bd9b7054010df544a28a6ff964f88825"
+    },
+    {
+      "name": "agademer--yolo-remote-sensing-photovoltaic.md",
+      "bytes": 8491,
+      "sha256": "9c4bc822a2fd748046ba4533482d132dab709cf9622130c883e4fdfa1928a22c"
+    },
+    {
+      "name": "finloop--yolov8s-seg-solar-panels.json",
+      "bytes": 3086,
+      "sha256": "6f32772f774341e25643449e207142152b089d1c20e4ef6f3a5d85c7017efc59"
+    },
+    {
+      "name": "finloop--yolov8s-seg-solar-panels.md",
+      "bytes": 932,
+      "sha256": "665c6d646fac606e3fa1d04e821cdb622a7d8cf382c977f88dd793f345527c0e"
+    },
+    {
+      "name": "finloop-args.yaml",
+      "bytes": 1365,
+      "sha256": "c85e10e6abba300a2b539daba7c0933df0fca57952d1b51ab2f92a7d93015fcb"
+    },
+    {
+      "name": "finloop-results.csv",
+      "bytes": 96480,
+      "sha256": "9820bc61dc0487fcfb436bf6af54464207cd6ad9767f9f3bde58e070a4d5ed71"
+    },
+    {
+      "name": "finloop-tree.json",
+      "bytes": 4297,
+      "sha256": "2a48abe40fccfadcf4f34b2730bd7cea82f7f965cbebe112643f92795f9ddd66"
+    },
+    {
+      "name": "geobase--solar-panel-detection.json",
+      "bytes": 999,
+      "sha256": "2f7d80cdbcb62a883cf18ed2f960978cab7050a3d1c6103944afa10f0f494e36"
+    },
+    {
+      "name": "geobase--solar-panel-detection.md",
+      "bytes": 3306,
+      "sha256": "86d66457c4bb0a6f640eebaf2bca6644e6d10f52ed9d87fca89853396687f5af"
+    },
+    {
+      "name": "github-deep-captures.json",
+      "bytes": 39285,
+      "sha256": "db84cd3e5b27f69b0c8cd3db0bf1d59a999946a6fa0cba72f1ab6f7e72b2f957"
+    },
+    {
+      "name": "github-source-captures.json",
+      "bytes": 133371,
+      "sha256": "525829adc6e8d605c392b977ab381889693b1e35c71f478aaa2ddbbb3551036a"
+    },
+    {
+      "name": "obb-meta.json",
+      "bytes": 484,
+      "sha256": "a64e1fc45d5cec15ae6dff04460a4ff10f07325fbecfdffaa13bc005c011f6fd"
+    },
+    {
+      "name": "photovoltaic-hf.json",
+      "bytes": 5808,
+      "sha256": "d44a6cdd24ccbd82a78fbfc4c873d838c392e256a73511b1cba07f69f75f9f52"
+    },
+    {
+      "name": "saad-readme.md",
+      "bytes": 291,
+      "sha256": "15ae9f54098cbfcd360806bd07e18a559e6f68f063134265ffc1d6087546f501"
+    },
+    {
+      "name": "saad-space.json",
+      "bytes": 1128,
+      "sha256": "aed150f58ce776b2ac5bb4c70640275303130c4f29904fc832814a9ff9a4184a"
+    },
+    {
+      "name": "solar-panel-hf.json",
+      "bytes": 40734,
+      "sha256": "3e7e667cd2832afd315bac0b524d383ad70d79c1c3f7d72738ae2f79c8ae64bb"
+    },
+    {
+      "name": "solar-panel-segmentation-hf.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  ],
+  "viewed_public_examples": [
+    {
+      "name": "finloop-labels.jpg",
+      "sha256": "f245d9bd011f16961cdd11d8bdd2b7510a9fbcdbb22aaac338df139eb30af35e",
+      "finding": "PV_groups_in_examined_validation_examples"
+    }
+  ],
+  "report": {
+    "path": "PV_PRETRAINED_MODELS_2026-12-10.md",
+    "sha256": "d78750e3d3a5e1080dbc970c502defc09a23ca31cc4eed5a38c6a596c6dd383d"
+  },
+  "source_capsule": {
+    "path": "pv-pretrained-model-review-2026-12-10-sources.zip",
+    "bytes": 95611,
+    "sha256": "df6db20a863c07b59827abfd05f3c16b308005e7b8f917db611b43d4e583024e"
+  },
+  "qualified_metadata": {
+    "finloop_revision": "c94c55ff22debf46cdcffb4bbc23a9c464ba83fd",
+    "finloop_weight_lfs_sha256": "9379f467a6e97a72bbda1ff81096e56f8f87831660b29436fc5783a043e0b94b",
+    "finloop_weight_bytes": 23815362,
+    "pv_hawk_release": "v1.0.0",
+    "pv_hawk_rgb_weight_bytes": 255858144,
+    "pv_hawk_rgb_asset_id": 77972448,
+    "pv_hawk_rgb_weight_sha256_verified": false,
+    "solarvision_weight_bytes": 20538276,
+    "empty_obb_card_revision": "681627d7113c692630a52c01382ae5767fb2280f",
+    "empty_obb_card_used_storage": 0
+  },
+  "verification": {
+    "report_hash_verified": true,
+    "source_capsule_crc_and_hash_verified": true,
+    "source_files_verified": 19,
+    "local_links_valid": true,
+    "all_runtime_and_tests_unchanged": true,
+    "checkpoint_characters": 8427,
+    "head": "ea4056399c733dcfa98d64a30a068bfb967ff2a1",
+    "branch": "feature/orthofoto-license-neutral-rgb-first-20261028",
+    "handoff_tests_passed": 2,
+    "new_model_inference_performed": false,
+    "new_training_started": false,
+    "git_commit_or_push_performed": false
+  }
+}

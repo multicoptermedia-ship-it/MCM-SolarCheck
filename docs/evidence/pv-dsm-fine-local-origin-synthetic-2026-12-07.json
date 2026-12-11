@@ -1,0 +1,58 @@
+{
+  "check": "solarcheck-dsm-fine-local-origin-synthetic-1",
+  "synthetic_only": true,
+  "source_code_sha256": {
+    "src/mcm_solarcheck/services/dsm_frame_fine_alignment.py": "b256d52ff3691e09d4b125f04a933fc646a1038498348e1e2389c8344170428e",
+    "src/mcm_solarcheck/services/dsm_reference_comparison.py": "75205191546fca3ad541f28fb856c7b20a59e861b9d073cb19de72d9634c1cba",
+    "src/mcm_solarcheck/gui/dsm_reference_comparison.py": "9758fccfd6c148a04ab13df6df7786c4b62385fb4f3c611b81678d33ee4695c9"
+  },
+  "previous_source_commit": "9b24c81e4d054450aa49cc9b85569c5d0b532631",
+  "controlled_cases": [
+    {
+      "brighter_parallel_line_distance_px": 8,
+      "initial_end_error_px": 1,
+      "initial_iou": 0.9876543209876543,
+      "previous_iou": 0.9876543209876543,
+      "updated_iou": 0.9998367525235254,
+      "previous_gate": "outside_limits",
+      "updated_gate": "candidate_proposed",
+      "original_movement_bounds_passed": true
+    },
+    {
+      "brighter_parallel_line_distance_px": 9,
+      "initial_end_error_px": 2,
+      "initial_iou": 0.975609756097561,
+      "previous_iou": 0.975609756097561,
+      "updated_iou": 0.9998369432008842,
+      "previous_gate": "outside_limits",
+      "updated_gate": "candidate_proposed",
+      "original_movement_bounds_passed": true
+    }
+  ],
+  "derived_counts": {
+    "input_proposals": 8,
+    "moved": 2,
+    "unchanged": 6,
+    "overlap_blocked": 0,
+    "ambiguous_outlines": 0,
+    "resolved_warnings": 1
+  },
+  "fine_gate_counts": {
+    "no_ridge_fit": 0,
+    "already_centered": 6,
+    "outside_limits": 0,
+    "unsupported_frame": 0,
+    "dsm_size": 0,
+    "outer_profile": 0,
+    "uncentered_frame": 0,
+    "invalid_local_geometry": 0,
+    "outside_report_window": 0,
+    "candidate_proposed": 2
+  },
+  "prior_nonzero_fine2_report_unchanged": true,
+  "rerun_uses_original_frame_parent": true,
+  "source_files_and_parents_unchanged": true,
+  "accuracy_verified": false,
+  "model_updated": false,
+  "notice": "Generated RGB/DSM only; brighter-neighbour reproduction does not establish the cause of all 325 real outside_limits results. No larger movement or missing module is manufactured."
+}

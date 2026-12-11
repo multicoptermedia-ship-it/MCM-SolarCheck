@@ -1,0 +1,59 @@
+{
+  "check": "solarcheck-additional-public-data-inventory-1",
+  "checked_on": "2026-12-01",
+  "source_url": "https://zenodo.org/records/16420123",
+  "license_declared": "CC-BY-4.0",
+  "archive_bytes": 15172606,
+  "archive_sha256": "8a7ed5ee3be038c4dbcab95f3523851f10e45cf666273abcab67d13a223f3474",
+  "publisher_md5": "c7c8b85ed4dbe6d7422e45b1776d3fa7",
+  "publisher_md5_verified": true,
+  "split_inventory": {
+    "test": {
+      "images": 35,
+      "labels": 35,
+      "label_rows": 2363,
+      "images_without_matching_label": 0,
+      "empty_label_files": 0
+    },
+    "train": {
+      "images": 235,
+      "labels": 233,
+      "label_rows": 18487,
+      "images_without_matching_label": 2,
+      "empty_label_files": 0
+    },
+    "val": {
+      "images": 83,
+      "labels": 83,
+      "label_rows": 5828,
+      "images_without_matching_label": 0,
+      "empty_label_files": 0
+    }
+  },
+  "label_field_counts": {
+    "5": 26678
+  },
+  "class_row_counts": {
+    "0": 26678
+  },
+  "malformed_or_out_of_unit_rows": 0,
+  "exact_duplicate_rows_within_file": 0,
+  "images_without_matching_labels": 2,
+  "labels_without_images": 0,
+  "annotation_kind": "axis_aligned_yolo_boxes_not_instance_polygons",
+  "site_disjointness_verified": false,
+  "image_pixels_decoded": false,
+  "model_loaded": false,
+  "training_started": false,
+  "customer_images_read": false,
+  "model_updated": false,
+  "accuracy_verified": false,
+  "automatically_accepted": false,
+  "coverage_verified": false,
+  "georeferencing_verified": false,
+  "temperature_verified": false,
+  "pair_registered": false,
+  "physical_module_ids_confirmed": false,
+  "production_approved": false,
+  "notice": "Public archive/text inventory only. No instance polygons; two images without labels are unknown, not verified negatives. Publisher prose says 351 images but archive has 353 JPEGs and 351 labels. No image pixel decoding or model execution. Counts do not establish annotation correctness, completeness or unique physical modules."
+}

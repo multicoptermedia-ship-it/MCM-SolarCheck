@@ -1,0 +1,680 @@
+{
+  "check": "solarcheck-cvut-grid-reference-evidence-1",
+  "status": "qualified_geometry_not_training_ready",
+  "source_url": "https://imr.ciirc.cvut.cz/Datasets/PVsegmentation",
+  "source_catalog_sha256": "c0977c88e9e548c1a67da930032c60a3be59663e3384c2a03444cbd74636cbd8",
+  "checksum_kind": "locally_observed_members_not_publisher_verified",
+  "label_policy": "cvut-original-projected-grid-no-clipping-1",
+  "license_declared": "CC-BY-4.0",
+  "license_decision": "unreviewed",
+  "images": 53,
+  "images_quarantined": 1,
+  "totals": {
+    "source_cells": 3431,
+    "accepted": 2831,
+    "ignored": 589,
+    "duplicates": 0,
+    "quarantined": 11
+  },
+  "notice": "Original projected grid references only; no visible-corner, complete-background or site-split claim. Ungrouped source views remain together and unassigned. No training, model or image decoding.",
+  "training_started": false,
+  "training_ready": false,
+  "image_decoding_verified": false,
+  "customer_images_read": false,
+  "model_updated": false,
+  "test_pixels_read": false,
+  "accuracy_verified": false,
+  "automatically_accepted": false,
+  "physical_module_ids_confirmed": false,
+  "coverage_verified": false,
+  "georeferencing_verified": false,
+  "temperature_verified": false,
+  "pair_registered": false,
+  "production_approved": false,
+  "station_disjoint": false,
+  "visible_corner_eligibility_verified": false,
+  "report_sha256": "349694d41a7da33522a20c07681d858dca7b75cbd48cc79bc93cdbe127a187a8",
+  "full_report_sha256": "5acf854a8e6c6fc0d094f69ebcc311ca4e34a0c2e04a27bee50a92094ea3f635",
+  "full_report_bytes": 2040511,
+  "source_selected_members_unchanged": true,
+  "cancel_restart_reopen_verified": true,
+  "source_selection": "106 original public members verified by observed SHA256, no complete archive SHA claim",
+  "rows": [
+    {
+      "image_sha256": "ff566fa9649c8e1c4066435ba5e6d426ee051d4d82008541e70a24acd3e7a62b",
+      "reference_sha256": "d4016be5ff5cb92d2f2b2e5b5ef88111045be6a7520e086eab893f388cedb9e4",
+      "counts": {
+        "source_cells": 12,
+        "accepted": 10,
+        "ignored": 2,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "d7bdc9822c128a5ffa9e664a4474195448821df5ff5186017c2df18e16b6d8ad",
+      "reference_sha256": "d1f2dbd2120d64b74a81c291392fed95ec423ddaeff64059e43a904496f11cb1",
+      "counts": {
+        "source_cells": 6,
+        "accepted": 6,
+        "ignored": 0,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "3e968bb843f85f8c120e08ddd3c2c53343fcbabbacc5bb78c58402140a9831e6",
+      "reference_sha256": "9a297554394ece3b9b393a5b2ce01f2405c9e6b6edc4f72c1340502d100d045f",
+      "counts": {
+        "source_cells": 4,
+        "accepted": 4,
+        "ignored": 0,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "4315efd2bd0ed00ad2a0f91f728b1a3f6f309c92896824ae155cbdae89c70cef",
+      "reference_sha256": "547f2870a15c5b8ecaa16a4a4a8bad771533bae0090bf5f941bee9cc999afb69",
+      "counts": {
+        "source_cells": 8,
+        "accepted": 8,
+        "ignored": 0,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "ff8acc1cb08b4013994a07515c958264a071b315aaaae10a8e62c4c56a223fbc",
+      "reference_sha256": "dbd686c04b33efd1d5ea4f1dea37dcbff226b61c83a18dce365c2054f5bfc7e0",
+      "counts": {
+        "source_cells": 14,
+        "accepted": 8,
+        "ignored": 6,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "747d94f185cb02491fba127e143b17e48601a497151a982f476908b7ca0d3794",
+      "reference_sha256": "0fd174ea3b66bffd766b88c0ab1891f7d73f5d23ba5f5a0b5ddb4dd173e39571",
+      "counts": {
+        "source_cells": 7,
+        "accepted": 3,
+        "ignored": 4,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "4027708bdb42274bedeb32b6d56467366e18101bc4fd4a92da2120f28f9d519b",
+      "reference_sha256": "386f11d6ea3f3db096ae726254428dd0743f1da217a90d1edeadcf7b971f8c57",
+      "counts": {
+        "source_cells": 6,
+        "accepted": 5,
+        "ignored": 1,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "fe9ced348e839e3bdf2abf404c180b693590f8327c755802d134fdcf6b37e678",
+      "reference_sha256": "10d6eac6156982e2e31e40bbe615e3b12e54c82091107c260f2c0d7810d6233e",
+      "counts": {
+        "source_cells": 12,
+        "accepted": 10,
+        "ignored": 2,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "4ff59e702bc7eb33f494f63f7b9dac4b7f26b1ca0e5b8f0e8f0782981132979d",
+      "reference_sha256": "e54191e81776a63a0a939bd53f34f0c68e7c8810b30165dceea1bdb164914a4e",
+      "counts": {
+        "source_cells": 16,
+        "accepted": 14,
+        "ignored": 2,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "1d9fbc9e3aaa21277ac7bb1cd65a129189cd8362110b20ce4e6a7c0fa232a776",
+      "reference_sha256": "cdff26024c201cf80babb4633b616f522593b9cfd8b59a759a83eee521940a90",
+      "counts": {
+        "source_cells": 11,
+        "accepted": 0,
+        "ignored": 0,
+        "duplicates": 0,
+        "quarantined": 11
+      },
+      "geometry_status": "quarantined_ambiguous_geometry"
+    },
+    {
+      "image_sha256": "c63cd19b864bb997d55e16d1804e200bb2946af9d9a641b7e6cbd15e55ec12d3",
+      "reference_sha256": "b45dded4d318a31cba29a87a1a437036072cfbaf76086c9fb4583e804d03748b",
+      "counts": {
+        "source_cells": 4,
+        "accepted": 2,
+        "ignored": 2,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "e4c9f690c4d79cf4da25ef55e2ac1a502350184b4168366d595b866fef885d4d",
+      "reference_sha256": "04be4436341cb01e8cf6ae0d46fc4e3dbc9398559d9241bf6d2c66f9167a47c5",
+      "counts": {
+        "source_cells": 15,
+        "accepted": 13,
+        "ignored": 2,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "640d15635e81c735a1f9718c7a7c0281946b4e4203b53cadcb70ee13431b74de",
+      "reference_sha256": "f4ca78ca398646537611a089febfc08a2634b950be2e814be21b5a04c0d20365",
+      "counts": {
+        "source_cells": 5,
+        "accepted": 5,
+        "ignored": 0,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "3a3b94e8bbfe3d896232ebc5f47718b1336c899273b61acc646fa8b504351776",
+      "reference_sha256": "07aec068d1906f00ddd92f9b099726c580f64e3a9bc5f550c54cfceba0600376",
+      "counts": {
+        "source_cells": 6,
+        "accepted": 6,
+        "ignored": 0,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "d1e8c517b8c2109038059aa78640a742ccee3f6b3404dadf0015179846fa4399",
+      "reference_sha256": "037f6e126ed6f21d01a64435b102877f42f7a52e99edaf5f3905a480c1d8a43d",
+      "counts": {
+        "source_cells": 36,
+        "accepted": 36,
+        "ignored": 0,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "312c48a152d2ec7368edaf231ab3fd90b4f3f30e5130a48ba8ceedb15fdc5912",
+      "reference_sha256": "afc06e48088ae9417df78369ce31604a0f47643a0583a005fc882b921e6982b0",
+      "counts": {
+        "source_cells": 20,
+        "accepted": 13,
+        "ignored": 7,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "2706448a6d6a684b02b25b9c0bbd0779ef0047fca3583909fe42a3b602f6f379",
+      "reference_sha256": "38c85b2e0c37801f32e7d6f43d83140b7464e573fbecc7c265b7c20e5d3cb7d8",
+      "counts": {
+        "source_cells": 198,
+        "accepted": 192,
+        "ignored": 6,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "dfbda223d7e438893bf40b2e944f38682ae4b59b22c63ce116fd3bb8c0d8f30c",
+      "reference_sha256": "4c9d957762c0b0c951da05fb5f8dcb7a78cb30a2ed483d9e3b63c841e0e9bd7d",
+      "counts": {
+        "source_cells": 171,
+        "accepted": 166,
+        "ignored": 5,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "8c20524292bd4854e74f63b9bf785a7165a1deecbae3a084d5aefaaf1c71c31d",
+      "reference_sha256": "3440713564c3691f4edac9b79986566c3caaac17655ac840b3fb4691e3588b39",
+      "counts": {
+        "source_cells": 114,
+        "accepted": 110,
+        "ignored": 4,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "5f1f63dffddf1f407fc235fa7de17e52787ee36ba1f0b14693710a0cf58908dc",
+      "reference_sha256": "b973c7a94912b27d59a71c0a7bf883e6a1ebe0ed37430633589821f9393f6065",
+      "counts": {
+        "source_cells": 22,
+        "accepted": 18,
+        "ignored": 4,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "4329e714026919ca368d588dabe45333748b3035938b831d250547fe64237664",
+      "reference_sha256": "4b19ac8b0a389505fcec7b1c94e350d507c0c66b68ba4b64a4af1fc388317384",
+      "counts": {
+        "source_cells": 46,
+        "accepted": 45,
+        "ignored": 1,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "2c674438787bdab6d949e5940fde4fdccd4e26f6cfe84a33b69957d07422aa72",
+      "reference_sha256": "a029ae327298cb5a0a6f5e1d1cddfa01f2dc3739397155e7406e14ebf762a3f4",
+      "counts": {
+        "source_cells": 24,
+        "accepted": 22,
+        "ignored": 2,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "89f98fb4f194d689ac51a7fb0b317bdcac4129e0a6539724bc56326d8e777b30",
+      "reference_sha256": "7bd4b0b5dff1ad0953afc0db79f7b84328e16783b3200f3b680593d7a8b59a4c",
+      "counts": {
+        "source_cells": 50,
+        "accepted": 47,
+        "ignored": 3,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "c77828492921cc4a552c296f0bd206a62f63ca39562577f32daa22a3fd5e7be6",
+      "reference_sha256": "7444fea4291e6be2e2ad529daca5b33e842d71d47661ad228904f0f16fa9ec35",
+      "counts": {
+        "source_cells": 80,
+        "accepted": 63,
+        "ignored": 17,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "b711f4058660fe3c3d2a0852c4283589161aeada60753a39499588de85773f94",
+      "reference_sha256": "ad59b46a0e6903fa2732f0c34f6279feef26fd5d73213887f0f6eb75bc237d00",
+      "counts": {
+        "source_cells": 42,
+        "accepted": 38,
+        "ignored": 4,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "77c68d76e0ebf18ecacb225426c135d910fd57db3bc37eb60e096053da77b1a1",
+      "reference_sha256": "7a5762c31e1379065e2f3c549f97fc4d31c5b84a4af17939614188e73cff3b55",
+      "counts": {
+        "source_cells": 130,
+        "accepted": 120,
+        "ignored": 10,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "b4a80bf7b353ef6c7df200a6f406245757f55ffd52b160c61651824b5a678dac",
+      "reference_sha256": "24e41ad191dec35839fe17701e8df9a11cc48588b44576e22fef45089d5311d5",
+      "counts": {
+        "source_cells": 147,
+        "accepted": 100,
+        "ignored": 47,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "07b80f633e4a92408ccc4aebbf7d3fae2a8aadf45a668d6e64cfab9659b2a06b",
+      "reference_sha256": "9c1efc6d2c8ff09f7709f73af0a059c9ef8bc60f060160abff196467b93e9d5f",
+      "counts": {
+        "source_cells": 145,
+        "accepted": 98,
+        "ignored": 47,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "d1921e93f880eb8370f7ca9208232669c35b05ac315d129118bc6dea33f54330",
+      "reference_sha256": "1b30285c222f5df84b7a87218c067accd6c70d522c816dde2b18d9a17a1719cb",
+      "counts": {
+        "source_cells": 113,
+        "accepted": 105,
+        "ignored": 8,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "903fb2d68662333c7368b97268fb7016ebf5437cc1f3bc749c752279e7f26cee",
+      "reference_sha256": "111204b044b5ed0614bb972c7454951b0c7fda2e5f465b1a351aadd02539b854",
+      "counts": {
+        "source_cells": 107,
+        "accepted": 74,
+        "ignored": 33,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "ec0b583b636b6b06b0086ceaf5d7b02c3c49ef33a51cb999045eea9802b61828",
+      "reference_sha256": "e91a19bff5b1c17aa51f383d5e177a53093ddda03c334fe8f5b9880597dd691f",
+      "counts": {
+        "source_cells": 111,
+        "accepted": 102,
+        "ignored": 9,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "1028cd2cc064e98351cab5c29b6e785784b8dfbc7abba1f03a99fd1b79ee60f8",
+      "reference_sha256": "3a5f6984f1f8484f242e242474245a5a1fc2da119fdf1d0f68e522f236dabcce",
+      "counts": {
+        "source_cells": 215,
+        "accepted": 189,
+        "ignored": 26,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "b516b3494a5cb929e2b9b46bca94304e4b43b874371b0ac3f6f181ca9a780fec",
+      "reference_sha256": "32e0e666129b9f99f237d11ea128a9fefdc7d19dbdefb6c7cc90030e9d09d20b",
+      "counts": {
+        "source_cells": 119,
+        "accepted": 92,
+        "ignored": 27,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "fd2246a929b163810ed13032fd45aba07686de8b18d7a74a7e76ae8bcac8d3ba",
+      "reference_sha256": "94cce44146c800eee6bfa03ddc360cebc01fb3af8dbf49a30d1455ce14d4b995",
+      "counts": {
+        "source_cells": 98,
+        "accepted": 92,
+        "ignored": 6,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "22d037409245b6a1a9fed720c8c38011f89b50646fa1b4260572bdbba8fea5fe",
+      "reference_sha256": "c52c9ead7905e1cfd1007563c292c0e119b04addce9b7c01c7bd3f538ced58ab",
+      "counts": {
+        "source_cells": 269,
+        "accepted": 262,
+        "ignored": 7,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "4041647b61152db990b36f0a3c7d141470669fb54e588374bf790207e7d41552",
+      "reference_sha256": "c0eb1ff1685b458cfcaa7259adf6303f82f43df0ce0831a435a7d840cb0d22eb",
+      "counts": {
+        "source_cells": 73,
+        "accepted": 42,
+        "ignored": 31,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "d0a988d40b3a80e05332618ff431c5ebfa44df9658a6e8b8cc7a729f6e78e131",
+      "reference_sha256": "aec77835f35bdd058066fb2fe098c5a95a22c49ffae1d3a40d50e06097e0d9fb",
+      "counts": {
+        "source_cells": 63,
+        "accepted": 36,
+        "ignored": 27,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "3b0a2dde9d33cdcd885cd1a5b5263f29160fb6bc00283d351e2a3df8ab7c5de8",
+      "reference_sha256": "3fdb51e831c052222be2d5511436b97417cc66d9b2b47c2170a3d3c6dae5c204",
+      "counts": {
+        "source_cells": 61,
+        "accepted": 39,
+        "ignored": 22,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "d3333b3bd7aec03bdddfa333666635b3b4e550822481aea0b440c52b30a0ad9d",
+      "reference_sha256": "57c952d333d4aecfb83f5f64e591455f302bdadbf476ffb57b3094b75fcb4674",
+      "counts": {
+        "source_cells": 20,
+        "accepted": 18,
+        "ignored": 2,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "5421342bf2865c4571badd80a6696f6d3c1aa3001ab099cb892c2af7687fd4a7",
+      "reference_sha256": "5937829c167fd7930a7827b5a42b7769c230e5e47d43df02a68fba2b598d319d",
+      "counts": {
+        "source_cells": 25,
+        "accepted": 20,
+        "ignored": 5,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "86ed1be23da4ef722e089b8af9378d461e1b2201859287ef47ad45e82edae50b",
+      "reference_sha256": "134139344bbdc74c10352f0ffe07c690f31245eedeb759fb046a185c847e5153",
+      "counts": {
+        "source_cells": 24,
+        "accepted": 16,
+        "ignored": 8,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "9f1ea516c8f912f168edc7cafe378065fc0041455416483794ce14eae8307791",
+      "reference_sha256": "0c9f673a39d194f69fa607b1d693d0894728b54588b55a3cfcbdc57a7fffe6fd",
+      "counts": {
+        "source_cells": 42,
+        "accepted": 24,
+        "ignored": 18,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "4249a75b4e585c4e508f004dd322191ff7b1839aafcedbf1ffcc092d6e1773cf",
+      "reference_sha256": "4a7994ab4157699974ecbb7adaef879301e6dfef9d07f2e9a1bedeb78e27ec07",
+      "counts": {
+        "source_cells": 61,
+        "accepted": 44,
+        "ignored": 17,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "c277141a3dd3e50ca66fcfaf68f819fa0e420ccff13015408395a307f358e431",
+      "reference_sha256": "119aabe9b8c884485218829a49f395e6c723e9efdf5ed007e2d370b487d9a74e",
+      "counts": {
+        "source_cells": 35,
+        "accepted": 16,
+        "ignored": 19,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "4411e3f66823be2dfb595fcdca8b5518c275c0b333e38a3b129f785ed00df0fd",
+      "reference_sha256": "f38f88c0de17764d5448709aab77655e0b491f47ba50ec4a991ce5627b63ca6c",
+      "counts": {
+        "source_cells": 51,
+        "accepted": 38,
+        "ignored": 13,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "47ef9b7121e347c4b1efe43ade9404d876c300aef52f45fd5f9b518fdb806f2c",
+      "reference_sha256": "ee3ac5ec7cf10ccceeb779786184e233f694874cc6f2fd3d35269576543d6234",
+      "counts": {
+        "source_cells": 27,
+        "accepted": 14,
+        "ignored": 13,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "5858058f2456a70bede30787f05873690a0afd9bdafd2ec60243b930953daaec",
+      "reference_sha256": "ba61252d9e72d3226d170c1f8fb5ad9dd3f61a8263636839680d06fa3efd4bda",
+      "counts": {
+        "source_cells": 39,
+        "accepted": 15,
+        "ignored": 24,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "f1b65c6140fd8dce10b4aaf01aa3af9c210130bc2dec594e9b773cd678bde5d8",
+      "reference_sha256": "f2de922cd6c66d4f9cdf7189cb376eb66705e4c4483f57ae92aeff5b1a6fe375",
+      "counts": {
+        "source_cells": 14,
+        "accepted": 12,
+        "ignored": 2,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "0ef68e4279f1df059bca8c09168650515a3a71dddbd7a808930a285e62fcb5d6",
+      "reference_sha256": "6f51a71b57efb1596687b1d2437c8a117d5c15dbe9b15814e7d8540d48725ad4",
+      "counts": {
+        "source_cells": 93,
+        "accepted": 66,
+        "ignored": 27,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "7ec0fc97a64f743052c2ec2cd264791a1e22f94f4052d3bf3927bd5a6a191527",
+      "reference_sha256": "ed791f3348e5b72edc18734bacfe161696279bef247ce25f8e931057901e6a21",
+      "counts": {
+        "source_cells": 50,
+        "accepted": 29,
+        "ignored": 21,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "20356c153181e72df4a469f5b0b0945c701105745ec703f133d767a4126383b1",
+      "reference_sha256": "c3ea04b4351a2cafd980689708ca7ae79c953f7a149fcb0c78396c069d3ca867",
+      "counts": {
+        "source_cells": 21,
+        "accepted": 12,
+        "ignored": 9,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "48484f99a910f346882a9da005bf8bfe0b75a23e8666f966818e0d2c562c0b02",
+      "reference_sha256": "f4a621316a7177e6fadabe2be09e0e6ef88dfce7133dafc1fed30ae66ab78477",
+      "counts": {
+        "source_cells": 49,
+        "accepted": 29,
+        "ignored": 20,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    },
+    {
+      "image_sha256": "eca808a79683743d9cdd395a94c9f0c181b674364d87ab1a451366e1f9742b8d",
+      "reference_sha256": "ce7bf065271158e27053ebb3dc5f6440075aaa621fe6a273be0dc24bc047a1da",
+      "counts": {
+        "source_cells": 300,
+        "accepted": 283,
+        "ignored": 17,
+        "duplicates": 0,
+        "quarantined": 0
+      },
+      "geometry_status": "qualified"
+    }
+  ]
+}

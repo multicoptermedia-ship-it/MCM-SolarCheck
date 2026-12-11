@@ -1,0 +1,180 @@
+{
+  "check": "solarcheck-public-multidomain-evidence-1",
+  "source_commit": "ea4056399c733dcfa98d64a30a068bfb967ff2a1",
+  "protocol_sha256": "7a47f775149352985305a613e73cb07fc42adf3f3d03c9c4991f19aecfa9189d",
+  "training_summary": {
+    "pvis009": {
+      "contexts": 80,
+      "module_observations": 250
+    },
+    "pvis018": {
+      "contexts": 75,
+      "module_observations": 291
+    },
+    "pvis029": {
+      "contexts": 77,
+      "module_observations": 293
+    },
+    "cvut_grid": {
+      "contexts": 13,
+      "module_observations": 354
+    }
+  },
+  "updates": 639,
+  "history": [
+    {
+      "epoch": 1,
+      "mean_training_loss": 3.935264178737998,
+      "updates": 320
+    },
+    {
+      "epoch": 2,
+      "mean_training_loss": 3.734035332001115,
+      "updates": 639
+    }
+  ],
+  "counts": {
+    "zoomed": 12,
+    "partial_instances_ignored": 53,
+    "unsupported_instances_ignored": 47,
+    "updates_pvis009": 160,
+    "updates_pvis018": 160,
+    "updates_pvis029": 159,
+    "updates_cvut_grid": 160,
+    "ineligible": 1
+  },
+  "elapsed_training_seconds": 43.5,
+  "parent_sha256": "d80be7a0629da05e4f315e3a8ead0fb2438649c191a123a33e14403a334cdc27",
+  "candidate_sha256": "06cf3063a2131a7f9ac017ca5c649cb6950ef3a88293be919629948a731d5630",
+  "development": {
+    "before": {
+      "iou050": {
+        "reference_instances": 117,
+        "scored_prediction_instances": 147,
+        "matched_instances": 85,
+        "additional_predictions": 62,
+        "missed_references": 32
+      },
+      "iou075": {
+        "reference_instances": 117,
+        "scored_prediction_instances": 147,
+        "matched_instances": 53,
+        "additional_predictions": 94,
+        "missed_references": 64
+      }
+    },
+    "after": {
+      "iou050": {
+        "reference_instances": 117,
+        "scored_prediction_instances": 151,
+        "matched_instances": 87,
+        "additional_predictions": 64,
+        "missed_references": 30
+      },
+      "iou075": {
+        "reference_instances": 117,
+        "scored_prediction_instances": 151,
+        "matched_instances": 55,
+        "additional_predictions": 96,
+        "missed_references": 62
+      }
+    }
+  },
+  "heldout": {
+    "check": "solarcheck-public-multidomain-heldout-1",
+    "scope": "8 held-out PVIS030 source images / fixed up-to-16 contexts, not full plant or all module types",
+    "source_station": "030",
+    "source_images": 8,
+    "contexts": 16,
+    "baseline": {
+      "iou050": {
+        "reference_instances": 45,
+        "scored_prediction_instances": 54,
+        "matched_instances": 34,
+        "additional_predictions": 20,
+        "missed_references": 11
+      },
+      "iou075": {
+        "reference_instances": 45,
+        "scored_prediction_instances": 54,
+        "matched_instances": 29,
+        "additional_predictions": 25,
+        "missed_references": 16
+      }
+    },
+    "after": {
+      "iou050": {
+        "reference_instances": 45,
+        "scored_prediction_instances": 54,
+        "matched_instances": 33,
+        "additional_predictions": 21,
+        "missed_references": 12
+      },
+      "iou075": {
+        "reference_instances": 45,
+        "scored_prediction_instances": 54,
+        "matched_instances": 29,
+        "additional_predictions": 25,
+        "missed_references": 16
+      }
+    },
+    "candidate_sha256": "06cf3063a2131a7f9ac017ca5c649cb6950ef3a88293be919629948a731d5630",
+    "parent_sha256": "d80be7a0629da05e4f315e3a8ead0fb2438649c191a123a33e14403a334cdc27",
+    "candidate_frozen_before_test_pixels": true,
+    "published_station_disjoint_from_pvis_training": true,
+    "cross_dataset_physical_overlap_verified": false,
+    "manufacturer_and_module_type_coverage_verified": false,
+    "development_gate_passed": false,
+    "heldout_gate_passed": false,
+    "candidate_eligible_for_follow_on": false,
+    "reloaded_predictions_identical": true,
+    "preview_sha256": "715992aed8c5985cedec16084603afad168680aba7f9714c0663444867ce50b4",
+    "reserved024_pixels_read": false,
+    "customer_images_read": false,
+    "training_on_test_started": false,
+    "app_model_updated": false,
+    "production_approved": false,
+    "accuracy_verified": false,
+    "coverage_verified": false,
+    "georeferencing_verified": false,
+    "temperature_verified": false,
+    "report_sha256": "879bed9b48f0c6c46d92aebeaf1eb015cf16915ba386972a8bc38e01f85b7f54"
+  },
+  "verification": {
+    "check": "solarcheck-public-multidomain-verification-1",
+    "source_commit": "ea4056399c733dcfa98d64a30a068bfb967ff2a1",
+    "candidate_frozen_before_test_pixels": true,
+    "published_test_jpeg_member_hashes_verified": 8,
+    "identical_encoded_source_image_hash_overlap": 0,
+    "cross_dataset_physical_overlap_verified": false,
+    "weights_preview_report_and_protocol_hashes_match": true,
+    "existing_cli_reopened_identically": true,
+    "protected_and_runtime_sources_unchanged": true,
+    "source_helpers_sha256": {
+      "context": "141da9f2796dd0427f41e41c7b40fc3fbbe0f770fcb66b1d90a0206f6d8c769c",
+      "extra": "81633876d28a9d77d51a2a2775f9ebf49e3f237c4693cf4ea18af212ee4b8725",
+      "corpus": "f84d13acfce9a90804a98f3f2f6476ffee619efd0a099f95b1586c17bfe043bf",
+      "targets_policy": "fd039d06cfe5aed515145521a0e0bbf4f7d5dd9852b1fb605d47a35ac2660a7f",
+      "augmentation": "3afbf2ca76e6d1df33d0478fe7068070b5c9b83848b2350a2b602536b96a8e40",
+      "local": "c3d31df5c808ed89b1793391d02c7b4075a95a3672a03306a06bd5d0ca8fb1f1",
+      "reference": "1de4e7265aa93f6ae11afa2cddce1548d32615efe9dfe6712ec89d1476a07505"
+    },
+    "no_new_package_installation": true,
+    "customer_images_read": false,
+    "reserved024_pixels_read": false,
+    "production_approved": false
+  },
+  "source_capsule_sha256": "33b66857b69a1e3732b3829a534a441cb38751bfeca3567b71e615c3c8594a72",
+  "source_files_sha256": {
+    "train_public.py": "b1fb3bc0c114043528f8bc401f030c6508664b80fcb4f8803c254aeeff06dcb2",
+    "evaluate_heldout.py": "3da15d31be61f6b2d778633cd36e6adebc67e45b9e9514ed575ac9aabd1d3e53",
+    "fetch_public030_metadata.py": "705586603c3696471aa66109e03945fe881da4f9b89ca4139c2e5116aa1526af",
+    "make_training_overview.py": "6f016223d942d860fbdd649bda996244d45157760c1546e0d4974c1e49d6667f",
+    "verify_artifacts.py": "900fde8c81bf11e5ff1a30abdcfdef7bdd85a51ed9aa8a05f920fc0e55993237"
+  },
+  "public_training_started": true,
+  "customer_training_started": false,
+  "customer_images_read": false,
+  "app_model_updated": false,
+  "production_approved": false
+}

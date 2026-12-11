@@ -1,0 +1,51 @@
+{
+  "check": "solarcheck-yolo-context-runtime-policy-equivalence-1",
+  "public_cases": [
+    {
+      "case": 14,
+      "variant": "n",
+      "polygons_confidences_and_counters_equal": true
+    },
+    {
+      "case": 14,
+      "variant": "s",
+      "polygons_confidences_and_counters_equal": true
+    },
+    {
+      "case": 17,
+      "variant": "n",
+      "polygons_confidences_and_counters_equal": true
+    },
+    {
+      "case": 17,
+      "variant": "s",
+      "polygons_confidences_and_counters_equal": true
+    },
+    {
+      "case": 18,
+      "variant": "n",
+      "polygons_confidences_and_counters_equal": true
+    },
+    {
+      "case": 18,
+      "variant": "s",
+      "polygons_confidences_and_counters_equal": true
+    }
+  ],
+  "protected_sources_unchanged": [
+    "src/mcm_solarcheck/services/pvis_instance_training.py",
+    "src/mcm_solarcheck/services/pvis_public_training_data.py",
+    "src/mcm_solarcheck/vision/cvut_module_detector.py",
+    "scripts/MCM_SolarCheck_PVIS_TRAINING.py",
+    "src/mcm_solarcheck/services/pvis_image_adapter.py",
+    "scripts/MCM_SolarCheck_PVIS_REFERENZ.py",
+    "src/mcm_solarcheck/services/pvis_public_context.py",
+    "src/mcm_solarcheck/vision/cvut_yolo_validation.py",
+    "src/mcm_solarcheck/vision/cvut_yolo_outlines.py",
+    "src/mcm_solarcheck/vision/module_tiles.py",
+    "src/mcm_solarcheck/vision/pv_hawk_module_detector.py"
+  ],
+  "customer_images_read": false,
+  "training_started": false,
+  "model_updated": false
+}

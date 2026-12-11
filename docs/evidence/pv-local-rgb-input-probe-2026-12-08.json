@@ -1,0 +1,35 @@
+{
+  "check": "solarcheck-local-rgb-instance-input-synthetic-probe-1",
+  "synthetic_only": true,
+  "input_instances": 3,
+  "retained_unique_instances": 3,
+  "contexts": [
+    {
+      "retained_instances": 1,
+      "ignored_pixels": 27128
+    },
+    {
+      "retained_instances": 1,
+      "ignored_pixels": 21816
+    },
+    {
+      "retained_instances": 1,
+      "ignored_pixels": 27800
+    }
+  ],
+  "partial_instance_fragments_fully_ignored": true,
+  "conservative_reduction_verified": true,
+  "outside_review_area_ignored": true,
+  "empty_context_rejected": true,
+  "source_arrays_unchanged": true,
+  "source_files_sha256": {
+    "thermal_partial_training.py": "af09e8629066807084f9d4b197fbbb97a94bcfcbe886fa5cff82bccc3183ee6c",
+    "pvis_public_training_data.py": "3375d8a6b6fe14cacaeab36f013b60d1821f774e06a5ed229c9c7bb27539ecd2"
+  },
+  "prototype_sha256": "90114ca311415d0aa0c492708eaf702aac63e9800a93023d41bef21e340cf8a2",
+  "customer_images_read": false,
+  "training_started": false,
+  "model_updated": false,
+  "trainer_connected": false,
+  "production_approved": false
+}

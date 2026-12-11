@@ -1,0 +1,2976 @@
+{
+  "check": "solarcheck-yolo-context-repair-24-window-qualification-1",
+  "policy_sha256": "f6081216078b87b151ba28452a365006fb95211ccd3d0bdac6fccf956dacc415",
+  "protocol_sha256": "46d9e7c30f9a1a75fd19c361a7ec3d37e685b2f06cf42a23054f766dff777df6",
+  "window_policy": "center2048_same24_previously_used033_development_images",
+  "reference_policy": "COCO full-image grid unchanged; partial/outside context targets marked crowd for both methods",
+  "independent_test": false,
+  "customer_images_read": false,
+  "training_started": false,
+  "model_updated": false,
+  "reserved024_pixels_read": false,
+  "test030_pixels_read": false,
+  "models": {
+    "n": {
+      "rows": [
+        {
+          "public_case": 1,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "893d81b60f4692f05e404dd9908b6b4919cd0f8871f75ad97e0db3853f6377e2",
+          "diagnostics": {
+            "base_proposals": 115,
+            "own_context_proposals": 0,
+            "partner_context_proposals": 1,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 0,
+            "base_retained": 115,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 115,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 56,
+              "predictions": 115,
+              "matched_instances": 19,
+              "additional_predictions": 94,
+              "missed_references": 37,
+              "AP": 0.06695311229463542
+            },
+            "iou075": {
+              "reference_instances": 56,
+              "predictions": 115,
+              "matched_instances": 1,
+              "additional_predictions": 113,
+              "missed_references": 55,
+              "AP": 0.0033003300330033
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 56,
+              "predictions": 115,
+              "matched_instances": 19,
+              "additional_predictions": 94,
+              "missed_references": 37,
+              "AP": 0.06695311229463542
+            },
+            "iou075": {
+              "reference_instances": 56,
+              "predictions": 115,
+              "matched_instances": 1,
+              "additional_predictions": 113,
+              "missed_references": 55,
+              "AP": 0.0033003300330033
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 2,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "adf38e38799994786fd667e02eca158e7f869440c6c743bfc7e0d8cff91575df",
+          "diagnostics": {
+            "base_proposals": 7,
+            "own_context_proposals": 1,
+            "partner_context_proposals": 1,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 1,
+            "base_retained": 7,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 7,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 6,
+              "predictions": 7,
+              "matched_instances": 0,
+              "additional_predictions": 7,
+              "missed_references": 6,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 6,
+              "predictions": 7,
+              "matched_instances": 0,
+              "additional_predictions": 7,
+              "missed_references": 6,
+              "AP": 0.0
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 6,
+              "predictions": 7,
+              "matched_instances": 0,
+              "additional_predictions": 7,
+              "missed_references": 6,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 6,
+              "predictions": 7,
+              "matched_instances": 0,
+              "additional_predictions": 7,
+              "missed_references": 6,
+              "AP": 0.0
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 3,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "27fc4426fa19338ca0560eb2168e3a1145062e0bf12841829c09b95fe6712492",
+          "diagnostics": {
+            "base_proposals": 28,
+            "own_context_proposals": 4,
+            "partner_context_proposals": 9,
+            "paired_context": 2,
+            "context_selected": 2,
+            "context_unmatched_or_not_replacing": 2,
+            "base_retained": 23,
+            "base_replaced": 5,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 25,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 8,
+              "predictions": 28,
+              "matched_instances": 7,
+              "additional_predictions": 18,
+              "missed_references": 1,
+              "AP": 0.4936243624362435
+            },
+            "iou075": {
+              "reference_instances": 8,
+              "predictions": 28,
+              "matched_instances": 6,
+              "additional_predictions": 19,
+              "missed_references": 2,
+              "AP": 0.403052805280528
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 8,
+              "predictions": 25,
+              "matched_instances": 8,
+              "additional_predictions": 14,
+              "missed_references": 0,
+              "AP": 0.5916591659165918
+            },
+            "iou075": {
+              "reference_instances": 8,
+              "predictions": 25,
+              "matched_instances": 7,
+              "additional_predictions": 15,
+              "missed_references": 1,
+              "AP": 0.4793354335433544
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 4,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "e0450538ee88d8ccd3e1caf65e50df9de239ad9c18fdcbc0f34629c4cd2c63ff",
+          "diagnostics": {
+            "base_proposals": 103,
+            "own_context_proposals": 11,
+            "partner_context_proposals": 0,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 11,
+            "base_retained": 103,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 103,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 101,
+              "predictions": 103,
+              "matched_instances": 68,
+              "additional_predictions": 32,
+              "missed_references": 33,
+              "AP": 0.5028909691829683
+            },
+            "iou075": {
+              "reference_instances": 101,
+              "predictions": 103,
+              "matched_instances": 41,
+              "additional_predictions": 61,
+              "missed_references": 60,
+              "AP": 0.20641256834452584
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 101,
+              "predictions": 103,
+              "matched_instances": 68,
+              "additional_predictions": 32,
+              "missed_references": 33,
+              "AP": 0.5028909691829683
+            },
+            "iou075": {
+              "reference_instances": 101,
+              "predictions": 103,
+              "matched_instances": 41,
+              "additional_predictions": 61,
+              "missed_references": 60,
+              "AP": 0.20641256834452584
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 5,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "464e89c38f1adbf5fab0413fe3cbc92703d2f44ececf0607a264902face83755",
+          "diagnostics": {
+            "base_proposals": 81,
+            "own_context_proposals": 24,
+            "partner_context_proposals": 0,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 24,
+            "base_retained": 81,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 81,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 81,
+              "matched_instances": 19,
+              "additional_predictions": 56,
+              "missed_references": 5,
+              "AP": 0.26861288395246646
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 81,
+              "matched_instances": 9,
+              "additional_predictions": 66,
+              "missed_references": 15,
+              "AP": 0.05461513893324817
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 81,
+              "matched_instances": 19,
+              "additional_predictions": 56,
+              "missed_references": 5,
+              "AP": 0.26861288395246646
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 81,
+              "matched_instances": 9,
+              "additional_predictions": 66,
+              "missed_references": 15,
+              "AP": 0.05461513893324817
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 6,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "89552ee8185faaf9bd9d080c7b030e1fa31f1b83331e992def77066cc6351fec",
+          "diagnostics": {
+            "base_proposals": 30,
+            "own_context_proposals": 0,
+            "partner_context_proposals": 1,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 0,
+            "base_retained": 30,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 30,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 30,
+              "matched_instances": 23,
+              "additional_predictions": 7,
+              "missed_references": 1,
+              "AP": 0.9128425886066869
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 30,
+              "matched_instances": 23,
+              "additional_predictions": 7,
+              "missed_references": 1,
+              "AP": 0.9128425886066869
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 30,
+              "matched_instances": 23,
+              "additional_predictions": 7,
+              "missed_references": 1,
+              "AP": 0.9128425886066869
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 30,
+              "matched_instances": 23,
+              "additional_predictions": 7,
+              "missed_references": 1,
+              "AP": 0.9128425886066869
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 7,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "62c9218f617d834502d6737f34e2eabe7dedd102c33e31eb2e17ba1e7d6511b2",
+          "diagnostics": {
+            "base_proposals": 101,
+            "own_context_proposals": 17,
+            "partner_context_proposals": 36,
+            "paired_context": 8,
+            "context_selected": 8,
+            "context_unmatched_or_not_replacing": 9,
+            "base_retained": 85,
+            "base_replaced": 16,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 93,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 61,
+              "predictions": 101,
+              "matched_instances": 46,
+              "additional_predictions": 49,
+              "missed_references": 15,
+              "AP": 0.47724372075707616
+            },
+            "iou075": {
+              "reference_instances": 61,
+              "predictions": 101,
+              "matched_instances": 24,
+              "additional_predictions": 71,
+              "missed_references": 37,
+              "AP": 0.13092991193663958
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 61,
+              "predictions": 93,
+              "matched_instances": 48,
+              "additional_predictions": 41,
+              "missed_references": 13,
+              "AP": 0.502676404118918
+            },
+            "iou075": {
+              "reference_instances": 61,
+              "predictions": 93,
+              "matched_instances": 26,
+              "additional_predictions": 63,
+              "missed_references": 35,
+              "AP": 0.15952186167466856
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 8,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "bd50243c62bfb9e49c064ccbd18c658168b50e19072f2bf4b68052bcd1ea78fb",
+          "diagnostics": {
+            "base_proposals": 2,
+            "own_context_proposals": 0,
+            "partner_context_proposals": 2,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 0,
+            "base_retained": 2,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 2,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 9,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "ab85ab3927ba7b80d97e5f345bc7aa5318de67ac6b0890c12a70234b9c4111e5",
+          "diagnostics": {
+            "base_proposals": 71,
+            "own_context_proposals": 30,
+            "partner_context_proposals": 33,
+            "paired_context": 10,
+            "context_selected": 10,
+            "context_unmatched_or_not_replacing": 20,
+            "base_retained": 59,
+            "base_replaced": 12,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 69,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 27,
+              "predictions": 71,
+              "matched_instances": 9,
+              "additional_predictions": 50,
+              "missed_references": 18,
+              "AP": 0.053152683689421575
+            },
+            "iou075": {
+              "reference_instances": 27,
+              "predictions": 71,
+              "matched_instances": 6,
+              "additional_predictions": 53,
+              "missed_references": 21,
+              "AP": 0.023970818134445022
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 27,
+              "predictions": 69,
+              "matched_instances": 11,
+              "additional_predictions": 46,
+              "missed_references": 16,
+              "AP": 0.08269160249358269
+            },
+            "iou075": {
+              "reference_instances": 27,
+              "predictions": 69,
+              "matched_instances": 6,
+              "additional_predictions": 51,
+              "missed_references": 21,
+              "AP": 0.027363725383527365
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 10,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "95ca3703b42e29b603f55ae75948a4f2ea8a1c75b2a6653482ee36d74ce5a96e",
+          "diagnostics": {
+            "base_proposals": 101,
+            "own_context_proposals": 12,
+            "partner_context_proposals": 57,
+            "paired_context": 1,
+            "context_selected": 1,
+            "context_unmatched_or_not_replacing": 11,
+            "base_retained": 99,
+            "base_replaced": 2,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 100,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 38,
+              "predictions": 101,
+              "matched_instances": 12,
+              "additional_predictions": 70,
+              "missed_references": 26,
+              "AP": 0.05079406792903107
+            },
+            "iou075": {
+              "reference_instances": 38,
+              "predictions": 101,
+              "matched_instances": 12,
+              "additional_predictions": 71,
+              "missed_references": 26,
+              "AP": 0.05079406792903107
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 38,
+              "predictions": 100,
+              "matched_instances": 13,
+              "additional_predictions": 68,
+              "missed_references": 25,
+              "AP": 0.057389072240557386
+            },
+            "iou075": {
+              "reference_instances": 38,
+              "predictions": 100,
+              "matched_instances": 13,
+              "additional_predictions": 69,
+              "missed_references": 25,
+              "AP": 0.057389072240557386
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 11,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "37bc4502ad5070c5aab880b2b32865e738597363b8ae7cdaad6011f5c693ae92",
+          "diagnostics": {
+            "base_proposals": 5,
+            "own_context_proposals": 5,
+            "partner_context_proposals": 4,
+            "paired_context": 2,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 5,
+            "base_retained": 5,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 5,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 12,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "1ce9203d3007cee20260a8ee7d3fef10c4df656e7b114cf631b4ff5a72b0f156",
+          "diagnostics": {
+            "base_proposals": 1,
+            "own_context_proposals": 2,
+            "partner_context_proposals": 0,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 2,
+            "base_retained": 1,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 1,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 13,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "4aae79d74c467c57999c915e7b573f8e5677cdc55400300602c641fa3a02d49f",
+          "diagnostics": {
+            "base_proposals": 37,
+            "own_context_proposals": 7,
+            "partner_context_proposals": 4,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 7,
+            "base_retained": 37,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 37,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 37,
+              "matched_instances": 0,
+              "additional_predictions": 37,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 37,
+              "matched_instances": 0,
+              "additional_predictions": 37,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 37,
+              "matched_instances": 0,
+              "additional_predictions": 37,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 37,
+              "matched_instances": 0,
+              "additional_predictions": 37,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 14,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "932315b9c5e25c8801fc0d406778a1df88311170037dd0e8ad1c1d71cefeb9de",
+          "diagnostics": {
+            "base_proposals": 93,
+            "own_context_proposals": 32,
+            "partner_context_proposals": 32,
+            "paired_context": 22,
+            "context_selected": 22,
+            "context_unmatched_or_not_replacing": 10,
+            "base_retained": 47,
+            "base_replaced": 46,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 69,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 93,
+              "matched_instances": 20,
+              "additional_predictions": 54,
+              "missed_references": 4,
+              "AP": 0.4296243910105297
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 93,
+              "matched_instances": 20,
+              "additional_predictions": 54,
+              "missed_references": 4,
+              "AP": 0.4296243910105297
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 69,
+              "matched_instances": 22,
+              "additional_predictions": 33,
+              "missed_references": 2,
+              "AP": 0.5709707967133709
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 69,
+              "matched_instances": 22,
+              "additional_predictions": 33,
+              "missed_references": 2,
+              "AP": 0.5709707967133709
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 15,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "c1f12f8f6d5f80d1e5f3fc2d5cf14875fd2e04488e61b318568f0e0b5765ca3c",
+          "diagnostics": {
+            "base_proposals": 126,
+            "own_context_proposals": 16,
+            "partner_context_proposals": 4,
+            "paired_context": 2,
+            "context_selected": 1,
+            "context_unmatched_or_not_replacing": 15,
+            "base_retained": 125,
+            "base_replaced": 1,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 126,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 55,
+              "predictions": 126,
+              "matched_instances": 42,
+              "additional_predictions": 74,
+              "missed_references": 13,
+              "AP": 0.33460196222657806
+            },
+            "iou075": {
+              "reference_instances": 55,
+              "predictions": 126,
+              "matched_instances": 27,
+              "additional_predictions": 89,
+              "missed_references": 28,
+              "AP": 0.16665488126656106
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 55,
+              "predictions": 126,
+              "matched_instances": 42,
+              "additional_predictions": 74,
+              "missed_references": 13,
+              "AP": 0.3385117876105862
+            },
+            "iou075": {
+              "reference_instances": 55,
+              "predictions": 126,
+              "matched_instances": 27,
+              "additional_predictions": 89,
+              "missed_references": 28,
+              "AP": 0.1686589921213218
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 16,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "fdc234c3345d98af4c5c1b037a16773fb1beb0672833ac0c26669952bca34359",
+          "diagnostics": {
+            "base_proposals": 22,
+            "own_context_proposals": 4,
+            "partner_context_proposals": 8,
+            "paired_context": 1,
+            "context_selected": 1,
+            "context_unmatched_or_not_replacing": 3,
+            "base_retained": 21,
+            "base_replaced": 1,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 22,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 110,
+              "predictions": 22,
+              "matched_instances": 17,
+              "additional_predictions": 5,
+              "missed_references": 93,
+              "AP": 0.13012729844413012
+            },
+            "iou075": {
+              "reference_instances": 110,
+              "predictions": 22,
+              "matched_instances": 1,
+              "additional_predictions": 21,
+              "missed_references": 109,
+              "AP": 0.0024752475247524753
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 110,
+              "predictions": 22,
+              "matched_instances": 17,
+              "additional_predictions": 5,
+              "missed_references": 93,
+              "AP": 0.13012729844413012
+            },
+            "iou075": {
+              "reference_instances": 110,
+              "predictions": 22,
+              "matched_instances": 1,
+              "additional_predictions": 21,
+              "missed_references": 109,
+              "AP": 0.0033003300330033
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 17,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "3c8d7d8d6b7dc94b7e8d61c2c3bc7737a101ad232bc51ddc787c380e74cdfc18",
+          "diagnostics": {
+            "base_proposals": 24,
+            "own_context_proposals": 1,
+            "partner_context_proposals": 1,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 1,
+            "base_retained": 24,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 24,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 36,
+              "predictions": 24,
+              "matched_instances": 5,
+              "additional_predictions": 16,
+              "missed_references": 31,
+              "AP": 0.066006600660066
+            },
+            "iou075": {
+              "reference_instances": 36,
+              "predictions": 24,
+              "matched_instances": 1,
+              "additional_predictions": 23,
+              "missed_references": 35,
+              "AP": 0.0021216407355021216
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 36,
+              "predictions": 24,
+              "matched_instances": 5,
+              "additional_predictions": 16,
+              "missed_references": 31,
+              "AP": 0.066006600660066
+            },
+            "iou075": {
+              "reference_instances": 36,
+              "predictions": 24,
+              "matched_instances": 1,
+              "additional_predictions": 23,
+              "missed_references": 35,
+              "AP": 0.0021216407355021216
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 18,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "b0eb2603b56d9d5c03d8ec12db863482cd0713e03ba81e282a27988002c21f98",
+          "diagnostics": {
+            "base_proposals": 3,
+            "own_context_proposals": 3,
+            "partner_context_proposals": 1,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 3,
+            "base_retained": 3,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 3,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 19,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "9d13e0c660b0ed9bee5bfd05f11ec5fdd6d7111adba746ce01e466c075594e42",
+          "diagnostics": {
+            "base_proposals": 92,
+            "own_context_proposals": 4,
+            "partner_context_proposals": 41,
+            "paired_context": 2,
+            "context_selected": 1,
+            "context_unmatched_or_not_replacing": 3,
+            "base_retained": 90,
+            "base_replaced": 2,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 91,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 55,
+              "predictions": 92,
+              "matched_instances": 50,
+              "additional_predictions": 39,
+              "missed_references": 5,
+              "AP": 0.7802021076594329
+            },
+            "iou075": {
+              "reference_instances": 55,
+              "predictions": 92,
+              "matched_instances": 42,
+              "additional_predictions": 47,
+              "missed_references": 13,
+              "AP": 0.6079287155842419
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 55,
+              "predictions": 91,
+              "matched_instances": 51,
+              "additional_predictions": 37,
+              "missed_references": 4,
+              "AP": 0.8014758704275227
+            },
+            "iou075": {
+              "reference_instances": 55,
+              "predictions": 91,
+              "matched_instances": 43,
+              "additional_predictions": 45,
+              "missed_references": 12,
+              "AP": 0.6236750759314387
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 20,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "022346358fdd04a664a094594b6fabe0bf460bcfec52673b35b6ffad650fc2b5",
+          "diagnostics": {
+            "base_proposals": 35,
+            "own_context_proposals": 2,
+            "partner_context_proposals": 9,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 2,
+            "base_retained": 35,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 35,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 28,
+              "predictions": 35,
+              "matched_instances": 25,
+              "additional_predictions": 6,
+              "missed_references": 3,
+              "AP": 0.8512684601793514
+            },
+            "iou075": {
+              "reference_instances": 28,
+              "predictions": 35,
+              "matched_instances": 24,
+              "additional_predictions": 7,
+              "missed_references": 4,
+              "AP": 0.8053472013868055
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 28,
+              "predictions": 35,
+              "matched_instances": 25,
+              "additional_predictions": 6,
+              "missed_references": 3,
+              "AP": 0.8512684601793514
+            },
+            "iou075": {
+              "reference_instances": 28,
+              "predictions": 35,
+              "matched_instances": 24,
+              "additional_predictions": 7,
+              "missed_references": 4,
+              "AP": 0.8053472013868055
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 21,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "b59636fa29b501bb642bd9f138a47a8ea2bdb9cdeb689a246cfbff51bacff74e",
+          "diagnostics": {
+            "base_proposals": 5,
+            "own_context_proposals": 7,
+            "partner_context_proposals": 0,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 7,
+            "base_retained": 5,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 5,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 22,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "ec73cb93805a88871185f29fdfd0f7c0847284b28b614357f9ef273aa03f0046",
+          "diagnostics": {
+            "base_proposals": 32,
+            "own_context_proposals": 19,
+            "partner_context_proposals": 15,
+            "paired_context": 10,
+            "context_selected": 10,
+            "context_unmatched_or_not_replacing": 9,
+            "base_retained": 11,
+            "base_replaced": 21,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 21,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 13,
+              "predictions": 32,
+              "matched_instances": 11,
+              "additional_predictions": 21,
+              "missed_references": 2,
+              "AP": 0.5478115758617378
+            },
+            "iou075": {
+              "reference_instances": 13,
+              "predictions": 32,
+              "matched_instances": 9,
+              "additional_predictions": 23,
+              "missed_references": 4,
+              "AP": 0.39169659242812144
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 13,
+              "predictions": 21,
+              "matched_instances": 12,
+              "additional_predictions": 9,
+              "missed_references": 1,
+              "AP": 0.7103960396039604
+            },
+            "iou075": {
+              "reference_instances": 13,
+              "predictions": 21,
+              "matched_instances": 11,
+              "additional_predictions": 10,
+              "missed_references": 2,
+              "AP": 0.6134193776520509
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 23,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "26709f467de03fcf61b218f9d37aafc9784c7135b3a3c59489c0ad27003fb23e",
+          "diagnostics": {
+            "base_proposals": 40,
+            "own_context_proposals": 4,
+            "partner_context_proposals": 1,
+            "paired_context": 1,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 4,
+            "base_retained": 40,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 40,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 45,
+              "predictions": 40,
+              "matched_instances": 26,
+              "additional_predictions": 13,
+              "missed_references": 19,
+              "AP": 0.5108026874115983
+            },
+            "iou075": {
+              "reference_instances": 45,
+              "predictions": 40,
+              "matched_instances": 2,
+              "additional_predictions": 38,
+              "missed_references": 43,
+              "AP": 0.00954095409540954
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 45,
+              "predictions": 40,
+              "matched_instances": 26,
+              "additional_predictions": 13,
+              "missed_references": 19,
+              "AP": 0.5108026874115983
+            },
+            "iou075": {
+              "reference_instances": 45,
+              "predictions": 40,
+              "matched_instances": 2,
+              "additional_predictions": 38,
+              "missed_references": 43,
+              "AP": 0.00954095409540954
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 24,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "6669e66270e3db28cfe693d0c6288713cfe88f96010fb306fe1a6edd4b4c662a",
+          "diagnostics": {
+            "base_proposals": 7,
+            "own_context_proposals": 0,
+            "partner_context_proposals": 0,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 0,
+            "base_retained": 7,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 7,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 6,
+              "predictions": 7,
+              "matched_instances": 0,
+              "additional_predictions": 7,
+              "missed_references": 6,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 6,
+              "predictions": 7,
+              "matched_instances": 0,
+              "additional_predictions": 7,
+              "missed_references": 6,
+              "AP": 0.0
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 6,
+              "predictions": 7,
+              "matched_instances": 0,
+              "additional_predictions": 7,
+              "missed_references": 6,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 6,
+              "predictions": 7,
+              "matched_instances": 0,
+              "additional_predictions": 7,
+              "missed_references": 6,
+              "AP": 0.0
+            }
+          },
+          "per_image_conditions_passed": true
+        }
+      ],
+      "totals": {
+        "baseline": {
+          "iou050": {
+            "reference_instances": 717,
+            "predictions": 1161,
+            "matched_instances": 399,
+            "additional_predictions": 671,
+            "missed_references": 318
+          },
+          "iou075": {
+            "reference_instances": 717,
+            "predictions": 1161,
+            "matched_instances": 248,
+            "additional_predictions": 830,
+            "missed_references": 469
+          }
+        },
+        "metrics": {
+          "iou050": {
+            "reference_instances": 717,
+            "predictions": 1111,
+            "matched_instances": 409,
+            "additional_predictions": 618,
+            "missed_references": 308
+          },
+          "iou075": {
+            "reference_instances": 717,
+            "predictions": 1111,
+            "matched_instances": 257,
+            "additional_predictions": 778,
+            "missed_references": 460
+          }
+        }
+      },
+      "per_image_passed": 24,
+      "qualified_for_runtime_trial": true
+    },
+    "s": {
+      "rows": [
+        {
+          "public_case": 1,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "893d81b60f4692f05e404dd9908b6b4919cd0f8871f75ad97e0db3853f6377e2",
+          "diagnostics": {
+            "base_proposals": 5,
+            "own_context_proposals": 1,
+            "partner_context_proposals": 0,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 1,
+            "base_retained": 5,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 5,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 56,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 56,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 56,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 56,
+              "AP": 0.0
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 56,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 56,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 56,
+              "predictions": 5,
+              "matched_instances": 0,
+              "additional_predictions": 5,
+              "missed_references": 56,
+              "AP": 0.0
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 2,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "adf38e38799994786fd667e02eca158e7f869440c6c743bfc7e0d8cff91575df",
+          "diagnostics": {
+            "base_proposals": 2,
+            "own_context_proposals": 1,
+            "partner_context_proposals": 1,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 1,
+            "base_retained": 2,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 2,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 6,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 6,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 6,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 6,
+              "AP": 0.0
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 6,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 6,
+              "AP": 0.0
+            },
+            "iou075": {
+              "reference_instances": 6,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 6,
+              "AP": 0.0
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 3,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "27fc4426fa19338ca0560eb2168e3a1145062e0bf12841829c09b95fe6712492",
+          "diagnostics": {
+            "base_proposals": 20,
+            "own_context_proposals": 9,
+            "partner_context_proposals": 4,
+            "paired_context": 2,
+            "context_selected": 2,
+            "context_unmatched_or_not_replacing": 7,
+            "base_retained": 16,
+            "base_replaced": 4,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 18,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 8,
+              "predictions": 20,
+              "matched_instances": 5,
+              "additional_predictions": 11,
+              "missed_references": 3,
+              "AP": 0.33663366336633666
+            },
+            "iou075": {
+              "reference_instances": 8,
+              "predictions": 20,
+              "matched_instances": 1,
+              "additional_predictions": 15,
+              "missed_references": 7,
+              "AP": 0.0429042904290429
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 8,
+              "predictions": 18,
+              "matched_instances": 5,
+              "additional_predictions": 9,
+              "missed_references": 3,
+              "AP": 0.2547600913937548
+            },
+            "iou075": {
+              "reference_instances": 8,
+              "predictions": 18,
+              "matched_instances": 3,
+              "additional_predictions": 11,
+              "missed_references": 5,
+              "AP": 0.1429042904290429
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 4,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "e0450538ee88d8ccd3e1caf65e50df9de239ad9c18fdcbc0f34629c4cd2c63ff",
+          "diagnostics": {
+            "base_proposals": 45,
+            "own_context_proposals": 0,
+            "partner_context_proposals": 11,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 0,
+            "base_retained": 45,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 45,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 101,
+              "predictions": 45,
+              "matched_instances": 42,
+              "additional_predictions": 3,
+              "missed_references": 59,
+              "AP": 0.4022497349553467
+            },
+            "iou075": {
+              "reference_instances": 101,
+              "predictions": 45,
+              "matched_instances": 31,
+              "additional_predictions": 14,
+              "missed_references": 70,
+              "AP": 0.267686291348978
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 101,
+              "predictions": 45,
+              "matched_instances": 42,
+              "additional_predictions": 3,
+              "missed_references": 59,
+              "AP": 0.4022497349553467
+            },
+            "iou075": {
+              "reference_instances": 101,
+              "predictions": 45,
+              "matched_instances": 31,
+              "additional_predictions": 14,
+              "missed_references": 70,
+              "AP": 0.267686291348978
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 5,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "464e89c38f1adbf5fab0413fe3cbc92703d2f44ececf0607a264902face83755",
+          "diagnostics": {
+            "base_proposals": 50,
+            "own_context_proposals": 0,
+            "partner_context_proposals": 24,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 0,
+            "base_retained": 50,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 50,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 50,
+              "matched_instances": 11,
+              "additional_predictions": 34,
+              "missed_references": 13,
+              "AP": 0.16557408134794327
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 50,
+              "matched_instances": 2,
+              "additional_predictions": 43,
+              "missed_references": 22,
+              "AP": 0.0518345952242283
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 50,
+              "matched_instances": 11,
+              "additional_predictions": 34,
+              "missed_references": 13,
+              "AP": 0.16557408134794327
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 50,
+              "matched_instances": 2,
+              "additional_predictions": 43,
+              "missed_references": 22,
+              "AP": 0.0518345952242283
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 6,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "89552ee8185faaf9bd9d080c7b030e1fa31f1b83331e992def77066cc6351fec",
+          "diagnostics": {
+            "base_proposals": 2,
+            "own_context_proposals": 1,
+            "partner_context_proposals": 0,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 1,
+            "base_retained": 2,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 2,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 2,
+              "matched_instances": 1,
+              "additional_predictions": 1,
+              "missed_references": 23,
+              "AP": 0.024752475247524754
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 2,
+              "matched_instances": 1,
+              "additional_predictions": 1,
+              "missed_references": 23,
+              "AP": 0.024752475247524754
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 2,
+              "matched_instances": 1,
+              "additional_predictions": 1,
+              "missed_references": 23,
+              "AP": 0.024752475247524754
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 2,
+              "matched_instances": 1,
+              "additional_predictions": 1,
+              "missed_references": 23,
+              "AP": 0.024752475247524754
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 7,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "62c9218f617d834502d6737f34e2eabe7dedd102c33e31eb2e17ba1e7d6511b2",
+          "diagnostics": {
+            "base_proposals": 87,
+            "own_context_proposals": 36,
+            "partner_context_proposals": 17,
+            "paired_context": 8,
+            "context_selected": 8,
+            "context_unmatched_or_not_replacing": 28,
+            "base_retained": 74,
+            "base_replaced": 13,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 82,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 61,
+              "predictions": 87,
+              "matched_instances": 53,
+              "additional_predictions": 24,
+              "missed_references": 8,
+              "AP": 0.6920880654578725
+            },
+            "iou075": {
+              "reference_instances": 61,
+              "predictions": 87,
+              "matched_instances": 27,
+              "additional_predictions": 51,
+              "missed_references": 34,
+              "AP": 0.1968084799343711
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 61,
+              "predictions": 82,
+              "matched_instances": 54,
+              "additional_predictions": 19,
+              "missed_references": 7,
+              "AP": 0.7528469804479471
+            },
+            "iou075": {
+              "reference_instances": 61,
+              "predictions": 82,
+              "matched_instances": 32,
+              "additional_predictions": 42,
+              "missed_references": 29,
+              "AP": 0.24787456712977624
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 8,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "bd50243c62bfb9e49c064ccbd18c658168b50e19072f2bf4b68052bcd1ea78fb",
+          "diagnostics": {
+            "base_proposals": 1,
+            "own_context_proposals": 2,
+            "partner_context_proposals": 0,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 2,
+            "base_retained": 1,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 1,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 9,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "ab85ab3927ba7b80d97e5f345bc7aa5318de67ac6b0890c12a70234b9c4111e5",
+          "diagnostics": {
+            "base_proposals": 53,
+            "own_context_proposals": 33,
+            "partner_context_proposals": 30,
+            "paired_context": 10,
+            "context_selected": 10,
+            "context_unmatched_or_not_replacing": 23,
+            "base_retained": 42,
+            "base_replaced": 11,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 52,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 27,
+              "predictions": 53,
+              "matched_instances": 12,
+              "additional_predictions": 33,
+              "missed_references": 15,
+              "AP": 0.12415300994105047
+            },
+            "iou075": {
+              "reference_instances": 27,
+              "predictions": 53,
+              "matched_instances": 10,
+              "additional_predictions": 35,
+              "missed_references": 17,
+              "AP": 0.08800880088008801
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 27,
+              "predictions": 52,
+              "matched_instances": 14,
+              "additional_predictions": 30,
+              "missed_references": 13,
+              "AP": 0.1845584172316846
+            },
+            "iou075": {
+              "reference_instances": 27,
+              "predictions": 52,
+              "matched_instances": 11,
+              "additional_predictions": 33,
+              "missed_references": 16,
+              "AP": 0.11792079207920793
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 10,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "95ca3703b42e29b603f55ae75948a4f2ea8a1c75b2a6653482ee36d74ce5a96e",
+          "diagnostics": {
+            "base_proposals": 95,
+            "own_context_proposals": 57,
+            "partner_context_proposals": 12,
+            "paired_context": 1,
+            "context_selected": 1,
+            "context_unmatched_or_not_replacing": 56,
+            "base_retained": 93,
+            "base_replaced": 2,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 94,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 38,
+              "predictions": 95,
+              "matched_instances": 2,
+              "additional_predictions": 74,
+              "missed_references": 36,
+              "AP": 0.003121547257651009
+            },
+            "iou075": {
+              "reference_instances": 38,
+              "predictions": 95,
+              "matched_instances": 1,
+              "additional_predictions": 76,
+              "missed_references": 37,
+              "AP": 0.00038575286100038574
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 38,
+              "predictions": 94,
+              "matched_instances": 3,
+              "additional_predictions": 72,
+              "missed_references": 35,
+              "AP": 0.0042918013215042915
+            },
+            "iou075": {
+              "reference_instances": 38,
+              "predictions": 94,
+              "matched_instances": 2,
+              "additional_predictions": 74,
+              "missed_references": 36,
+              "AP": 0.001563314226159458
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 11,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "37bc4502ad5070c5aab880b2b32865e738597363b8ae7cdaad6011f5c693ae92",
+          "diagnostics": {
+            "base_proposals": 1,
+            "own_context_proposals": 4,
+            "partner_context_proposals": 5,
+            "paired_context": 2,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 4,
+            "base_retained": 1,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 1,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 1,
+              "matched_instances": 0,
+              "additional_predictions": 1,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 12,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "1ce9203d3007cee20260a8ee7d3fef10c4df656e7b114cf631b4ff5a72b0f156",
+          "diagnostics": {
+            "base_proposals": 2,
+            "own_context_proposals": 0,
+            "partner_context_proposals": 2,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 0,
+            "base_retained": 2,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 2,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 2,
+              "matched_instances": 0,
+              "additional_predictions": 2,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 13,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "4aae79d74c467c57999c915e7b573f8e5677cdc55400300602c641fa3a02d49f",
+          "diagnostics": {
+            "base_proposals": 10,
+            "own_context_proposals": 4,
+            "partner_context_proposals": 7,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 4,
+            "base_retained": 10,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 10,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 10,
+              "matched_instances": 0,
+              "additional_predictions": 10,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 10,
+              "matched_instances": 0,
+              "additional_predictions": 10,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 10,
+              "matched_instances": 0,
+              "additional_predictions": 10,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 10,
+              "matched_instances": 0,
+              "additional_predictions": 10,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 14,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "932315b9c5e25c8801fc0d406778a1df88311170037dd0e8ad1c1d71cefeb9de",
+          "diagnostics": {
+            "base_proposals": 69,
+            "own_context_proposals": 32,
+            "partner_context_proposals": 32,
+            "paired_context": 22,
+            "context_selected": 22,
+            "context_unmatched_or_not_replacing": 10,
+            "base_retained": 26,
+            "base_replaced": 43,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 48,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 69,
+              "matched_instances": 9,
+              "additional_predictions": 41,
+              "missed_references": 15,
+              "AP": 0.09612446958981612
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 69,
+              "matched_instances": 3,
+              "additional_predictions": 47,
+              "missed_references": 21,
+              "AP": 0.007722772277227723
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 24,
+              "predictions": 48,
+              "matched_instances": 20,
+              "additional_predictions": 13,
+              "missed_references": 4,
+              "AP": 0.5424048983845754
+            },
+            "iou075": {
+              "reference_instances": 24,
+              "predictions": 48,
+              "matched_instances": 16,
+              "additional_predictions": 17,
+              "missed_references": 8,
+              "AP": 0.3711232175849164
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 15,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "c1f12f8f6d5f80d1e5f3fc2d5cf14875fd2e04488e61b318568f0e0b5765ca3c",
+          "diagnostics": {
+            "base_proposals": 90,
+            "own_context_proposals": 4,
+            "partner_context_proposals": 16,
+            "paired_context": 2,
+            "context_selected": 1,
+            "context_unmatched_or_not_replacing": 3,
+            "base_retained": 89,
+            "base_replaced": 1,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 90,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 55,
+              "predictions": 90,
+              "matched_instances": 24,
+              "additional_predictions": 60,
+              "missed_references": 31,
+              "AP": 0.12446958981612445
+            },
+            "iou075": {
+              "reference_instances": 55,
+              "predictions": 90,
+              "matched_instances": 14,
+              "additional_predictions": 70,
+              "missed_references": 41,
+              "AP": 0.0429042904290429
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 55,
+              "predictions": 90,
+              "matched_instances": 24,
+              "additional_predictions": 60,
+              "missed_references": 31,
+              "AP": 0.12446958981612445
+            },
+            "iou075": {
+              "reference_instances": 55,
+              "predictions": 90,
+              "matched_instances": 14,
+              "additional_predictions": 70,
+              "missed_references": 41,
+              "AP": 0.0429042904290429
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 16,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "fdc234c3345d98af4c5c1b037a16773fb1beb0672833ac0c26669952bca34359",
+          "diagnostics": {
+            "base_proposals": 99,
+            "own_context_proposals": 8,
+            "partner_context_proposals": 4,
+            "paired_context": 1,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 8,
+            "base_retained": 99,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 99,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 110,
+              "predictions": 99,
+              "matched_instances": 29,
+              "additional_predictions": 64,
+              "missed_references": 81,
+              "AP": 0.0973331879018659
+            },
+            "iou075": {
+              "reference_instances": 110,
+              "predictions": 99,
+              "matched_instances": 0,
+              "additional_predictions": 95,
+              "missed_references": 110,
+              "AP": 0.0
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 110,
+              "predictions": 99,
+              "matched_instances": 29,
+              "additional_predictions": 64,
+              "missed_references": 81,
+              "AP": 0.0973331879018659
+            },
+            "iou075": {
+              "reference_instances": 110,
+              "predictions": 99,
+              "matched_instances": 0,
+              "additional_predictions": 95,
+              "missed_references": 110,
+              "AP": 0.0
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 17,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "3c8d7d8d6b7dc94b7e8d61c2c3bc7737a101ad232bc51ddc787c380e74cdfc18",
+          "diagnostics": {
+            "base_proposals": 23,
+            "own_context_proposals": 1,
+            "partner_context_proposals": 1,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 1,
+            "base_retained": 23,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 23,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 36,
+              "predictions": 23,
+              "matched_instances": 15,
+              "additional_predictions": 2,
+              "missed_references": 21,
+              "AP": 0.39782566491943316
+            },
+            "iou075": {
+              "reference_instances": 36,
+              "predictions": 23,
+              "matched_instances": 9,
+              "additional_predictions": 9,
+              "missed_references": 27,
+              "AP": 0.20158265826582658
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 36,
+              "predictions": 23,
+              "matched_instances": 15,
+              "additional_predictions": 2,
+              "missed_references": 21,
+              "AP": 0.39782566491943316
+            },
+            "iou075": {
+              "reference_instances": 36,
+              "predictions": 23,
+              "matched_instances": 9,
+              "additional_predictions": 9,
+              "missed_references": 27,
+              "AP": 0.20158265826582658
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 18,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "b0eb2603b56d9d5c03d8ec12db863482cd0713e03ba81e282a27988002c21f98",
+          "diagnostics": {
+            "base_proposals": 3,
+            "own_context_proposals": 1,
+            "partner_context_proposals": 3,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 1,
+            "base_retained": 3,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 3,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 19,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "9d13e0c660b0ed9bee5bfd05f11ec5fdd6d7111adba746ce01e466c075594e42",
+          "diagnostics": {
+            "base_proposals": 84,
+            "own_context_proposals": 41,
+            "partner_context_proposals": 4,
+            "paired_context": 2,
+            "context_selected": 1,
+            "context_unmatched_or_not_replacing": 40,
+            "base_retained": 82,
+            "base_replaced": 2,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 83,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 55,
+              "predictions": 84,
+              "matched_instances": 45,
+              "additional_predictions": 36,
+              "missed_references": 10,
+              "AP": 0.5794400468181081
+            },
+            "iou075": {
+              "reference_instances": 55,
+              "predictions": 84,
+              "matched_instances": 39,
+              "additional_predictions": 42,
+              "missed_references": 16,
+              "AP": 0.5065948442883235
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 55,
+              "predictions": 83,
+              "matched_instances": 46,
+              "additional_predictions": 34,
+              "missed_references": 9,
+              "AP": 0.6024086247913699
+            },
+            "iou075": {
+              "reference_instances": 55,
+              "predictions": 83,
+              "matched_instances": 40,
+              "additional_predictions": 40,
+              "missed_references": 15,
+              "AP": 0.5256415561546046
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 20,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "022346358fdd04a664a094594b6fabe0bf460bcfec52673b35b6ffad650fc2b5",
+          "diagnostics": {
+            "base_proposals": 29,
+            "own_context_proposals": 9,
+            "partner_context_proposals": 2,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 9,
+            "base_retained": 29,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 29,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 28,
+              "predictions": 29,
+              "matched_instances": 27,
+              "additional_predictions": 0,
+              "missed_references": 1,
+              "AP": 0.9603960396039604
+            },
+            "iou075": {
+              "reference_instances": 28,
+              "predictions": 29,
+              "matched_instances": 26,
+              "additional_predictions": 1,
+              "missed_references": 2,
+              "AP": 0.9196919691969196
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 28,
+              "predictions": 29,
+              "matched_instances": 27,
+              "additional_predictions": 0,
+              "missed_references": 1,
+              "AP": 0.9603960396039604
+            },
+            "iou075": {
+              "reference_instances": 28,
+              "predictions": 29,
+              "matched_instances": 26,
+              "additional_predictions": 1,
+              "missed_references": 2,
+              "AP": 0.9196919691969196
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 21,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "b59636fa29b501bb642bd9f138a47a8ea2bdb9cdeb689a246cfbff51bacff74e",
+          "diagnostics": {
+            "base_proposals": 3,
+            "own_context_proposals": 0,
+            "partner_context_proposals": 7,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 0,
+            "base_retained": 3,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 3,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            },
+            "iou075": {
+              "reference_instances": 0,
+              "predictions": 3,
+              "matched_instances": 0,
+              "additional_predictions": 3,
+              "missed_references": 0,
+              "AP": null
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 22,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "ec73cb93805a88871185f29fdfd0f7c0847284b28b614357f9ef273aa03f0046",
+          "diagnostics": {
+            "base_proposals": 27,
+            "own_context_proposals": 15,
+            "partner_context_proposals": 19,
+            "paired_context": 10,
+            "context_selected": 10,
+            "context_unmatched_or_not_replacing": 5,
+            "base_retained": 7,
+            "base_replaced": 20,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 17,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 13,
+              "predictions": 27,
+              "matched_instances": 2,
+              "additional_predictions": 25,
+              "missed_references": 11,
+              "AP": 0.017182670648017182
+            },
+            "iou075": {
+              "reference_instances": 13,
+              "predictions": 27,
+              "matched_instances": 2,
+              "additional_predictions": 25,
+              "missed_references": 11,
+              "AP": 0.017182670648017182
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 13,
+              "predictions": 17,
+              "matched_instances": 10,
+              "additional_predictions": 7,
+              "missed_references": 3,
+              "AP": 0.4966621662166216
+            },
+            "iou075": {
+              "reference_instances": 13,
+              "predictions": 17,
+              "matched_instances": 8,
+              "additional_predictions": 9,
+              "missed_references": 5,
+              "AP": 0.3069306930693069
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 23,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "26709f467de03fcf61b218f9d37aafc9784c7135b3a3c59489c0ad27003fb23e",
+          "diagnostics": {
+            "base_proposals": 81,
+            "own_context_proposals": 1,
+            "partner_context_proposals": 4,
+            "paired_context": 1,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 1,
+            "base_retained": 81,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 81,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 45,
+              "predictions": 81,
+              "matched_instances": 26,
+              "additional_predictions": 54,
+              "missed_references": 19,
+              "AP": 0.1942073364633185
+            },
+            "iou075": {
+              "reference_instances": 45,
+              "predictions": 81,
+              "matched_instances": 1,
+              "additional_predictions": 79,
+              "missed_references": 44,
+              "AP": 0.0006750675067506751
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 45,
+              "predictions": 81,
+              "matched_instances": 26,
+              "additional_predictions": 54,
+              "missed_references": 19,
+              "AP": 0.1942073364633185
+            },
+            "iou075": {
+              "reference_instances": 45,
+              "predictions": 81,
+              "matched_instances": 1,
+              "additional_predictions": 79,
+              "missed_references": 44,
+              "AP": 0.0006750675067506751
+            }
+          },
+          "per_image_conditions_passed": true
+        },
+        {
+          "public_case": 24,
+          "window": [
+            1616,
+            954,
+            2048,
+            2048
+          ],
+          "jpeg_sha256": "6669e66270e3db28cfe693d0c6288713cfe88f96010fb306fe1a6edd4b4c662a",
+          "diagnostics": {
+            "base_proposals": 14,
+            "own_context_proposals": 0,
+            "partner_context_proposals": 0,
+            "paired_context": 0,
+            "context_selected": 0,
+            "context_unmatched_or_not_replacing": 0,
+            "base_retained": 14,
+            "base_replaced": 0,
+            "duplicate_or_geometry_suppressed": 0,
+            "output_proposals": 14,
+            "empty_base_fallback": false
+          },
+          "baseline": {
+            "iou050": {
+              "reference_instances": 6,
+              "predictions": 14,
+              "matched_instances": 2,
+              "additional_predictions": 12,
+              "missed_references": 4,
+              "AP": 0.0561056105610561
+            },
+            "iou075": {
+              "reference_instances": 6,
+              "predictions": 14,
+              "matched_instances": 0,
+              "additional_predictions": 14,
+              "missed_references": 6,
+              "AP": 0.0
+            }
+          },
+          "metrics": {
+            "iou050": {
+              "reference_instances": 6,
+              "predictions": 14,
+              "matched_instances": 2,
+              "additional_predictions": 12,
+              "missed_references": 4,
+              "AP": 0.0561056105610561
+            },
+            "iou075": {
+              "reference_instances": 6,
+              "predictions": 14,
+              "matched_instances": 0,
+              "additional_predictions": 14,
+              "missed_references": 6,
+              "AP": 0.0
+            }
+          },
+          "per_image_conditions_passed": true
+        }
+      ],
+      "totals": {
+        "baseline": {
+          "iou050": {
+            "reference_instances": 717,
+            "predictions": 895,
+            "matched_instances": 305,
+            "additional_predictions": 501,
+            "missed_references": 412
+          },
+          "iou075": {
+            "reference_instances": 717,
+            "predictions": 895,
+            "matched_instances": 167,
+            "additional_predictions": 644,
+            "missed_references": 550
+          }
+        },
+        "metrics": {
+          "iou050": {
+            "reference_instances": 717,
+            "predictions": 854,
+            "matched_instances": 329,
+            "additional_predictions": 441,
+            "missed_references": 388
+          },
+          "iou075": {
+            "reference_instances": 717,
+            "predictions": 854,
+            "matched_instances": 196,
+            "additional_predictions": 579,
+            "missed_references": 521
+          }
+        }
+      },
+      "per_image_passed": 24,
+      "qualified_for_runtime_trial": true
+    }
+  },
+  "elapsed_seconds": 57.372
+}

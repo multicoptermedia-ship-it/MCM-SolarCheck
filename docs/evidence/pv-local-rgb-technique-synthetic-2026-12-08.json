@@ -1,0 +1,107 @@
+{
+  "check": "solarcheck-local-rgb-technique-synthetic-1",
+  "source_code_sha256": {
+    "src/mcm_solarcheck/services/local_rgb_learning_data.py": "600a69ab0c33037836e3c48169c8fbae638b9ecfdc14e684e20370a0da9125a1",
+    "src/mcm_solarcheck/services/local_rgb_learning.py": "c3d31df5c808ed89b1793391d02c7b4075a95a3672a03306a06bd5d0ca8fb1f1",
+    "scripts/MCM_SolarCheck_RGB_LERNUMGEBUNG.py": "005abe2d8351c3291e73aa824ac72c6c04ead941e26290ff3b428f990661c1af",
+    "scripts/MCM_SolarCheck_RGB_LERNEN.py": "13a94bde3be699b74ed51749e8ced0637c698613e1fc8ffd603c1f9b2eeef94e",
+    "requirements-rgb-learning-cpu.txt": "979cd0f62dd710d02ff0855104d6bda261c247dc1284902cccd97c31b24e9e0d",
+    "tests/test_local_rgb_learning.py": "07fe19bae0cdf56631c9f6e86b5d195ca78f7899926ca6329c8b9def5724bc39",
+    "tests/test_local_rgb_learning_data.py": "bc003168140010722c0d37263c00c1943b8b390c97330140bd3476aa9ac31be1",
+    "tests/test_local_rgb_learning_runtime.py": "809f3713b112a626feb745364d94389f0e0db4adf680f29076d241a2e6f24dbd",
+    ".github/workflows/windows-offline.yml": "e20a61892cf5fd83eb99a542ed3bee1dd1f7d9e9ab77dcbb73d8be5bfd91f785"
+  },
+  "tests": {
+    "contracts_and_regressions_passed": 98,
+    "actual_reference_cpu_cases_passed": 9,
+    "new_contract_cases": 22,
+    "new_actual_reference_case": 1,
+    "full_parent_worker_with_published_weights_passed": true,
+    "json_reopen_verified": true,
+    "interrupted_and_uninterrupted_weights_equal": true
+  },
+  "setup": {
+    "check": "solarcheck-local-rgb-runtime-1",
+    "model_updated": false,
+    "production_approved": false,
+    "requirements_sha256": "979cd0f62dd710d02ff0855104d6bda261c247dc1284902cccd97c31b24e9e0d",
+    "runtime": {
+      "torch": "2.15.0+cpu",
+      "torchvision": "0.29.2+cpu",
+      "ultralytics": "8.1.29"
+    },
+    "source_metadata_sha256": "197954f0126a194fdfa34478774739634fac57b9abbd39282a091cb4dc9ae522",
+    "source_metadata_unchanged": true,
+    "status": "ready",
+    "training_started": false
+  },
+  "synthetic_cli": {
+    "synthetic_images_only": true,
+    "published_weights_used": true,
+    "originals_unchanged": true,
+    "source_module_outlines": 3,
+    "parent_worker_exit": 0,
+    "report": {
+      "check": "solarcheck-local-rgb-head-technique-trial-1",
+      "status": "finished_technique_trial_not_production",
+      "updates": 16,
+      "contexts": 3,
+      "source_module_outlines": 3,
+      "baseline": {
+        "iou050": {
+          "additional_predictions": 0,
+          "matched_instances": 1,
+          "missed_references": 5,
+          "reference_instances": 6,
+          "scored_prediction_instances": 1
+        },
+        "iou075": {
+          "additional_predictions": 0,
+          "matched_instances": 1,
+          "missed_references": 5,
+          "reference_instances": 6,
+          "scored_prediction_instances": 1
+        }
+      },
+      "after": {
+        "iou050": {
+          "additional_predictions": 0,
+          "matched_instances": 1,
+          "missed_references": 5,
+          "reference_instances": 6,
+          "scored_prediction_instances": 1
+        },
+        "iou075": {
+          "additional_predictions": 0,
+          "matched_instances": 1,
+          "missed_references": 5,
+          "reference_instances": 6,
+          "scored_prediction_instances": 1
+        }
+      },
+      "evaluation_kind": "resubstitution_on_training_contexts",
+      "independent_test": false,
+      "experimental_weights_changed": true,
+      "frozen_parameters_unchanged": true,
+      "training_started": true,
+      "model_updated": false,
+      "production_approved": false,
+      "accuracy_verified": false,
+      "coverage_verified": false,
+      "georeferencing_verified": false,
+      "temperature_verified": false,
+      "automatically_accepted": false,
+      "physical_module_ids_confirmed": false,
+      "pair_registered": false,
+      "images_uploaded": false
+    }
+  },
+  "source_dataset": "generated_geometry_and_RGB_only",
+  "customer_images_read": false,
+  "customer_training_started": false,
+  "test024_pixels_read": false,
+  "production_approved": false,
+  "model_updated": false,
+  "natural_detection_improvement_verified": false,
+  "windows10_field_acceptance": false
+}
