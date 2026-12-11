@@ -126,5 +126,19 @@
   "customer_original_images_read": false,
   "production_approved": false,
   "ci_pending_at_capture": true,
-  "next_step": "New source: direct saved Thermal RGB comparison, rerun s once on saved ROI, copy aggregate counters; no model setup or learning-mask preparation."
+  "next_step": "New source: direct saved Thermal RGB comparison, rerun s once on saved ROI, copy aggregate counters; no model setup or learning-mask preparation.",
+  "source_zip": {
+    "source_commit": "c85463f1b17c57bc7d2f505f2d6b8fccb10be2ae",
+    "url": "https://codeload.github.com/multicoptermedia-ship-it/MCM-SolarCheck/zip/c85463f1b17c57bc7d2f505f2d6b8fccb10be2ae",
+    "bytes": 4100140,
+    "sha256": "c523625ad9ebe56117da2b548c731b3bcd102ce0d21e0b203a45370264bc2750",
+    "all_tracked_files_matched": 1807,
+    "runtime_python_files": 736
+  },
+  "source_capsule": {
+    "path": "pv-yolo-counts-2026-12-11-sources.zip",
+    "bytes": 3814,
+    "sha256": "07c846ba133969bee7f2288593a75a50ac65f7c5cbe214ac9d3e48cac4ccacd6"
+  },
+  "final_ci_reference": "Draft PR #9; exact final documentation HEAD checked separately"
 }
